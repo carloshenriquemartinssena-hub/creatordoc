@@ -1,0 +1,109 @@
+import { invoke } from "@tauri-apps/api/core";
+import { DbError } from "./db/types";
+
+/** True inside the desktop app; false in the browser preview and tests. */
+export const isDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+export type BackupKind = "manual" | "auto" | "pre_migration" | "pre_restore";
+
+export interface BackupInfo {
+  fileName: string;
+  path: string;
+  kind: BackupKind;
+  createdAt: number;
+  sizeBytes: number;
+  summary: { ideas: number; contents: number; activities: number } | null;
+}
+
+export function describeBackup(b: BackupInfo): string {
+  if (!b.summary) return "Conteúdo ilegível";
+  const { ideas, contents, activities } = b.summary;
+  const parts = [
+    `${ideas} ${ideas === 1 ? "ideia" : "ideias"}`,
+    ...(contents ? [`${contents} ${contents === 1 ? "conteúdo" : "conteúdos"}`] : []),
+    `${activities} ${activities === 1 ? "atividade" : "atividades"}`,
+  ];
+  return parts.join(" · ");
+}
+
+export interface VerifyReport {
+  ok: boolean;
+  schemaVersion: number;
+  message: string;
+}
+
+export interface RestoreReport {
+  restoredFrom: string;
+  safetyBackup: BackupInfo | null;
+  migrationsApplied: number;
+}
+
+export interface AppStatus {
+  appVersion: string;
+  sqliteVersion: string;
+  os: string;
+  database: {
+    ready: boolean;
+    error: string | null;
+    dbPath: string;
+    dataDir: string;
+    backupsDir: string;
+    schemaVersion: number;
+  };
+}
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(cmd, args);
+  } catch (e) {
+    if (e && typeof e === "object" && "code" in e) {
+      const err = e as { code: string; message: string };
+      throw new DbError(err.code, err.message);
+    }
+    throw new DbError("other", String(e));
+  }
+}
+
+/** Typed wrappers for src-tauri/src/commands. Desktop only. */
+export const native = {
+  appStatus: () => call<AppStatus>("app_status"),
+  backupCreate: () => call<BackupInfo>("backup_create"),
+  backupList: () => call<BackupInfo[]>("backup_list"),
+  backupVerify: (path: string) => call<VerifyReport>("backup_verify", { path }),
+  backupRestore: (path: string) => call<RestoreReport>("backup_restore", { path }),
+  exportWriteFile: (path: string, contents: string) => call<void>("export_write_file", { path, contents }),
+  async pickBackupFile(): Promise<string | null> {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: "Backup do CreatorDoc", extensions: ["sqlite3", "sqlite", "db"] }],
+    });
+    return typeof picked === "string" ? picked : null;
+  },
+  async pickSavePath(defaultName: string, ext: "json" | "csv"): Promise<string | null> {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    return save({ defaultPath: defaultName, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  },
+  async revealInFolder(path: string): Promise<void> {
+    const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
+    await revealItemInDir(path);
+  },
+  async openUrl(url: string): Promise<void> {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  },
+};
+
+export function openExternal(url: string) {
+  if (!/^https?:\/\//i.test(url)) return;
+  if (isDesktop) void native.openUrl(url);
+  else window.open(url, "_blank", "noopener,noreferrer");
+}
+
+export const BACKUP_KIND_LABEL: Record<BackupKind, string> = {
+  manual: "Manual",
+  auto: "Automático",
+  pre_migration: "Antes de atualizar",
+  pre_restore: "Antes de restaurar",
+};

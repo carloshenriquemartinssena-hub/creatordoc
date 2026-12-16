@@ -1,0 +1,399 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
+import { qk, useInvalidate } from "@/app/queries";
+import { useRoute } from "@/app/router";
+import { useApp } from "@/app/session-context";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { errorMessage, toast } from "@/components/ui/Toast";
+import { PageHeader } from "@/layouts/PageHeader";
+import { cn } from "@/lib/cn";
+import { fmt } from "@/lib/time";
+import { buildActivitiesCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
+import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo } from "@/services/native";
+import { saveSetting } from "@/services/repos/settings";
+
+function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-6 border-b border-line py-8 first:pt-2 last:border-0">
+      <h2 id={`${id}-h`} className="text-[15px] font-semibold">
+        {title}
+      </h2>
+      {description && <p className="mt-1 max-w-[62ch] text-sm text-ink-muted">{description}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-6 py-2.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm">{label}</div>
+        {hint && <div className="mt-0.5 text-xs text-ink-faint">{hint}</div>}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex rounded-ctl border border-line p-0.5">
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "h-[26px] rounded-[4px] px-3 text-xs transition-colors",
+            value === o.value ? "bg-active text-ink" : "text-ink-faint hover:text-ink-muted",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function BackupSection() {
+  const qc = useQueryClient();
+  const { session, settings } = useApp();
+  const invalidate = useInvalidate();
+  const [confirm, setConfirm] = useState<{ path: string; label: string } | null>(null);
+  const status = useQuery({ queryKey: ["app-status"], queryFn: native.appStatus, enabled: isDesktop });
+  const backups = useQuery({ queryKey: qk.backups, queryFn: native.backupList, enabled: isDesktop });
+
+  const create = useMutation({
+    mutationFn: native.backupCreate,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: qk.backups });
+      toast.ok("Backup criado");
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const restore = useMutation({
+    mutationFn: (path: string) => native.backupRestore(path),
+    onSuccess: async () => {
+      setConfirm(null);
+      // Every cached view now describes data that was replaced.
+      await qc.invalidateQueries();
+      toast.ok("Backup restaurado");
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  async function verify(b: BackupInfo) {
+    try {
+      const r = await native.backupVerify(b.path);
+      if (r.ok) toast.ok("Backup íntegro: pode ser restaurado");
+      else toast.error(`Backup com problema: ${r.message}`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  async function pickFile() {
+    try {
+      const path = await native.pickBackupFile();
+      if (!path) return;
+      const r = await native.backupVerify(path);
+      if (!r.ok) {
+        toast.error(`Este arquivo não pode ser restaurado: ${r.message}`);
+        return;
+      }
+      setConfirm({ path, label: path.split(/[\\/]/).pop() ?? path });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  if (!isDesktop) {
+    return (
+      <p className="text-sm text-ink-muted">
+        Backups em arquivo estão disponíveis no aplicativo desktop. Nesta pré-visualização no navegador, use a exportação
+        abaixo para levar seus dados.
+      </p>
+    );
+  }
+
+  const list = backups.data ?? [];
+  const last = list.find((b) => b.kind === "manual" || b.kind === "auto");
+  const interval = settings["backup.autoIntervalHours"];
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" icon={<HardDrive size={14} />} onClick={() => create.mutate()} disabled={create.isPending}>
+          Criar backup agora
+        </Button>
+        <Button icon={<Upload size={14} />} onClick={() => void pickFile()}>
+          Restaurar de um arquivo…
+        </Button>
+        {status.data && (
+          <Button variant="ghost" icon={<FolderSearch size={14} />} onClick={() => void native.revealInFolder(status.data.database.backupsDir)}>
+            Abrir pasta de backups
+          </Button>
+        )}
+        <span className="ml-auto text-xs text-ink-faint">
+          {last ? `Último backup em ${fmt.dateTime(last.createdAt)}` : "Nenhum backup criado ainda"}
+        </span>
+      </div>
+
+      <div className="mt-4">
+        <Row
+          label="Backup automático"
+          hint="Feito em segundo plano enquanto o aplicativo está aberto. Os 10 mais recentes são mantidos."
+        >
+          <Segmented
+            label="Frequência do backup automático"
+            value={interval}
+            onChange={async (v) => {
+              await saveSetting(session, "backup.autoIntervalHours", v);
+              await invalidate("settings");
+            }}
+            options={[
+              { value: 0, label: "Desligado" },
+              { value: 6, label: "6 h" },
+              { value: 24, label: "Diário" },
+              { value: 168, label: "Semanal" },
+            ]}
+          />
+        </Row>
+      </div>
+
+      {list.length > 0 && (
+        <table className="mt-4 w-full text-sm">
+          <caption className="sr-only">Backups disponíveis</caption>
+          <thead>
+            <tr className="border-b border-line text-left text-xs text-ink-faint">
+              <th className="py-2 font-normal">Data</th>
+              <th className="py-2 font-normal">Tipo</th>
+              <th className="py-2 font-normal">Conteúdo</th>
+              <th className="py-2 text-right font-normal">Tamanho</th>
+              <th className="py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((b) => (
+              <tr key={b.path} className="group border-b border-line/60">
+                <td className="py-2 tabular">{fmt.dateTime(b.createdAt)}</td>
+                <td className="py-2 text-ink-muted">{BACKUP_KIND_LABEL[b.kind]}</td>
+                <td className="py-2 text-ink-muted tabular">{describeBackup(b)}</td>
+                <td className="py-2 text-right text-ink-muted tabular">{fmt.bytes(b.sizeBytes)}</td>
+                <td className="py-1.5 text-right">
+                  <span className="inline-flex gap-1 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <Button size="sm" variant="ghost" icon={<ShieldCheck size={13} />} onClick={() => void verify(b)}>
+                      Verificar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={<RotateCcw size={13} />}
+                      onClick={() => setConfirm({ path: b.path, label: `${fmt.dateTime(b.createdAt)} (${describeBackup(b)})` })}
+                    >
+                      Restaurar
+                    </Button>
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <Dialog
+        open={!!confirm}
+        onClose={() => setConfirm(null)}
+        title="Restaurar este backup?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirm(null)}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={() => confirm && restore.mutate(confirm.path)} disabled={restore.isPending}>
+              Restaurar backup
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-ink-muted">
+          Seus dados atuais serão substituídos pelo backup <span className="text-ink">{confirm?.label}</span>. Antes disso,
+          o CreatorDoc guarda uma cópia do estado atual, então você pode voltar atrás.
+        </p>
+      </Dialog>
+    </>
+  );
+}
+
+function ExportSection() {
+  const { session, appVersion } = useApp();
+  const [busy, setBusy] = useState(false);
+  async function run(kind: "json" | "ideas" | "activities") {
+    setBusy(true);
+    try {
+      const saved =
+        kind === "json"
+          ? await saveExport("creatordoc-dados", "json", await buildJsonExport(session, appVersion))
+          : kind === "ideas"
+            ? await saveExport("creatordoc-ideias", "csv", await buildIdeasCsv(session))
+            : await saveExport("creatordoc-atividades", "csv", await buildActivitiesCsv(session));
+      if (saved) toast.ok("Exportação salva");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="divide-y divide-line/60">
+      <Row label="Todos os dados" hint="JSON completo: ideias, tags, séries, referências, conteúdos, atividades e preferências.">
+        <Button disabled={busy} onClick={() => void run("json")}>
+          Exportar JSON
+        </Button>
+      </Row>
+      <Row label="Ideias" hint="Planilha CSV, abre no Excel e no Google Sheets.">
+        <Button disabled={busy} onClick={() => void run("ideas")}>
+          Exportar CSV
+        </Button>
+      </Row>
+      <Row label="Atividades" hint="Histórico que alimenta o heatmap, em CSV.">
+        <Button disabled={busy} onClick={() => void run("activities")}>
+          Exportar CSV
+        </Button>
+      </Row>
+    </div>
+  );
+}
+
+function AboutSection() {
+  const { session, appVersion } = useApp();
+  const status = useQuery({ queryKey: ["app-status"], queryFn: native.appStatus, enabled: isDesktop });
+  const rows: [string, ReactNode][] = [
+    ["Versão", appVersion],
+    ["Armazenamento", isDesktop ? "SQLite local neste computador" : "Pré-visualização no navegador (IndexedDB)"],
+    ...(status.data
+      ? ([
+          ["Esquema do banco", `v${status.data.database.schemaVersion}`],
+          ["SQLite", status.data.sqliteVersion],
+          [
+            "Pasta de dados",
+            <button
+              key="dir"
+              type="button"
+              onClick={() => void native.revealInFolder(status.data!.database.dbPath)}
+              className="truncate text-left hover:underline"
+            >
+              {status.data.database.dataDir}
+            </button>,
+          ],
+        ] as [string, ReactNode][])
+      : []),
+    ["ID desta instalação", <span key="id" className="font-mono text-xs">{session.deviceId}</span>],
+  ];
+  return (
+    <>
+      <dl className="grid grid-cols-[180px_1fr] gap-y-2.5 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-ink-faint">{k}</dt>
+            <dd className="min-w-0 truncate text-ink-muted">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-6 max-w-[62ch] text-xs leading-relaxed text-ink-faint">
+        Seus dados ficam neste computador. O CreatorDoc não exige conta e não envia suas ideias para nenhum servidor.
+      </p>
+    </>
+  );
+}
+
+const NAV = [
+  { id: "general", label: "Geral" },
+  { id: "backup", label: "Backup e restauração" },
+  { id: "export", label: "Exportar dados" },
+  { id: "about", label: "Sobre" },
+];
+
+export function Settings() {
+  const { session, settings } = useApp();
+  const invalidate = useInvalidate();
+  const route = useRoute();
+  const scroller = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(route.item ?? "general");
+
+  useEffect(() => {
+    if (route.item) document.getElementById(route.item)?.scrollIntoView({ block: "start" });
+  }, [route.item]);
+
+  return (
+    <div className="flex h-full flex-col">
+      <PageHeader title="Settings" />
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="Seções" className="w-[212px] shrink-0 border-r border-line px-3 py-3">
+          {NAV.map((n) => (
+            <a
+              key={n.id}
+              href={`#/settings/${n.id}`}
+              onClick={() => setCurrent(n.id)}
+              className={cn(
+                "flex h-[28px] items-center rounded-ctl px-2 text-[13px] transition-colors",
+                current === n.id ? "bg-active text-ink" : "text-ink-muted hover:bg-hover hover:text-ink",
+              )}
+            >
+              {n.label}
+            </a>
+          ))}
+        </nav>
+        <div ref={scroller} className="flex-1 overflow-y-auto">
+          <div className="max-w-[760px] px-10 py-6">
+            <Section id="general" title="Geral">
+              <Row label="Semana começa em" hint="Usado no heatmap, nas comparações semanais e no calendário.">
+                <Segmented
+                  label="Primeiro dia da semana"
+                  value={settings["general.weekStartsOn"]}
+                  onChange={async (v) => {
+                    await saveSetting(session, "general.weekStartsOn", v);
+                    await invalidate("settings");
+                  }}
+                  options={[
+                    { value: 0, label: "Domingo" },
+                    { value: 1, label: "Segunda" },
+                  ]}
+                />
+              </Row>
+            </Section>
+            <Section
+              id="backup"
+              title="Backup e restauração"
+              description="Backups são cópias completas e verificadas do seu banco de dados. Restaurar nunca apaga nada sem antes guardar uma cópia do estado atual."
+            >
+              <BackupSection />
+            </Section>
+            <Section id="export" title="Exportar dados" description="Seus dados são seus. Leve tudo para onde quiser, a qualquer momento.">
+              <ExportSection />
+            </Section>
+            <Section id="about" title="Sobre o CreatorDoc">
+              <AboutSection />
+            </Section>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

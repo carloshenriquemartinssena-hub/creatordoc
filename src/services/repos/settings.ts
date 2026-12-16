@@ -1,0 +1,39 @@
+import type { Session } from "../session";
+
+/**
+ * Typed user settings. Values are stored as JSON text in user_settings.
+ * `backup.autoIntervalHours` is also read by the Rust core (auto backups).
+ */
+export interface Settings {
+  "general.weekStartsOn": 0 | 1;
+  "backup.autoIntervalHours": number;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  "general.weekStartsOn": 0,
+  "backup.autoIntervalHours": 24,
+};
+
+export async function loadSettings(s: Session): Promise<Settings> {
+  const rows = await s.driver.select<{ key: string; value: string }>("SELECT key, value FROM user_settings");
+  const out: Settings = { ...DEFAULT_SETTINGS };
+  for (const r of rows) {
+    if (!(r.key in DEFAULT_SETTINGS)) continue;
+    try {
+      (out as unknown as Record<string, unknown>)[r.key] = JSON.parse(r.value);
+    } catch {
+      // A malformed value falls back to the default instead of breaking the app.
+    }
+  }
+  return out;
+}
+
+export async function saveSetting<K extends keyof Settings>(s: Session, key: K, value: Settings[K]): Promise<void> {
+  await s.driver.batch([
+    {
+      sql: `INSERT INTO user_settings (key, value, updated_at) VALUES (?, ?, ?)
+            ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      params: [key, JSON.stringify(value), s.now()],
+    },
+  ]);
+}

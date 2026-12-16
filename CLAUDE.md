@@ -1,0 +1,61 @@
+# CreatorDoc — memória do projeto
+
+> Leia isto antes de qualquer trabalho. Depois: `docs/SPEC.md` (especificação mestre,
+> fonte da verdade), `docs/ROADMAP.md` (o que está pronto e o que vem a seguir),
+> `docs/DESIGN.md` (design system) e `docs/adr/` (decisões de arquitetura).
+
+## O produto
+App desktop (Windows 10/11 primeiro, mobile depois) para criadores de conteúdo
+organizarem ideias, planejarem, produzirem e, no futuro, publicarem. **Local-first**,
+pagamento único, sem conta obrigatória. Idioma da interface: pt-BR.
+
+## Regras inegociáveis (spec §2)
+- Nada de funcionalidade falsa, dado fictício ou publicação simulada. Módulo que não
+  funciona aparece como "Em desenvolvimento"/"Planejado" (`src/app/modules.ts`).
+- Funções locais funcionam offline. Usuário pode exportar tudo.
+- Nunca senha de rede social; só OAuth oficial; tokens fora de tabelas comuns.
+- Nunca apagar dados do usuário: exclusões são *soft delete*; restauração e migração
+  fazem backup antes; arquivo danificado é guardado ao lado, nunca removido.
+- Nada é "pronto" sem testes.
+
+## Arquitetura em uma tela (ADR 0001)
+- **Rust (`src-tauri/`)** é dono da conexão SQLite, migrações, backups, restauração,
+  recuperação e operações nativas. Comandos em `src-tauri/src/commands/`.
+- **TypeScript** contém a lógica de domínio (repositórios em `src/services/repos/`)
+  sobre uma interface `SqlDriver` com 3 implementações: `tauri` (desktop),
+  `browser` (sql.js + IndexedDB, pré-visualização) e `memory` (testes).
+- Ponte SQL protegida: só `db_select` (somente leitura) e `db_batch` (transação
+  atômica). ATTACH/PRAGMA/VACUUM etc. são recusados nos dois lados.
+- **Schema único**: `src-tauri/migrations/NNNN_nome.sql`, usado pelo Rust e pelo TS.
+  Nunca editar migração já distribuída; criar uma nova e registrá-la em
+  `src-tauri/src/database/migrations.rs` (o TS carrega por glob).
+- Toda entidade sincronizável: id UUIDv7, `created_at/updated_at/deleted_at` (epoch ms
+  UTC), `version`, `device_id`. Triggers gravam cada escrita em `sync_changes`.
+- Busca: função SQL `fold()` (sem acento, minúsculas) registrada nos dois runtimes —
+  manter `src/services/db/fold.ts` e `fold` em `database/mod.rs` idênticos.
+
+## Comandos
+```
+pnpm install
+pnpm dev            # interface no navegador (http://localhost:1420), dados em IndexedDB
+pnpm app:dev        # app desktop (Tauri) com hot reload
+pnpm test           # testes de domínio (Vitest, SQLite real via sql.js)
+pnpm typecheck
+cd src-tauri && cargo test   # testes do núcleo Rust
+pnpm app:build      # instalador (NSIS/MSI no Windows)
+```
+
+## Convenções
+- Escritas: o repositório monta `Statement[]` e chama `driver.batch` uma vez
+  (atômico). Atividades do heatmap entram na mesma transação (`activityInsert`).
+- Após escrever, a UI invalida as queries do domínio (`useInvalidate` em `src/app/queries.ts`).
+- Componentes de UI em `src/components/ui/`; módulos em `src/modules/<módulo>/`.
+- Diálogos: campo inicial com `data-autofocus` (o `autoFocus` do React falha em `<dialog>`).
+- Visual: siga `docs/DESIGN.md` (único acento âmbar "tally", sem cards genéricos,
+  sem CAIXA ALTA, Instrument Sans com eixo de largura).
+- Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
+
+## Como trabalhar (spec §23)
+Antes de cada fase: analisar estado, listar arquivos, riscos, tarefas → implementar →
+testar (unitário + app real) → corrigir → documentar. Ao fim: concluído, pendente,
+testes, problemas, próximos passos.

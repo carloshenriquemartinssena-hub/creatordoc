@@ -1,0 +1,95 @@
+# CreatorDoc — Design system
+
+Referências do spec: Linear (densidade, teclado), Notion (edição sem formulário),
+GitHub (heatmap, honestidade dos dados), Raycast (paleta de comandos), Arc
+(chrome discreto). O objetivo não é copiar nenhum deles, e sim ser uma ferramenta
+de trabalho que se reconhece de longe.
+
+## Conceito: "luz de gravação"
+
+O mundo do criador tem um objeto universal: a **luz de tally** — a lâmpada âmbar
+ou vermelha que acende quando a câmera está gravando. No CreatorDoc ela é o
+único acento de cor. Ela aparece quando algo está **ativo, selecionado ou
+aconteceu**:
+
+- o heatmap de contribuições é uma mesa de luz: cada dia "expõe" mais conforme o
+  criador trabalha (rampa de exposição âmbar, não o verde do GitHub);
+- o item ativo da sidebar recebe um ponto de luz, não um bloco colorido;
+- ações primárias usam âmbar; o resto da interface é grafite neutro.
+
+Ousadia concentrada em um lugar (o heatmap). Todo o resto é quieto e disciplinado.
+
+## Cor
+
+| Token            | Hex       | Uso                                             |
+|------------------|-----------|-------------------------------------------------|
+| `canvas`         | `#18191D` | fundo da área de trabalho                        |
+| `chrome`         | `#121316` | sidebar e barras — moldura mais escura           |
+| `raised`         | `#202126` | inspector, popovers, diálogos                    |
+| `line`           | `#2A2B31` | divisores e bordas padrão                        |
+| `ink`            | `#E9EAEC` | texto principal                                  |
+| `ink-muted`      | `#9C9EA6` | texto secundário                                 |
+| `ink-faint`      | `#686A73` | metadados, placeholders                          |
+| `tally`          | `#F5B83D` | o acento: seleção, foco, primário, heatmap       |
+| `danger`         | `#EB5A4F` | exclusão, erros                                  |
+
+Rampa de exposição do heatmap: `#22232A` (vazio) → `#4A3816` → `#80601A` →
+`#BE8A24` → `#F5B83D`.
+
+Cores de status são dessaturadas e aparecem só como ícone (estilo Linear), nunca
+como fundo de linha. Plataformas (YouTube, TikTok, Instagram) aparecem apenas
+como pequenos pontos ou glifos.
+
+**Evitado de propósito:** fundo preto puro, gradientes decorativos, vidro,
+sombras genéricas em cards, terracota/creme, verde ácido.
+
+## Tipografia
+
+- **Instrument Sans** (variável, com eixo de largura), empacotada localmente
+  (o app funciona offline). Uma família só: a personalidade vem do eixo `wdth`
+  — números grandes e títulos de página usam largura condensada (`wdth 82`),
+  corpo usa largura normal.
+- Algarismos tabulares em toda métrica e data.
+- Escala (px): 11 · 12 · 13 (base da UI, densidade de app desktop) · 15 · 20 · 28.
+- Rótulos em *sentence case*. Sem CAIXA ALTA espaçada, sem monoespaçada para
+  dados. Monoespaçada só em atalhos de teclado.
+
+## Layout
+
+```
+┌────────┬─────────────────────────────────────────────────────┐
+│ chrome │ Título da página                      ações  Ctrl K │
+│        ├─────────────────────────────────────────────────────┤
+│ módulos│                                                     │
+│ (status│   conteúdo do módulo — lista + inspector, quadro,   │
+│  glifo)│   calendário… nunca grade de cards genéricos        │
+│        │                                                     │
+└────────┴─────────────────────────────────────────────────────┘
+```
+
+- Sidebar de 232px. Cada módulo exibe seu **estado real** com um glifo:
+  disponível (nada), em desenvolvimento (círculo pela metade), planejado
+  (círculo tracejado). Módulos indisponíveis abrem uma página honesta com o
+  plano, nunca uma tela falsa.
+- Conteúdo alinhado à esquerda. Listas densas com linhas de 36px. Edição inline
+  no inspector com salvamento automático (sem botão "Salvar" para campos de texto).
+- Raio por hierarquia: 4px (chips, células), 6px (controles), 10px (painéis
+  flutuantes, diálogos).
+- Bordas de 1px em `line` estruturam; sombras só em elementos flutuantes.
+
+## Movimento
+
+- Respostas a ações (abrir diálogo, salvar, mover) com 120–160ms, `ease-out`.
+- Nenhuma animação de entrada em seções. `prefers-reduced-motion` respeitado.
+
+## Escrita
+
+- pt-BR, voz ativa, verbos simples. O botão diz o que acontece: "Criar ideia",
+  e o aviso confirma com a mesma palavra: "Ideia criada".
+- Estados vazios convidam à ação. Erros dizem o que houve e como resolver.
+- Nunca mostrar números que não vieram dos dados reais do usuário.
+
+## Teclado
+
+- `Ctrl K` paleta de comandos · `N` nova ideia (IdeaVault) · `/` buscar ·
+  `↑ ↓` navegar listas · `Esc` fechar.

@@ -1,0 +1,6 @@
+//! Tauri commands: the complete, typed surface the frontend can call.
+//! Each command maps to `src/services/native.ts` on the TypeScript side.
+
+pub mod backup;
+pub mod db;
+pub mod system;

@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { AppShell } from "@/layouts/AppShell";
+import { errorMessage } from "@/components/ui/Toast";
+import { TauriDriver } from "@/services/db/tauri";
+import type { SqlDriver } from "@/services/db/types";
+import { isDesktop, native, type AppStatus } from "@/services/native";
+import { createSession, type Session } from "@/services/session";
+import { loadSettings } from "@/services/repos/settings";
+import { qk } from "./queries";
+import { AppContext } from "./session-context";
+import { RecoveryScreen } from "./RecoveryScreen";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    // Local database: data is never stale behind the user's back; writes invalidate.
+    queries: { staleTime: Infinity, retry: false, refetchOnWindowFocus: false },
+  },
+});
+
+type Boot =
+  | { state: "loading" }
+  | { state: "ready"; session: Session; appVersion: string }
+  | { state: "recovery"; status: AppStatus }
+  | { state: "error"; message: string };
+
+async function openDriver(): Promise<SqlDriver> {
+  if (isDesktop) return new TauriDriver();
+  const { openBrowserDriver } = await import("@/services/db/browser");
+  return openBrowserDriver();
+}
+
+function Ready({ session, appVersion }: { session: Session; appVersion: string }) {
+  const settings = useQuery({ queryKey: qk.settings, queryFn: () => loadSettings(session) });
+  if (!settings.data) return null;
+  return (
+    <AppContext.Provider value={{ session, settings: settings.data, appVersion }}>
+      <AppShell />
+    </AppContext.Provider>
+  );
+}
+
+export function App() {
+  const [boot, setBoot] = useState<Boot>({ state: "loading" });
+  const starting = useRef(false);
+
+  const start = useCallback(async () => {
+    if (starting.current) return;
+    starting.current = true;
+    try {
+      let appVersion = "0.1.0 (navegador)";
+      if (isDesktop) {
+        const status = await native.appStatus();
+        if (!status.database.ready) {
+          setBoot({ state: "recovery", status });
+          return;
+        }
+        appVersion = status.appVersion;
+      }
+      const session = await createSession(await openDriver());
+      setBoot({ state: "ready", session, appVersion });
+    } catch (e) {
+      setBoot({ state: "error", message: errorMessage(e) });
+    } finally {
+      starting.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    void start();
+  }, [start]);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      {boot.state === "ready" && <Ready session={boot.session} appVersion={boot.appVersion} />}
+      {boot.state === "recovery" && (
+        <RecoveryScreen
+          status={boot.status}
+          onRecovered={() => {
+            queryClient.clear();
+            void start();
+          }}
+        />
+      )}
+      {boot.state === "error" && (
+        <div className="flex h-full items-center justify-center p-8">
+          <div className="max-w-md">
+            <h1 className="condensed text-[22px] font-semibold">O CreatorDoc não conseguiu iniciar</h1>
+            <p className="mt-2 text-sm text-ink-muted">{boot.message}</p>
+            <button type="button" onClick={() => void start()} className="mt-5 text-sm text-tally hover:underline">
+              Tentar novamente
+            </button>
+          </div>
+        </div>
+      )}
+    </QueryClientProvider>
+  );
+}

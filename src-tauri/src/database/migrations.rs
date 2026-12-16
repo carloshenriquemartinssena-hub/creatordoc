@@ -1,0 +1,166 @@
+//! Versioned schema migrations.
+//!
+//! Migration files live in `src-tauri/migrations/NNNN_name.sql` and are embedded in
+//! the binary. The same files are imported by the frontend's browser driver, so
+//! both runtimes always share one schema. Rules:
+//!   * never edit a migration that has shipped; add a new one;
+//!   * every migration runs inside a transaction;
+//!   * a database written by a newer app version is refused instead of being
+//!     "downgraded" (that could destroy data).
+
+use rusqlite::{params, Connection};
+use sha2::{Digest, Sha256};
+
+use crate::error::{AppError, AppResult};
+
+pub struct Migration {
+    pub version: i64,
+    pub name: &'static str,
+    pub sql: &'static str,
+}
+
+pub const MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    name: "core",
+    sql: include_str!("../../migrations/0001_core.sql"),
+}];
+
+pub fn latest_version() -> i64 {
+    MIGRATIONS.last().map(|m| m.version).unwrap_or(0)
+}
+
+fn checksum(sql: &str) -> String {
+    let digest = Sha256::digest(sql.as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn ensure_table(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS app_migrations (
+           version    INTEGER PRIMARY KEY,
+           name       TEXT NOT NULL,
+           checksum   TEXT NOT NULL,
+           applied_at INTEGER NOT NULL
+         ) STRICT;",
+    )?;
+    Ok(())
+}
+
+/// Highest applied migration, 0 for a fresh database.
+pub fn current_version(conn: &Connection) -> AppResult<i64> {
+    ensure_table(conn)?;
+    let v: Option<i64> = conn.query_row("SELECT MAX(version) FROM app_migrations", [], |r| r.get(0))?;
+    Ok(v.unwrap_or(0))
+}
+
+/// Migrations that still have to run against `conn`.
+pub fn pending(conn: &Connection) -> AppResult<Vec<&'static Migration>> {
+    let current = current_version(conn)?;
+    if current > latest_version() {
+        return Err(AppError::DatabaseUnavailable(format!(
+            "o banco de dados foi criado por uma versão mais nova do CreatorDoc (esquema {current}, \
+             esta versão conhece até {}). Atualize o aplicativo para abrir seus dados.",
+            latest_version()
+        )));
+    }
+    Ok(MIGRATIONS.iter().filter(|m| m.version > current).collect())
+}
+
+/// Applies every pending migration, each one atomically. Returns how many ran.
+pub fn apply_pending(conn: &mut Connection) -> AppResult<usize> {
+    let todo = pending(conn)?;
+    for m in &todo {
+        let tx = conn.transaction()?;
+        tx.execute_batch(m.sql).map_err(|e| {
+            AppError::Other(format!("falha ao aplicar a migração {} ({}): {e}", m.version, m.name))
+        })?;
+        tx.execute(
+            "INSERT INTO app_migrations (version, name, checksum, applied_at) VALUES (?1, ?2, ?3, ?4)",
+            params![m.version, m.name, checksum(m.sql), chrono::Utc::now().timestamp_millis()],
+        )?;
+        tx.commit()?;
+        log::info!("migration {} ({}) applied", m.version, m.name);
+    }
+    verify_checksums(conn)?;
+    Ok(todo.len())
+}
+
+/// Warns (does not fail) when a shipped migration file was edited afterwards.
+fn verify_checksums(conn: &Connection) -> AppResult<()> {
+    let mut stmt = conn.prepare("SELECT version, checksum FROM app_migrations")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+    for row in rows {
+        let (version, stored) = row?;
+        if let Some(m) = MIGRATIONS.iter().find(|m| m.version == version) {
+            if checksum(m.sql) != stored {
+                log::warn!("migration {version} differs from the one applied to this database");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mem() -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        c
+    }
+
+    #[test]
+    fn applies_all_migrations_on_fresh_db() {
+        let mut c = mem();
+        assert_eq!(apply_pending(&mut c).unwrap(), MIGRATIONS.len());
+        assert_eq!(current_version(&c).unwrap(), latest_version());
+        // Idempotent.
+        assert_eq!(apply_pending(&mut c).unwrap(), 0);
+    }
+
+    #[test]
+    fn refuses_database_from_newer_version() {
+        let mut c = mem();
+        apply_pending(&mut c).unwrap();
+        c.execute(
+            "INSERT INTO app_migrations (version, name, checksum, applied_at) VALUES (9999, 'future', '', 0)",
+            [],
+        )
+        .unwrap();
+        assert!(matches!(pending(&c), Err(AppError::DatabaseUnavailable(_))));
+    }
+
+    #[test]
+    fn change_log_triggers_record_writes_and_respect_remote_flag() {
+        let mut c = mem();
+        apply_pending(&mut c).unwrap();
+        c.execute(
+            "INSERT INTO ideas (id, title, created_at, updated_at, device_id) VALUES ('a', 'Ideia', 1, 1, 'dev')",
+            [],
+        )
+        .unwrap();
+        c.execute("UPDATE ideas SET title = 'Nova', version = 2, updated_at = 2 WHERE id = 'a'", []).unwrap();
+        let n: i64 = c.query_row("SELECT COUNT(*) FROM sync_changes WHERE entity_id = 'a'", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 2);
+
+        c.execute("INSERT INTO sync_metadata (key, value) VALUES ('applying_remote', '1')", []).unwrap();
+        c.execute("UPDATE ideas SET title = 'Remota', version = 3, updated_at = 3 WHERE id = 'a'", []).unwrap();
+        let n: i64 = c.query_row("SELECT COUNT(*) FROM sync_changes WHERE entity_id = 'a'", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 2, "remote changes must not be re-logged");
+    }
+
+    #[test]
+    fn constraints_reject_invalid_rows() {
+        let mut c = mem();
+        apply_pending(&mut c).unwrap();
+        let bad_status = c.execute(
+            "INSERT INTO ideas (id, title, status, created_at, updated_at) VALUES ('x', 'T', 'nope', 1, 1)",
+            [],
+        );
+        assert!(bad_status.is_err());
+        let empty_title =
+            c.execute("INSERT INTO ideas (id, title, created_at, updated_at) VALUES ('y', '   ', 1, 1)", []);
+        assert!(empty_title.is_err());
+    }
+}

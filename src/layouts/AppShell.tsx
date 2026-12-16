@@ -1,0 +1,66 @@
+import { useEffect } from "react";
+import { openDialog, useDialogState } from "@/app/actions";
+import { moduleById } from "@/app/modules";
+import { useRoute } from "@/app/router";
+import { Toaster } from "@/components/ui/Toast";
+import { IdeaVault } from "@/modules/ideavault/IdeaVault";
+import { NewIdeaDialog } from "@/modules/ideavault/NewIdeaDialog";
+import { LogActivityDialog } from "@/modules/overview/LogActivityDialog";
+import { Overview } from "@/modules/overview/Overview";
+import { PlannedModule } from "@/modules/planned/PlannedModule";
+import { Settings } from "@/modules/settings/Settings";
+import { CommandPalette } from "./CommandPalette";
+import { Sidebar } from "./Sidebar";
+
+function ModuleView() {
+  const route = useRoute();
+  const m = moduleById(route.module);
+  if (m.status !== "available") return <PlannedModule module={m} />;
+  switch (m.id) {
+    case "overview":
+      return <Overview />;
+    case "ideavault":
+      return <IdeaVault />;
+    case "settings":
+      return <Settings />;
+    default:
+      return <PlannedModule module={m} />;
+  }
+}
+
+export function AppShell() {
+  const { dialog, date } = useDialogState();
+  const close = () => openDialog(null);
+
+  // Global shortcuts. Single letters only fire when no field has focus.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openDialog(dialog === "palette" ? null : "palette");
+        return;
+      }
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable], dialog[open]") || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        openDialog("new-idea");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dialog]);
+
+  return (
+    <div className="flex h-full">
+      <Sidebar onOpenPalette={() => openDialog("palette")} />
+      <main className="min-w-0 flex-1">
+        <ModuleView />
+      </main>
+      <CommandPalette open={dialog === "palette"} onClose={close} />
+      <NewIdeaDialog open={dialog === "new-idea"} onClose={close} />
+      <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={date} />
+      <Toaster />
+    </div>
+  );
+}
