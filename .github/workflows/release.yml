@@ -100,7 +100,7 @@ jobs:
           tagName: v__VERSION__
           # The tag is created in the public repository, on its own main branch
           # (this repository's commits do not exist there).
-          commitish: main
+          releaseCommitish: main
           releaseName: CreatorDoc v__VERSION__
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
