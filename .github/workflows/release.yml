@@ -98,6 +98,9 @@ jobs:
           owner: carloshenriquemartinssena-hub
           repo: creatordoc-releases
           tagName: v__VERSION__
+          # The tag is created in the public repository, on its own main branch
+          # (this repository's commits do not exist there).
+          commitish: main
           releaseName: CreatorDoc v__VERSION__
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
