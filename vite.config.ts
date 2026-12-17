@@ -29,6 +29,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // A zone with a real UTC offset, so date bugs that UTC would hide show up.
+    env: { TZ: "America/Sao_Paulo" },
     include: ["src/**/*.test.ts"],
   },
 });

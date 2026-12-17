@@ -48,6 +48,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::system::app_status,
             commands::system::export_write_file,
+            commands::system::file_info,
             commands::db::db_select,
             commands::db::db_batch,
             commands::backup::backup_create,

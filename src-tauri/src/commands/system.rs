@@ -38,3 +38,31 @@ pub fn export_write_file(path: String, contents: String) -> AppResult<()> {
     std::fs::write(&path, contents)?;
     Ok(())
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileInfo {
+    pub exists: bool,
+    pub is_file: bool,
+    pub size_bytes: u64,
+    pub modified_at: Option<i64>,
+}
+
+/// Metadata of a file the user linked to a content item. The app stores only
+/// the path (never a copy), so it checks that the file is still there.
+#[tauri::command]
+pub fn file_info(path: String) -> FileInfo {
+    match std::fs::metadata(&path) {
+        Ok(m) => FileInfo {
+            exists: true,
+            is_file: m.is_file(),
+            size_bytes: m.len(),
+            modified_at: m
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as i64),
+        },
+        Err(_) => FileInfo { exists: false, is_file: false, size_bytes: 0, modified_at: None },
+    }
+}
