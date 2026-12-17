@@ -58,6 +58,28 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: pnpm install --frozen-lockfile
+      - name: Check release secrets
+        shell: bash
+        env:
+          RAW_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          # Pasting often adds line breaks or spaces; the key itself is one base64 line.
+          key="$(printf '%s' "$RAW_KEY" | tr -d '[:space:]')"
+          echo "::add-mask::$key"
+          echo "Signing key: ${#RAW_KEY} characters as stored, ${#key} after removing whitespace (expected 348)."
+          if ! printf '%s' "$key" | base64 -d 2>/dev/null | head -n 1 | grep -q '^untrusted comment:'; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is not the content of creatordoc-updater.key. Paste the whole file content again."
+            exit 1
+          fi
+          echo "TAURI_SIGNING_PRIVATE_KEY=$key" >> "$GITHUB_ENV"
+          code=$(curl -s -o /tmp/repo.json -w '%{http_code}' -H "Authorization: Bearer $RELEASES_TOKEN" \
+            https://api.github.com/repos/carloshenriquemartinssena-hub/creatordoc-releases)
+          if [ "$code" != 200 ] || ! grep -q '"push": true' /tmp/repo.json; then
+            echo "::error::RELEASES_TOKEN cannot write to creatordoc-releases (HTTP $code). It needs Contents: Read and write on that repository."
+            exit 1
+          fi
+          echo "Releases token: write access to creatordoc-releases confirmed."
       - name: Release notes
         id: notes
         shell: bash
@@ -70,7 +92,6 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           CREATORDOC_DEV_FEATURES: "0"
         with:
