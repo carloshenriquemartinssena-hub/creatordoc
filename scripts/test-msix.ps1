@@ -33,8 +33,9 @@ $proc = Get-Process -Name CreatorDoc -ErrorAction SilentlyContinue
 $packageData = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)"
 $db = Join-Path $packageData "LocalState\creatordoc.sqlite3"
 # The log may be redirected into the package folder or written to the usual place.
-$logs = @(Get-ChildItem $packageData -Recurse -Filter *.log -ErrorAction SilentlyContinue) +
-  @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "app.creatordoc.desktop\logs") -Filter *.log -ErrorAction SilentlyContinue)
+# (Only CreatorDoc.log: WebView2 keeps its own files called "LOG".)
+$logs = @(Get-ChildItem $packageData -Recurse -Filter CreatorDoc.log -ErrorAction SilentlyContinue) +
+  @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "app.creatordoc.desktop\logs") -Filter CreatorDoc.log -ErrorAction SilentlyContinue)
 
 Write-Host "--- files in the package data folder"
 Get-ChildItem $packageData -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName.Substring($packageData.Length) }
