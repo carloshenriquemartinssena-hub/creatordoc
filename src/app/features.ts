@@ -54,6 +54,8 @@ export type Requirement = "desktop" | "ai_provider" | "external_ai" | "platform_
 export type FeatureId =
   | "creator_profile"
   | "productivity"
+  | "app_updates"
+  | "feedback"
   | "ai_local"
   | "ai_external"
   | "repurposer_text"
@@ -114,6 +116,26 @@ export const FEATURES: readonly FeatureDef[] = [
     released: true,
     requires: [],
     services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "app_updates",
+    name: "Atualizações do aplicativo",
+    stage: "v1",
+    costClasses: ["C"],
+    released: true,
+    requires: ["desktop"],
+    services: ["GitHub Releases (repositório público de instaladores, gratuito)"],
+    releaseRequirements: [],
+  },
+  {
+    id: "feedback",
+    name: "Enviar sugestão",
+    stage: "v1",
+    costClasses: ["C"],
+    released: true,
+    requires: [],
+    services: ["GitHub Discussions, aberto no navegador (gratuito; publicar exige conta no GitHub)"],
     releaseRequirements: [],
   },
   {

@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 12 (2 liberados, 10 desativados).
+- Recursos registrados: 14 (4 liberados, 10 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Não nos recursos liberados.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -17,6 +17,8 @@
 |---|---|---|---|---|
 | Perfil do criador | A | A (Totalmente local) | liberado | — |
 | Produtividade e metas | B | A (Totalmente local) | liberado | — |
+| Atualizações do aplicativo | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Releases (repositório público de instaladores, gratuito) |
+| Enviar sugestão | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Discussions, aberto no navegador (gratuito; publicar exige conta no GitHub) |
 | IA local | IA | A (Totalmente local) | desativado | Runtime de IA no próprio computador (ex.: Ollama), instalado pelo usuário |
 | IA de provedor externo | IA | B (Serviço externo pago pelo usuário) | desativado | Provedor escolhido pelo usuário (compatível com OpenAI, Anthropic, Google ou outro) |
 | Reaproveitador de conteúdo (texto) | F1 | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
@@ -55,6 +57,8 @@
 - IA de provedor externo (desativado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
 - Reaproveitador de conteúdo (texto) (desativado): Só se o usuário escolher um provedor de IA externo pago
 - Sugestões de hashtags (desativado): Só se o usuário escolher um provedor de IA externo pago
+- Atualizações do aplicativo (liberado): acesso gratuito; sujeito a cotas do provedor
+- Enviar sugestão (liberado): acesso gratuito; sujeito a cotas do provedor
 - Conectar YouTube (desativado): acesso gratuito; sujeito a cotas do provedor
 - Creator Analytics (desativado): acesso gratuito; sujeito a cotas do provedor
 - Trend Radar (YouTube) (desativado): acesso gratuito; sujeito a cotas do provedor
@@ -76,6 +80,6 @@
 
 Bibliotecas de código aberto, sem licença paga. Nenhuma faz chamadas de rede por conta própria.
 
-**Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-opener, cmdk, date-fns, lucide-react, react, react-dom, sql.js
+**Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-opener, @tauri-apps/plugin-process, @tauri-apps/plugin-updater, cmdk, date-fns, lucide-react, react, react-dom, sql.js
 
-**Núcleo (Rust):** chrono, log, rusqlite, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-opener, thiserror, unicode-normalization
+**Núcleo (Rust):** chrono, log, rusqlite, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, unicode-normalization

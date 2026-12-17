@@ -43,11 +43,15 @@ Legenda: [x] concluído e testado · [ ] pendente
 - [x] Testes: 17 Rust + 44 TypeScript; validação no app desktop real (migração
       v1→v2 com backup prévio, arrastar, datas, persistência após reiniciar)
 
-### Etapa 1.3 — Lançamento de testes
-- [ ] Build do instalador Windows no CI (`.github/workflows/build-windows.yml`) e teste
-      manual em Windows 10 e 11
-- [ ] Assinatura de código (certificado tem custo — decidir antes de distribuir)
-- [ ] Guia de instalação e uso para testadores
+### Etapa 1.3 — Lançamento de testes (v0.1.0 beta, 18/12/2026)
+- [x] Build do instalador Windows no CI (`.github/workflows/build-windows.yml`)
+- [x] Publicação assinada no repositório público `creatordoc-releases` por tag
+      (`.github/workflows/release.yml`, docs/RELEASING.md) — ADR 0006
+- [x] Atualização automática dentro do app, com backup antes de instalar e opção de
+      desligar; "Enviar sugestão" (GitHub Discussions); selo Beta
+- [x] Guia de instalação com o aviso do SmartScreen (`docs/releases/v0.1.0.md`)
+- [ ] Teste manual do instalador em Windows 10 e 11
+- [ ] Assinatura de código (certificado tem custo — decidir antes de sair da beta)
 - [ ] Revisão dos 12 critérios de aceite (spec §22)
 
 ## Expansão — inteligência, produtividade e IA do usuário

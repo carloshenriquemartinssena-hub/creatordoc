@@ -14,6 +14,8 @@ import { ProductionBoard } from "@/modules/production/ProductionBoard";
 import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
 import { Productivity } from "@/modules/productivity/Productivity";
 import { Settings } from "@/modules/settings/Settings";
+import { useApp } from "@/app/session-context";
+import { checkForUpdates } from "@/services/updates";
 import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
 
@@ -42,6 +44,15 @@ function ModuleView() {
 export function AppShell() {
   const { dialog, ...preset } = useDialogState();
   const close = () => openDialog(null);
+  const { settings } = useApp();
+  const autoCheck = settings["updates.autoCheck"];
+
+  // One quiet check a little after start, only if the user allows it.
+  useEffect(() => {
+    if (!autoCheck) return;
+    const t = setTimeout(() => void checkForUpdates({ silent: true }), 8000);
+    return () => clearTimeout(t);
+  }, [autoCheck]);
 
   // Global shortcuts. Single letters only fire when no field has focus.
   useEffect(() => {

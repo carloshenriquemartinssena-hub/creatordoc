@@ -54,6 +54,7 @@ pnpm typecheck
 pnpm audit:cost     # regenera docs/COST-AUDIT.md (teste falha se estiver velho)
 cd src-tauri && cargo test   # testes do núcleo Rust
 pnpm app:build      # instalador (NSIS/MSI no Windows)
+git tag vX.Y.Z && git push origin vX.Y.Z   # lança uma versão (docs/RELEASING.md)
 ```
 
 ## Convenções

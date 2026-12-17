@@ -1,0 +1,85 @@
+name: Release
+
+# Publishes signed Windows installers and the updater manifest (latest.json) to
+# the public installers repository. Started by pushing a tag such as v0.1.0.
+# Needs two repository secrets (see docs/RELEASING.md):
+#   TAURI_SIGNING_PRIVATE_KEY  signs the update packages
+#   RELEASES_TOKEN             fine-grained token with "Contents: read and write"
+#                              on carloshenriquemartinssena-hub/creatordoc-releases
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the app version
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          pkg=$(node -p "require('./package.json').version")
+          cargo=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d '"' -f2)
+          echo "tag=$tag tauri=$conf package=$pkg cargo=$cargo"
+          [ "$tag" = "$conf" ] && [ "$tag" = "$pkg" ] && [ "$tag" = "$cargo" ]
+          test -f "docs/releases/v$tag.md"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Unreleased features stay out of release builds
+        shell: bash
+        run: |
+          CREATORDOC_DEV_FEATURES=0 pnpm exec vite build --outDir /tmp/release-build --logLevel warn
+          ! grep -rqF "recursos não liberados ativos" /tmp/release-build/assets
+
+  publish-windows:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: pnpm install --frozen-lockfile
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo "body<<__NOTES__"
+            cat "docs/releases/${GITHUB_REF_NAME}.md"
+            echo "__NOTES__"
+          } >> "$GITHUB_OUTPUT"
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          CREATORDOC_DEV_FEATURES: "0"
+        with:
+          owner: carloshenriquemartinssena-hub
+          repo: creatordoc-releases
+          tagName: ${{ github.ref_name }}
+          releaseName: CreatorDoc ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: --config src-tauri/tauri.release.conf.json
