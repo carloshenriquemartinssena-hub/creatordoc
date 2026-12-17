@@ -52,7 +52,8 @@ jobs:
       - name: Microsoft Store package (test identity)
         run: pwsh scripts/build-msix.ps1 -Test -Out "$env:RUNNER_TEMP\creatordoc-test.msix"
       - name: Install and start the Store package
-        run: pwsh scripts/test-msix.ps1 -Package "$env:RUNNER_TEMP\creatordoc-test.msix"
+        # Windows PowerShell 5.1: its Appx module installs packages natively.
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-msix.ps1 -Package "$env:RUNNER_TEMP\creatordoc-test.msix"
       - uses: actions/upload-artifact@v4
         with:
           name: creatordoc-windows

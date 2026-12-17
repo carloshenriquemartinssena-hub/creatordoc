@@ -2,7 +2,8 @@
 # starts inside the Store container: the process stays up, the database is
 # created in the package's LocalState folder (src-tauri/src/distribution.rs)
 # and the log says "store install". Prints a screenshot as base64 between
-# markers so it can be read from the job log. Needs an administrator shell.
+# markers so it can be read from the job log. Needs an administrator shell and
+# runs in Windows PowerShell 5.1 (the Appx cmdlets are not native in pwsh 7).
 param([Parameter(Mandatory)][string]$Package)
 $ErrorActionPreference = "Stop"
 
