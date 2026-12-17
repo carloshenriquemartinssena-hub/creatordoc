@@ -47,6 +47,7 @@ Legenda: [x] concluído e testado · [ ] pendente
 - [x] Build do instalador Windows no CI (`.github/workflows/build-windows.yml`)
 - [x] Publicação assinada no repositório público `creatordoc-releases`
       (`.github/workflows/release.yml`, por branch `release/vX.Y.Z`; docs/RELEASING.md) — ADR 0006
+- [x] Repositório público `creatordoc-releases` com guia de download (README)
 - [x] Atualização automática dentro do app, com backup antes de instalar e opção de
       desligar; "Enviar sugestão" (GitHub Discussions); selo Beta
 - [x] Guia de instalação com o aviso do SmartScreen (`docs/releases/v0.1.0.md`)
