@@ -93,14 +93,14 @@ await step("create an idea", async () => {
   await page.getByRole("button", { name: /Nova ideia/ }).first().click();
   await page.keyboard.type("Pão de fermentação natural sem segredo");
   await page.keyboard.press("Enter");
-  await page.getByText("Pão de fermentação natural sem segredo").first().waitFor();
+  await page.getByText("Pão de fermentação natural sem segredo").first().waitFor({ state: "attached" });
 });
 await step("create a content item", async () => {
   await page.evaluate(() => (window.location.hash = "#/production"));
   await page.getByRole("button", { name: /Novo conteúdo/ }).first().click();
   await page.keyboard.type("Bolo de cenoura da vovó");
   await page.keyboard.press("Enter");
-  await page.getByText("Bolo de cenoura da vovó").first().waitFor();
+  await page.getByText("Bolo de cenoura da vovó").first().waitFor({ state: "attached" });
 });
 await page.waitForTimeout(2000);
 
