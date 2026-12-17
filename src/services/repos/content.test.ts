@@ -319,3 +319,23 @@ describe("Content repository", () => {
     expect(rows.map((r) => r.op)).toEqual(["insert", "update"]);
   });
 });
+
+describe("content export", () => {
+  it("exports content as CSV with local days for all-day plans", async () => {
+    const { session } = await testSession();
+    await createContent(session, {
+      title: 'Vídeo "A", com vírgula',
+      platforms: [{ platform: "youtube", format: "short" }],
+      schedule: { date: "2026-12-21", minutes: null },
+      due: "2026-12-20",
+    });
+    const { buildContentCsv } = await import("../export");
+    const csv = await buildContentCsv(session);
+    const [head, row] = csv.replace(/^\uFEFF/, "").split("\r\n");
+    expect(head).toContain("titulo,descricao");
+    expect(row).toContain('"Vídeo ""A"", com vírgula"');
+    expect(row).toContain("youtube (short)");
+    expect(row).toContain("2026-12-21");
+    expect(row).toContain("2026-12-20");
+  });
+});

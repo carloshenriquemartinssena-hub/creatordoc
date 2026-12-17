@@ -10,7 +10,7 @@ import { errorMessage, toast } from "@/components/ui/Toast";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
-import { buildActivitiesCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
+import { buildActivitiesCsv, buildContentCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
 import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
 
@@ -244,7 +244,7 @@ function BackupSection() {
 function ExportSection() {
   const { session, appVersion } = useApp();
   const [busy, setBusy] = useState(false);
-  async function run(kind: "json" | "ideas" | "activities") {
+  async function run(kind: "json" | "ideas" | "content" | "activities") {
     setBusy(true);
     try {
       const saved =
@@ -252,7 +252,9 @@ function ExportSection() {
           ? await saveExport("creatordoc-dados", "json", await buildJsonExport(session, appVersion))
           : kind === "ideas"
             ? await saveExport("creatordoc-ideias", "csv", await buildIdeasCsv(session))
-            : await saveExport("creatordoc-atividades", "csv", await buildActivitiesCsv(session));
+            : kind === "content"
+              ? await saveExport("creatordoc-conteudos", "csv", await buildContentCsv(session))
+              : await saveExport("creatordoc-atividades", "csv", await buildActivitiesCsv(session));
       if (saved) toast.ok("Exportação salva");
     } catch (e) {
       toast.error(errorMessage(e));
@@ -262,13 +264,18 @@ function ExportSection() {
   }
   return (
     <div className="divide-y divide-line/60">
-      <Row label="Todos os dados" hint="JSON completo: ideias, tags, séries, referências, conteúdos, atividades e preferências.">
+      <Row label="Todos os dados" hint="JSON completo: ideias, tags, séries, referências, conteúdos, subtarefas, históricos, atividades e preferências.">
         <Button disabled={busy} onClick={() => void run("json")}>
           Exportar JSON
         </Button>
       </Row>
       <Row label="Ideias" hint="Planilha CSV, abre no Excel e no Google Sheets.">
         <Button disabled={busy} onClick={() => void run("ideas")}>
+          Exportar CSV
+        </Button>
+      </Row>
+      <Row label="Conteúdos" hint="Etapa, status, plataformas, datas, prazos e subtarefas, em CSV.">
+        <Button disabled={busy} onClick={() => void run("content")}>
           Exportar CSV
         </Button>
       </Row>

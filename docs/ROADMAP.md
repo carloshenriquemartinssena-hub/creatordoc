@@ -24,16 +24,24 @@ Legenda: [x] concluído e testado · [ ] pendente
 - [x] **Settings**: início da semana, backup/restauração, exportação, sobre
 - [x] Testes: 16 Rust + 24 TypeScript; validação no app desktop real (Xvfb)
 
-### Etapa 1.2 — Produção (próxima)
-- [ ] Repositório de conteúdos (`content_items`, plataformas, subtarefas, histórico)
-- [ ] **Production Board** (Kanban das 8 colunas, arrastar, prioridade, prazos,
-      subtarefas, plataformas, histórico por cartão)
-- [ ] **Content Calendar** (mês, semana, dia, lista; arrastar entre datas; filtro
-      por plataforma; fuso local)
-- [ ] Atividades automáticas: "em produção" ao entrar em Gravação/Edição,
-      "publicado" ao marcar publicado
-- [ ] Botão "Transformar em conteúdo" no IdeaVault (repositório já pronto e testado)
-- [ ] Ações rápidas "Novo conteúdo" e "Abrir calendário"
+### Etapa 1.2 — Produção ✅ (17/12/2026)
+- [x] Repositório de conteúdos: etapa (fonte) e status (derivado) — ADR 0003;
+      plataformas com formato, subtarefas, histórico por cartão, referências,
+      arquivo vinculado (só o caminho, com aviso de arquivo ausente)
+- [x] **Production Board**: 8 colunas, arrastar e soltar (com autoscroll, Esc
+      cancela), `Alt + setas`, prioridade, prazos, filtros por plataforma e texto,
+      cancelados ocultáveis, painel de detalhes
+- [x] **Content Calendar**: mês, semana, dia e lista (próximos e anteriores);
+      arrastar entre dias e horários; trilho "Sem data"; criar com clique duplo;
+      filtro por plataforma; fuso local com dias inteiros estáveis (migração 0002)
+- [x] Atividades automáticas: "em produção" (1 por conteúdo por dia) e
+      "publicado" (retirada se o cartão sair de Publicado)
+- [x] "Transformar em conteúdo" no IdeaVault (leva anotações e referências)
+- [x] Ações rápidas, "Próximas publicações" na Overview, conteúdos na paleta
+- [x] Exportação CSV de conteúdos
+- [x] Seletores de data/hora próprios em pt-BR (ADR 0003 §7)
+- [x] Testes: 17 Rust + 44 TypeScript; validação no app desktop real (migração
+      v1→v2 com backup prévio, arrastar, datas, persistência após reiniciar)
 
 ### Etapa 1.3 — Lançamento de testes
 - [ ] Build do instalador Windows no CI (`.github/workflows/build-windows.yml`) e teste

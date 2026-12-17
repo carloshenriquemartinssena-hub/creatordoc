@@ -139,6 +139,22 @@ export function ProductionBoard() {
   );
 
   const open = useCallback((id: string) => navigate({ module: "production", item: id }), []);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // "/" focuses the filter, Esc closes the details panel.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, [contenteditable], dialog[open]")) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (e.key === "Escape" && selectedId) navigate({ module: "production" });
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedId]);
   const total = items.length;
   const filtered = !!platform || !!deferredSearch.trim();
   const target = drag?.target ?? null;
@@ -149,6 +165,7 @@ export function ProductionBoard() {
         <div className="relative">
           <Search size={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-ink-faint" />
           <input
+            ref={searchRef}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && (setSearch(""), (e.target as HTMLElement).blur())}

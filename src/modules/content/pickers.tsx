@@ -241,7 +241,7 @@ export function SeriesPicker({
             }}
           >
             <input
-              autoFocus
+              data-autofocus
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Buscar ou criar série"

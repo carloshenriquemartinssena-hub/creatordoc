@@ -24,6 +24,9 @@ import {
   type ContributionType,
 } from "@/services/repos/activities";
 import { listIdeas } from "@/services/repos/ideas";
+import { calendarDate, calendarMinutes, listAgenda } from "@/services/repos/content";
+import { ContentStatusGlyph } from "@/components/ui/Glyph";
+import { minutesLabel } from "@/lib/zoned";
 import { libraryTotals } from "@/services/repos/stats";
 import { buildHeatmap, periodSummary, streaks } from "./heatmap";
 import { HeatLegend, HeatmapView } from "./HeatmapView";
@@ -75,14 +78,14 @@ function dayHeading(date: string): string {
 
 function ActivityRow({ a, onRemove }: { a: Activity; onRemove?: () => void }) {
   const Icon = TYPE_ICON[a.type];
-  const clickable = a.entityType === "idea" && a.entityId;
+  const clickable = a.entityId && (a.entityType === "idea" || a.entityType === "content");
   return (
     <li className="group flex h-9 items-center gap-3 rounded-ctl px-2 hover:bg-hover">
       <Icon size={14} strokeWidth={1.75} className="shrink-0 text-ink-faint" />
       {clickable ? (
         <button
           type="button"
-          onClick={() => navigate({ module: "ideavault", item: a.entityId! })}
+          onClick={() => navigate({ module: a.entityType === "idea" ? "ideavault" : "production", item: a.entityId! })}
           className="min-w-0 truncate text-left text-sm text-ink hover:underline"
         >
           {a.title}
@@ -122,6 +125,10 @@ export function Overview() {
   const approved = useQuery({
     queryKey: [...qk.ideas, "approved"],
     queryFn: () => listIdeas(session, { view: "approved" }),
+  });
+  const upcoming = useQuery({
+    queryKey: [...qk.content, "agenda", localDate(today), "upcoming", null],
+    queryFn: () => listAgenda(session, localDate(today), "upcoming"),
   });
 
   const all = counts.data ?? [];
@@ -284,6 +291,50 @@ export function Overview() {
             </section>
 
             <aside className="space-y-8">
+              <section aria-labelledby="next-title">
+                <div className="mb-2 flex h-7 items-center">
+                  <h2 id="next-title" className="text-sm font-semibold">
+                    Próximas publicações
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => navigate({ module: "calendar" })}
+                    className="ml-auto text-xs text-ink-faint hover:text-ink"
+                  >
+                    Abrir calendário
+                  </button>
+                </div>
+                {upcoming.data && upcoming.data.filter((c) => c.status !== "cancelled").length > 0 ? (
+                  <ul>
+                    {upcoming.data
+                      .filter((c) => c.status !== "cancelled")
+                      .slice(0, 5)
+                      .map((c) => {
+                        const d = calendarDate(c)!;
+                        const m = calendarMinutes(c);
+                        return (
+                          <li key={c.id}>
+                            <button
+                              type="button"
+                              onClick={() => navigate({ module: "calendar", item: c.id })}
+                              className="flex h-8 w-full items-center gap-2.5 rounded-ctl px-2 text-left text-sm hover:bg-hover"
+                            >
+                              <ContentStatusGlyph status={c.status} />
+                              <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                              <span className="shrink-0 text-xs text-ink-faint tabular">
+                                {dayHeading(d) === "Hoje" ? "Hoje" : fmt.dateShort(parseLocalDate(d))}
+                                {m != null && `, ${minutesLabel(m)}`}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                ) : (
+                  <p className="px-2 text-sm text-ink-faint">Nada agendado. Dê uma data aos seus conteúdos no calendário.</p>
+                )}
+              </section>
+
               <section aria-labelledby="ready-title">
                 <div className="mb-2 flex h-7 items-center">
                   <h2 id="ready-title" className="text-sm font-semibold">
@@ -318,8 +369,10 @@ export function Overview() {
                 <ul className="text-sm">
                   {[
                     { label: "Nova ideia", hint: "N", run: () => openDialog("new-idea") },
+                    { label: "Novo conteúdo", hint: "C", run: () => openDialog("new-content") },
                     { label: "Registrar atividade", run: () => openDialog("log-activity") },
-                    { label: "Abrir IdeaVault", run: () => navigate({ module: "ideavault" }) },
+                    { label: "Abrir calendário", run: () => navigate({ module: "calendar" }) },
+                    { label: "Abrir Production Board", run: () => navigate({ module: "production" }) },
                   ].map((a) => (
                     <li key={a.label}>
                       <button
@@ -334,7 +387,7 @@ export function Overview() {
                   ))}
                 </ul>
                 <p className="mt-3 px-2 text-xs leading-relaxed text-ink-faint">
-                  Novo conteúdo, calendário e publicação chegam com o Content Calendar e o Production Board.
+                  Criar publicação chega com o Publisher (fase 3).
                 </p>
               </section>
             </aside>

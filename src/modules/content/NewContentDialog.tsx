@@ -143,7 +143,7 @@ export function NewContentDialog({ open, onClose, preset }: { open: boolean; onC
             <PlatformPicker value={platforms} onChange={setPlatforms} />
           </Prop>
           <Prop label="Data">
-            <DateField immediate label="Data planejada" value={date} onCommit={setDate} className="-ml-2" />
+            <DateField label="Data planejada" value={date} onCommit={setDate} className="-ml-2" />
             {date && <TimeField immediate label="Horário" value={minutes} onCommit={setMinutes} />}
             {date && minutes == null && <span className="text-xs text-ink-faint">dia inteiro</span>}
           </Prop>

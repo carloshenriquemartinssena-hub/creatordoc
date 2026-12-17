@@ -94,6 +94,51 @@ export async function buildActivitiesCsv(s: Session): Promise<string> {
   );
 }
 
+export async function buildContentCsv(s: Session): Promise<string> {
+  const rows = await s.driver.select<Record<string, unknown>>(
+    `SELECT c.id, c.title, c.description, c.notes, c.stage, c.status, c.priority,
+            c.scheduled_at, c.scheduled_all_day, c.scheduled_tz, c.due_at, c.published_at, c.file_path,
+            se.name AS series,
+            (SELECT group_concat(platform || ' (' || format || ')', '; ') FROM content_platforms p
+              WHERE p.content_item_id = c.id AND p.deleted_at IS NULL) AS platforms,
+            (SELECT COUNT(*) FROM tasks t WHERE t.content_item_id = c.id AND t.deleted_at IS NULL) AS tasks,
+            (SELECT COUNT(*) FROM tasks t WHERE t.content_item_id = c.id AND t.deleted_at IS NULL AND t.is_done = 1) AS tasks_done,
+            c.created_at, c.updated_at
+     FROM content_items c LEFT JOIN series se ON se.id = c.series_id
+     WHERE c.deleted_at IS NULL ORDER BY COALESCE(c.published_at, c.scheduled_at, c.created_at)`,
+  );
+  return toCsv(
+    rows.map((r) => ({
+      ...r,
+      scheduled_at: r.scheduled_at == null ? "" : r.scheduled_all_day ? localDate(r.scheduled_at as number) : iso(r.scheduled_at),
+      due_at: r.due_at == null ? "" : localDate(r.due_at as number),
+      published_at: iso(r.published_at),
+      created_at: iso(r.created_at),
+      updated_at: iso(r.updated_at),
+    })),
+    [
+      { key: "id", label: "id" },
+      { key: "title", label: "titulo" },
+      { key: "description", label: "descricao" },
+      { key: "notes", label: "anotacoes" },
+      { key: "stage", label: "etapa" },
+      { key: "status", label: "status" },
+      { key: "priority", label: "prioridade" },
+      { key: "platforms", label: "plataformas" },
+      { key: "scheduled_at", label: "data_planejada" },
+      { key: "scheduled_tz", label: "fuso" },
+      { key: "due_at", label: "prazo" },
+      { key: "published_at", label: "publicado_em" },
+      { key: "series", label: "serie" },
+      { key: "tasks_done", label: "subtarefas_concluidas" },
+      { key: "tasks", label: "subtarefas" },
+      { key: "file_path", label: "arquivo" },
+      { key: "created_at", label: "criado_em" },
+      { key: "updated_at", label: "modificado_em" },
+    ],
+  );
+}
+
 /** Saves through the native dialog on desktop, or as a download in the browser. */
 export async function saveExport(name: string, ext: "json" | "csv", contents: string): Promise<boolean> {
   const fileName = `${name}-${localDate()}.${ext}`;

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, HardDrive, Lightbulb, Plus } from "lucide-react";
+import { Activity, CalendarPlus, HardDrive, Lightbulb, Plus } from "lucide-react";
 import { openDialog } from "@/app/actions";
 import { MODULES, STATUS_LABEL } from "@/app/modules";
 import { qk } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useSession } from "@/app/session-context";
-import { IdeaStatusGlyph } from "@/components/ui/Glyph";
+import { ContentStatusGlyph, IdeaStatusGlyph } from "@/components/ui/Glyph";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { isDesktop, native } from "@/services/native";
 import { listIdeas } from "@/services/repos/ideas";
+import { STAGE_LABEL, searchContent } from "@/services/repos/content";
 
 const itemClass =
   "flex h-9 cursor-default items-center gap-2.5 rounded-[6px] px-2.5 text-[13px] text-ink-muted data-[selected=true]:bg-active data-[selected=true]:text-ink";
@@ -24,6 +25,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const { data: ideas = [] } = useQuery({
     queryKey: [...qk.ideas, "palette"],
     queryFn: () => listIdeas(session, { view: "all" }),
+    enabled: open,
+  });
+  const { data: contents = [] } = useQuery({
+    queryKey: [...qk.content, "palette"],
+    queryFn: () => searchContent(session, "", 500),
     enabled: open,
   });
 
@@ -64,7 +70,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             value={search}
             onValueChange={setSearch}
             autoFocus
-            placeholder="Buscar ideias, módulos e ações…"
+            placeholder="Buscar ideias, conteúdos, módulos e ações…"
             className="h-12 w-full border-b border-line bg-transparent px-4 text-[14px] text-ink outline-none placeholder:text-ink-faint"
           />
           <Command.List className="max-h-[360px] overflow-y-auto p-1.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:text-ink-faint">
@@ -72,6 +78,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             <Command.Group heading="Ações">
               <Command.Item className={itemClass} onSelect={() => run(() => openDialog("new-idea"))}>
                 <Plus size={15} /> Nova ideia
+              </Command.Item>
+              <Command.Item className={itemClass} onSelect={() => run(() => openDialog("new-content"))}>
+                <CalendarPlus size={15} /> Novo conteúdo
               </Command.Item>
               <Command.Item className={itemClass} onSelect={() => run(() => openDialog("log-activity"))}>
                 <Activity size={15} /> Registrar atividade
@@ -109,6 +118,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 </Command.Item>
               ))}
             </Command.Group>
+            {search.trim().length > 0 && contents.length > 0 && (
+              <Command.Group heading="Conteúdos">
+                {contents.map((c) => (
+                  <Command.Item
+                    key={c.id}
+                    value={`conteudo ${c.title} ${c.id}`}
+                    className={itemClass}
+                    onSelect={() => run(() => navigate({ module: "production", item: c.id }))}
+                  >
+                    <ContentStatusGlyph status={c.status} />
+                    <span className="flex-1 truncate">{c.title}</span>
+                    <span className="text-xs text-ink-faint">{STAGE_LABEL[c.stage]}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
             {search.trim().length > 0 && ideas.length > 0 && (
               <Command.Group heading="Ideias">
                 {ideas.map((i) => (
@@ -128,7 +153,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           </Command.List>
           <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-[11.5px] text-ink-faint">
             <Lightbulb size={12} />
-            <span>Digite para buscar entre suas ideias</span>
+            <span>Digite para buscar entre ideias e conteúdos</span>
           </div>
         </Command>
       )}

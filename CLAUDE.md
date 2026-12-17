@@ -50,7 +50,15 @@ pnpm app:build      # instalador (NSIS/MSI no Windows)
   (atômico). Atividades do heatmap entram na mesma transação (`activityInsert`).
 - Após escrever, a UI invalida as queries do domínio (`useInvalidate` em `src/app/queries.ts`).
 - Componentes de UI em `src/components/ui/`; módulos em `src/modules/<módulo>/`.
-- Diálogos: campo inicial com `data-autofocus` (o `autoFocus` do React falha em `<dialog>`).
+- Diálogos e popovers: campo inicial com `data-autofocus` (o `autoFocus` do React
+  falha em `<dialog>` e em popover ainda invisível).
+- Conteúdos: a etapa é a fonte, o status é derivado (ADR 0003). Datas: instantes
+  UTC + fuso; dia inteiro e prazos são dias (ver `src/lib/zoned.ts`). O fuso do
+  usuário vem de `session.tz()`; nos testes o fuso é America/Sao_Paulo.
+- Datas/horas na interface: `DateField`/`TimeField` (`src/modules/content/fields.tsx`),
+  nunca `<input type="date|time">`.
+- Arrastar e soltar: `usePointerDrag` (pointer events), sempre com alternativa
+  por teclado.
 - Visual: siga `docs/DESIGN.md` (único acento âmbar "tally", sem cards genéricos,
   sem CAIXA ALTA, Instrument Sans com eixo de largura).
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.

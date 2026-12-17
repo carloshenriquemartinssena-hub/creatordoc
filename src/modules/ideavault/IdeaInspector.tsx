@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, ExternalLink, Link2, Plus, Star, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRight, Columns3, ExternalLink, Link2, Plus, Star, Trash2, X } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useSession } from "@/app/session-context";
@@ -18,6 +18,7 @@ import {
   IDEA_STATUS_LABEL,
   IDEA_STATUSES,
   addReference,
+  convertIdeaToContent,
   createSeries,
   deleteIdea,
   listCategories,
@@ -101,6 +102,19 @@ export function IdeaInspector({ idea, onClose }: { idea: Idea; onClose: () => vo
   }
 
   const archived = idea.status === "archived";
+
+  async function convert() {
+    try {
+      const contentId = await convertIdeaToContent(session, idea.id);
+      await invalidate("ideas", "content", "stats");
+      toast.ok("Ideia transformada em conteúdo", {
+        label: "Abrir",
+        run: () => navigate({ module: "production", item: contentId }),
+      });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
 
   return (
     <aside aria-label="Detalhes da ideia" className="flex w-[440px] shrink-0 flex-col border-l border-line bg-canvas">
@@ -215,7 +229,7 @@ export function IdeaInspector({ idea, onClose }: { idea: Idea; onClose: () => vo
                     }}
                   >
                     <input
-                      autoFocus
+                      data-autofocus
                       value={seriesDraft}
                       onChange={(e) => setSeriesDraft(e.target.value)}
                       placeholder="Buscar ou criar série"
@@ -272,7 +286,21 @@ export function IdeaInspector({ idea, onClose }: { idea: Idea; onClose: () => vo
           </Prop>
         </div>
 
-        <div className="mt-6 border-t border-line pt-5">
+        <div className="mt-4">
+          {idea.contentItemId ? (
+            <Button size="sm" icon={<Columns3 size={13} />} onClick={() => navigate({ module: "production", item: idea.contentItemId! })}>
+              Abrir conteúdo no Production Board
+            </Button>
+          ) : (
+            !archived && (
+              <Button size="sm" icon={<ArrowRight size={13} />} onClick={() => void convert()}>
+                Transformar em conteúdo
+              </Button>
+            )
+          )}
+        </div>
+
+        <div className="mt-5 border-t border-line pt-5">
           <AutoTextarea
             aria-label="Descrição"
             value={description.value}
