@@ -62,6 +62,15 @@
   #root {
     height: 100%;
   }
+  :root {
+    /* Native date/time pickers follow the dark interface. */
+    color-scheme: dark;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    opacity: 0.45;
+    cursor: pointer;
+  }
   body {
     margin: 0;
     background: var(--color-canvas);

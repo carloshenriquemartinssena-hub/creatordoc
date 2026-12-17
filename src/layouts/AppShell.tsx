@@ -3,11 +3,14 @@ import { openDialog, useDialogState } from "@/app/actions";
 import { moduleById } from "@/app/modules";
 import { useRoute } from "@/app/router";
 import { Toaster } from "@/components/ui/Toast";
+import { ContentCalendar } from "@/modules/calendar/ContentCalendar";
+import { NewContentDialog } from "@/modules/content/NewContentDialog";
 import { IdeaVault } from "@/modules/ideavault/IdeaVault";
 import { NewIdeaDialog } from "@/modules/ideavault/NewIdeaDialog";
 import { LogActivityDialog } from "@/modules/overview/LogActivityDialog";
 import { Overview } from "@/modules/overview/Overview";
 import { PlannedModule } from "@/modules/planned/PlannedModule";
+import { ProductionBoard } from "@/modules/production/ProductionBoard";
 import { Settings } from "@/modules/settings/Settings";
 import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
@@ -21,6 +24,10 @@ function ModuleView() {
       return <Overview />;
     case "ideavault":
       return <IdeaVault />;
+    case "calendar":
+      return <ContentCalendar />;
+    case "production":
+      return <ProductionBoard />;
     case "settings":
       return <Settings />;
     default:
@@ -29,7 +36,7 @@ function ModuleView() {
 }
 
 export function AppShell() {
-  const { dialog, date } = useDialogState();
+  const { dialog, ...preset } = useDialogState();
   const close = () => openDialog(null);
 
   // Global shortcuts. Single letters only fire when no field has focus.
@@ -46,6 +53,10 @@ export function AppShell() {
         e.preventDefault();
         openDialog("new-idea");
       }
+      if (e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        openDialog("new-content");
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -59,7 +70,8 @@ export function AppShell() {
       </main>
       <CommandPalette open={dialog === "palette"} onClose={close} />
       <NewIdeaDialog open={dialog === "new-idea"} onClose={close} />
-      <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={date} />
+      <NewContentDialog open={dialog === "new-content"} onClose={close} preset={preset} />
+      <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={preset.date} />
       <Toaster />
     </div>
   );

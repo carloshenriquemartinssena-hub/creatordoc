@@ -217,11 +217,13 @@ export async function listSeries(s: Session): Promise<Series[]> {
   return rows.map((r) => ({ id: r.id, name: r.name, ideaCount: r.n }));
 }
 
-export async function listReferences(s: Session, ideaId: string): Promise<IdeaReference[]> {
+export type ReferenceOwner = "idea" | "content";
+
+export async function listReferences(s: Session, ownerId: string, owner: ReferenceOwner = "idea"): Promise<IdeaReference[]> {
   const rows = await s.driver.select<{ id: string; url: string; title: string; note: string; created_at: number }>(
     `SELECT id, url, title, note, created_at FROM reference_links
-     WHERE owner_type = 'idea' AND owner_id = ? AND deleted_at IS NULL ORDER BY created_at`,
-    [ideaId],
+     WHERE owner_type = ? AND owner_id = ? AND deleted_at IS NULL ORDER BY created_at`,
+    [owner, ownerId],
   );
   return rows.map((r) => ({ id: r.id, url: r.url, title: r.title, note: r.note, createdAt: r.created_at }));
 }
@@ -332,9 +334,10 @@ const COLUMN: Record<keyof IdeaPatch, string> = {
   seriesId: "series_id",
 };
 
-function bump(s: Session, ideaId: string, now: number): Statement {
+function bump(s: Session, ideaId: string, now: number, owner: ReferenceOwner = "idea"): Statement {
+  const table = owner === "idea" ? "ideas" : "content_items";
   return {
-    sql: "UPDATE ideas SET updated_at = ?, version = version + 1, device_id = ? WHERE id = ?",
+    sql: `UPDATE ${table} SET updated_at = ?, version = version + 1, device_id = ? WHERE id = ?`,
     params: [now, s.deviceId, ideaId],
   };
 }
@@ -434,8 +437,9 @@ export function normalizeUrl(raw: string): string {
 
 export async function addReference(
   s: Session,
-  ideaId: string,
+  ownerId: string,
   input: { url?: string; title?: string; note?: string },
+  owner: ReferenceOwner = "idea",
 ): Promise<string> {
   const url = normalizeUrl(input.url ?? "");
   const title = (input.title ?? "").trim();
@@ -446,22 +450,27 @@ export async function addReference(
   await s.driver.batch([
     {
       sql: `INSERT INTO reference_links (id, owner_type, owner_id, url, title, note, created_at, updated_at, device_id)
-            VALUES (?, 'idea', ?, ?, ?, ?, ?, ?, ?)`,
-      params: [id, ideaId, url, title, note, now, now, s.deviceId],
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [id, owner, ownerId, url, title, note, now, now, s.deviceId],
     },
-    bump(s, ideaId, now),
+    bump(s, ownerId, now, owner),
   ]);
   return id;
 }
 
-export async function removeReference(s: Session, ideaId: string, referenceId: string): Promise<void> {
+export async function removeReference(
+  s: Session,
+  ownerId: string,
+  referenceId: string,
+  owner: ReferenceOwner = "idea",
+): Promise<void> {
   const now = s.now();
   await s.driver.batch([
     {
       sql: "UPDATE reference_links SET deleted_at = ?, updated_at = ?, version = version + 1, device_id = ? WHERE id = ?",
       params: [now, now, s.deviceId, referenceId],
     },
-    bump(s, ideaId, now),
+    bump(s, ownerId, now, owner),
   ]);
 }
 
