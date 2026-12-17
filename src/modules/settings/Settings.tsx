@@ -18,7 +18,7 @@ import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LAB
 import { ProfileSection } from "./ProfileSection";
 import { BETA, FEEDBACK_URL, RELEASE_NOTES_URL } from "@/app/links";
 import { openExternal } from "@/services/native";
-import { checkForUpdates, installUpdate, useUpdateState } from "@/services/updates";
+import { checkForUpdates, installUpdate, updatesManagedByStore, useUpdateState } from "@/services/updates";
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
@@ -300,6 +300,13 @@ function UpdatesBlock() {
   const u = useUpdateState();
   if (!isDesktop) {
     return <p className="text-sm text-ink-muted">Atualizações são instaladas pelo aplicativo desktop.</p>;
+  }
+  if (updatesManagedByStore()) {
+    return (
+      <p className="text-sm text-ink-muted">
+        Esta cópia foi instalada pela Microsoft Store, que entrega as atualizações automaticamente.
+      </p>
+    );
   }
   return (
     <div>

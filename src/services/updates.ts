@@ -36,11 +36,21 @@ export function useUpdateState(): UpdateState {
   );
 }
 
+// A Microsoft Store copy is updated by the Store; the app never replaces itself
+// there (Store policy, ADR 0007). Set once at start from the native status.
+let managedByStore = false;
+export function setUpdatesManagedByStore(value: boolean): void {
+  managedByStore = value;
+}
+export function updatesManagedByStore(): boolean {
+  return managedByStore;
+}
+
 const offline = (e: unknown) => /network|dns|connect|timed? ?out|offline|error sending request/i.test(String(e));
 
 /** Asks for a newer version. Quiet (no error state) when `silent` and offline. */
 export async function checkForUpdates({ silent = false } = {}): Promise<void> {
-  if (!isDesktop || state.status === "checking" || state.status === "installing") return;
+  if (!isDesktop || managedByStore || state.status === "checking" || state.status === "installing") return;
   set({ status: "checking" });
   try {
     const { check } = await import("@tauri-apps/plugin-updater");

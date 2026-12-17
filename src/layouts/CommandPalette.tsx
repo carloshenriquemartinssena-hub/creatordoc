@@ -3,7 +3,7 @@ import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, CalendarPlus, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, UserRound } from "lucide-react";
 import { FEEDBACK_URL } from "@/app/links";
-import { checkForUpdates } from "@/services/updates";
+import { checkForUpdates, updatesManagedByStore } from "@/services/updates";
 import { openDialog } from "@/app/actions";
 import { MODULES, STATUS_LABEL } from "@/app/modules";
 import { qk } from "@/app/queries";
@@ -93,7 +93,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <Command.Item className={itemClass} onSelect={() => run(() => openExternal(FEEDBACK_URL))}>
                 <MessageSquarePlus size={15} /> Enviar sugestão
               </Command.Item>
-              {isDesktop && (
+              {isDesktop && !updatesManagedByStore() && (
                 <Command.Item
                   className={itemClass}
                   onSelect={() =>

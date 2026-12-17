@@ -108,3 +108,21 @@ jobs:
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
           args: --config src-tauri/tauri.release.conf.json
+
+      # Microsoft Store package of the same executable (ADR 0007), once
+      # store/identity.json has the Partner Center values. It goes to the run's
+      # artifacts, to be uploaded in Partner Center (docs/STORE.md).
+      - name: Microsoft Store package
+        shell: pwsh
+        run: |
+          $id = Get-Content src-tauri/store/identity.json -Raw | ConvertFrom-Json
+          if ([string]::IsNullOrWhiteSpace($id.name)) {
+            Write-Host "::notice::src-tauri/store/identity.json is still empty, so no Store package was built (docs/STORE.md)."
+            exit 0
+          }
+          pwsh scripts/build-msix.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: creatordoc-microsoft-store
+          path: "*.msix"
+          if-no-files-found: ignore

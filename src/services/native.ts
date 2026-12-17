@@ -49,6 +49,8 @@ export interface AppStatus {
   appVersion: string;
   sqliteVersion: string;
   os: string;
+  /** "store": installed by the Microsoft Store, which delivers the updates. */
+  distribution: "direct" | "store";
   database: {
     ready: boolean;
     error: string | null;

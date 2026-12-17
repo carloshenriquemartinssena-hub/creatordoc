@@ -47,6 +47,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm app:build
         env: { CREATORDOC_DEV_FEATURES: "0" }
+      # Microsoft Store package (ADR 0007): built from the same executable,
+      # then installed and started on this runner to prove it works.
+      - name: Microsoft Store package (test identity)
+        run: pwsh scripts/build-msix.ps1 -Test -Out "$env:RUNNER_TEMP\creatordoc-test.msix"
+      - name: Install and start the Store package
+        run: pwsh scripts/test-msix.ps1 -Package "$env:RUNNER_TEMP\creatordoc-test.msix"
       - uses: actions/upload-artifact@v4
         with:
           name: creatordoc-windows

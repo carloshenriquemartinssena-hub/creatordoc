@@ -7,6 +7,7 @@ import type { SqlDriver } from "@/services/db/types";
 import { isDesktop, native, type AppStatus } from "@/services/native";
 import { createSession, type Session } from "@/services/session";
 import { loadSettings } from "@/services/repos/settings";
+import { setUpdatesManagedByStore } from "@/services/updates";
 import { qk } from "./queries";
 import { AppContext } from "./session-context";
 import { RecoveryScreen } from "./RecoveryScreen";
@@ -51,6 +52,7 @@ export function App() {
       let appVersion = "0.1.0 (navegador)";
       if (isDesktop) {
         const status = await native.appStatus();
+        setUpdatesManagedByStore(status.distribution === "store");
         if (!status.database.ready) {
           setBoot({ state: "recovery", status });
           return;

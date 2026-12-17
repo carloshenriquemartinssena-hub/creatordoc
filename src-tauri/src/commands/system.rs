@@ -5,6 +5,7 @@ use serde::Serialize;
 use tauri::State;
 
 use crate::database::{Database, DbStatus};
+use crate::distribution::Distribution;
 use crate::error::{AppError, AppResult};
 
 #[derive(Serialize)]
@@ -13,15 +14,22 @@ pub struct AppStatus {
     pub app_version: String,
     pub sqlite_version: String,
     pub os: String,
+    /// "store" when installed by the Microsoft Store, which then delivers updates.
+    pub distribution: &'static str,
     pub database: DbStatus,
 }
 
 #[tauri::command]
-pub fn app_status(app: tauri::AppHandle, db: State<'_, Arc<Database>>) -> AppStatus {
+pub fn app_status(
+    app: tauri::AppHandle,
+    db: State<'_, Arc<Database>>,
+    distribution: State<'_, Distribution>,
+) -> AppStatus {
     AppStatus {
         app_version: app.package_info().version.to_string(),
         sqlite_version: rusqlite::version().to_string(),
         os: std::env::consts::OS.to_string(),
+        distribution: distribution.as_str(),
         database: db.status(),
     }
 }

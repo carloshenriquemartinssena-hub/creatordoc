@@ -89,7 +89,7 @@ pub struct VerifyReport {
 fn parse_ts(ts: &str) -> Option<i64> {
     let (base, millis) = match ts.len() {
         19 => (ts, 0),
-        23 if ts.as_bytes()[19] == b'-' => (&ts[..19], ts[20..].parse::<i64>().ok()?),
+        23 if ts.as_bytes()[19] == b'-' => (ts.get(..19)?, ts.get(20..)?.parse::<i64>().ok()?),
         _ => return None,
     };
     let n = NaiveDateTime::parse_from_str(base, TS_FORMAT).ok()?;

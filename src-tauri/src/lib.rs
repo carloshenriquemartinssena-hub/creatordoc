@@ -6,6 +6,7 @@
 
 mod commands;
 mod database;
+mod distribution;
 mod error;
 
 use std::sync::Arc;
@@ -16,6 +17,17 @@ use tauri::Manager;
 use database::{Database, Paths};
 
 const AUTO_BACKUP_CHECK: Duration = Duration::from_secs(60 * 60);
+
+/// Release builds abort on panic and have no console, so without this a crash
+/// leaves no trace. The message goes to the log file the user can send us.
+fn log_panics() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log::error!("crash: {info}");
+        log::logger().flush();
+        previous(info);
+    }));
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -33,7 +45,14 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
+            log_panics();
+            let (data_dir, distribution) = distribution::detect(app.path().app_data_dir()?);
+            log::info!(
+                "CreatorDoc {} starting ({} install)",
+                app.package_info().version,
+                distribution.as_str()
+            );
+            app.manage(distribution);
             let db = Arc::new(Database::open(Paths::new(data_dir)));
             app.manage(db.clone());
 
