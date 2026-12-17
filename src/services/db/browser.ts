@@ -1,5 +1,6 @@
 import initSqlJs from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
+import { markBrowserVolatile } from "./previewState";
 import { SqlJsDriver } from "./sqljs";
 
 // Browser preview driver: persists the SQLite image in IndexedDB so data
@@ -38,7 +39,15 @@ async function save(bytes: Uint8Array): Promise<void> {
 
 export async function openBrowserDriver(): Promise<SqlJsDriver> {
   const SQL = await initSqlJs({ locateFile: () => wasmUrl });
-  const data = await load();
+  let data: Uint8Array | undefined;
+  let persistent = true;
+  try {
+    data = await load();
+  } catch (error) {
+    persistent = false;
+    markBrowserVolatile();
+    console.warn("IndexedDB indisponível; pré-visualização em memória", error);
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const driver = await SqlJsDriver.open(SQL, "browser", data, (db) => {
     clearTimeout(timer);
@@ -46,7 +55,13 @@ export async function openBrowserDriver(): Promise<SqlJsDriver> {
       const bytes = db.export();
       // sql.js resets connection pragmas on export().
       db.exec("PRAGMA foreign_keys = ON;");
-      void save(bytes);
+      if (persistent) {
+        save(bytes).catch((error) => {
+          persistent = false;
+          markBrowserVolatile();
+          console.warn("Falha ao salvar a pré-visualização", error);
+        });
+      }
     }, 150);
   });
   return driver;
