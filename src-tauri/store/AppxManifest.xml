@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Microsoft Store package of CreatorDoc (ADR 0007). scripts/build-msix.ps1 fills
-  the {{...}} fields: the identity comes from store/identity.json (copied from
+  the fields in double braces: the identity comes from store/identity.json (copied from
   Partner Center), the version from tauri.conf.json. The Store signs the package.
 -->
 <Package

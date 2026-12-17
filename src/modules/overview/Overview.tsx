@@ -101,10 +101,13 @@ function ActivityRow({ a, onRemove }: { a: Activity; onRemove?: () => void }) {
       )}
       <span className="shrink-0 text-xs text-ink-faint">{ACTIVITY_LABEL[a.type]}</span>
       <span className="ml-auto shrink-0 text-xs text-ink-faint tabular">{a.timeKnown ? fmt.time(a.occurredAt) : ""}</span>
-      {onRemove && (
+      {onRemove ? (
         <IconButton label="Remover registro" onClick={onRemove} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
           <Trash2 size={13} />
         </IconButton>
+      ) : (
+        // Same width as the remove button, so every row's time lines up.
+        <span className="size-[26px] shrink-0" aria-hidden />
       )}
     </li>
   );

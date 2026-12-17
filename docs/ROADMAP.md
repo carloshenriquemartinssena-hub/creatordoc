@@ -55,7 +55,12 @@ Legenda: [x] concluído e testado · [ ] pendente
       atualizador e `latest.json` (chave conferida com a do app)
 - [ ] Ativar Discussions no `creatordoc-releases` (destino de "Enviar sugestão")
 - [ ] Teste manual do instalador em Windows 10 e 11
-- [ ] Assinatura de código (certificado tem custo — decidir antes de sair da beta)
+- [x] Assinatura de código: decidido publicar na Microsoft Store, que assina de graça (ADR 0007)
+- [x] Pacote MSIX + teste de instalação no CI; dados em `LocalState`; atualizador
+      interno desligado na cópia da Loja; log de falhas (panic) no arquivo de log
+- [x] Guia de envio (`docs/STORE.md`), textos e capturas da listagem, política de privacidade
+- [ ] Conta de desenvolvedor no Partner Center e identidade em `src-tauri/store/identity.json`
+- [ ] Primeiro envio à Microsoft Store e certificação
 - [ ] Revisão dos 12 critérios de aceite (spec §22)
 
 ## Expansão — inteligência, produtividade e IA do usuário

@@ -4,7 +4,8 @@
 > fonte da verdade), `docs/SPEC-EXPANSION.md` (expansão + custo zero; vence em custos,
 > credenciais e liberação), `docs/EXPANSION-PLAN.md` (plano da expansão),
 > `docs/ROADMAP.md` (o que está pronto e o que vem a seguir),
-> `docs/DESIGN.md` (design system) e `docs/adr/` (decisões de arquitetura).
+> `docs/DESIGN.md` (design system), `docs/adr/` (decisões de arquitetura),
+> `docs/RELEASING.md` (publicar versões) e `docs/STORE.md` (Microsoft Store).
 
 ## O produto
 App desktop (Windows 10/11 primeiro, mobile depois) para criadores de conteúdo
@@ -55,6 +56,7 @@ pnpm audit:cost     # regenera docs/COST-AUDIT.md (teste falha se estiver velho)
 cd src-tauri && cargo test   # testes do núcleo Rust
 pnpm app:build      # instalador (NSIS/MSI no Windows)
 git push origin main:release/vX.Y.Z   # lança uma versão (docs/RELEASING.md)
+pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:build (Windows)
 ```
 
 ## Convenções
