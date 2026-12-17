@@ -22,6 +22,16 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      # Unreleased features must be compiled out of shipped builds (ADR 0004):
+      # the dev-build marker exists with the flag and is gone without it.
+      - name: Unreleased features stay out of release builds
+        shell: bash
+        run: |
+          marker="recursos não liberados ativos"
+          CREATORDOC_DEV_FEATURES=1 pnpm exec vite build --outDir /tmp/dev-build --logLevel warn
+          grep -rqF "$marker" /tmp/dev-build/assets
+          CREATORDOC_DEV_FEATURES=0 pnpm exec vite build --outDir /tmp/release-build --logLevel warn
+          ! grep -rqF "$marker" /tmp/release-build/assets
 
   windows-installer:
     needs: test
@@ -36,6 +46,7 @@ jobs:
         with: { workspaces: src-tauri }
       - run: pnpm install --frozen-lockfile
       - run: pnpm app:build
+        env: { CREATORDOC_DEV_FEATURES: "0" }
       - uses: actions/upload-artifact@v4
         with:
           name: creatordoc-windows

@@ -36,3 +36,9 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+[features]
+# Native commands of unreleased features (src/app/features.ts) are compiled only
+# with `--features dev-features`. Installers are built without it, so those
+# commands do not exist in a shipped binary (ADR 0004).
+dev-features = []
