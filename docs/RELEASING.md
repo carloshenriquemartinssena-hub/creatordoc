@@ -34,3 +34,10 @@ Os tokens *fine-grained* expiram. Ao renovar o token, atualize o secret
 
 Os apps instalados que procuram atualizações encontram a versão nova em
 `releases/latest/download/latest.json`.
+
+## Se a publicação falhar
+O primeiro passo do job `publish-windows` confere as duas chaves e diz qual está
+errada. Corrija o secret e envie um novo commit para a mesma branch
+(`git push origin main:release/vX.Y.Z`). Reenviar o mesmo commit não dispara o
+workflow de novo. Uma release só aparece no repositório público quando tudo deu
+certo.
