@@ -50,6 +50,13 @@ Legenda: [x] concluído e testado · [ ] pendente
 - [ ] Guia de instalação e uso para testadores
 - [ ] Revisão dos 12 critérios de aceite (spec §22)
 
+## Expansão — inteligência, produtividade e IA do usuário
+Especificação em `docs/SPEC-EXPANSION.md`. Auditoria e plano em
+`docs/EXPANSION-PLAN.md` — **aguardando aprovação** da ordem e das decisões do §8.
+Ordem proposta: A Fundação (perfil, estados de recurso, auditoria de custo) →
+B Produtividade (absorve "Goals" da Fase 2) → AI Provider Manager → Repurposer (texto)
+→ Analytics (YouTube primeiro) → Publisher → Hashtags → Trend Radar → Repurposer (vídeo).
+
 ## Fase 2 — Workflow
 Asset Manager · Goals (metas na Overview) · Templates · Notificações locais ·
 Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge) · tema claro
