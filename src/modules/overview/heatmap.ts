@@ -1,10 +1,10 @@
 import { addDays, localDate, parseLocalDate } from "@/lib/time";
-import type { ActivityType, DailyCount } from "@/services/repos/activities";
+import type { DailyCount, FeedType } from "@/services/repos/activities";
 
 export interface HeatDay {
   date: string;
   total: number;
-  byType: Partial<Record<ActivityType, number>>;
+  byType: Partial<Record<FeedType, number>>;
   level: 0 | 1 | 2 | 3 | 4;
   /** False for padding cells outside the 365-day window. */
   inRange: boolean;

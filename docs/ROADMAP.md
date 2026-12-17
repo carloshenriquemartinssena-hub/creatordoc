@@ -73,7 +73,22 @@ B Produtividade (absorve "Goals" da Fase 2) → AI Provider Manager → Repurpos
 - [ ] "Aprender com meu conteúdo" (§8): campo pronto no banco, sem interface até
       existirem contas conectadas (etapa C)
 
-### Etapa B — Produtividade (próxima)
+### Etapa B — Produtividade ✅ (17/12/2026)
+- [x] Módulo **Produtividade** (ADR 0005): números da semana ou do mês comparados
+      ao período anterior, navegação por períodos passados
+- [x] **Metas** de publicações (total ou por plataforma), conteúdos produzidos,
+      roteiros, ideias, sessões, horas e dias ativos; histórico dos últimos 8
+      períodos, contado só desde a criação da meta
+- [x] **Sessões de trabalho** registradas à mão (migração 0004), com tipo, duração,
+      horário opcional, conteúdo e nota; entram no heatmap (filtro "Sessões") e no
+      feed; nada é monitorado
+- [x] **Tempo em cada etapa** (mediana dos últimos 90 dias) e o que está esperando
+- [x] **Observações** com evidência e linguagem neutra; "Útil" ou "Dispensar"
+      (some por 30 dias)
+- [x] "Goals & Analytics" dividido: Produtividade (disponível) e Creator
+      Analytics (planejado, etapa C)
+- [x] Testes: 19 Rust + 78 TypeScript; validação no navegador e no app desktop
+      real (migração v3→v4 com backup prévio, sessão gravada pela ponte nativa)
 
 ## Fase 2 — Workflow
 Asset Manager · Templates · Notificações locais ·

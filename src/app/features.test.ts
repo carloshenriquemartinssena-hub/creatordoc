@@ -29,14 +29,18 @@ describe("feature registry rules (§15.5)", () => {
 
 describe("availability (§15.7)", () => {
   it("keeps unreleased features disabled in shipped builds, whatever the computer offers", () => {
-    const def = feature("productivity");
-    expect(def.released).toBe(false);
+    const def = { ...feature("productivity"), released: false };
     expect(availability(def, desktop, false)).toEqual({
       state: "disabled",
       reason: "Ainda não liberado nesta versão do CreatorDoc.",
     });
     // Development builds resolve it for real.
     expect(availability(def, desktop, true).state).toBe("available");
+  });
+
+  it("ships the released local features as available", () => {
+    expect(availability(feature("productivity"), desktop, false).state).toBe("available");
+    expect(availability(feature("productivity"), { desktop: false }, false).state).toBe("available");
   });
 
   it("explains desktop-only features in the browser preview", () => {

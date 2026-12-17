@@ -78,6 +78,10 @@ pnpm app:build      # instalador (NSIS/MSI no Windows)
   Depois de mexer no registro ou em dependências, rode `pnpm audit:cost`.
 - O perfil do criador (`src/services/repos/profile.ts`) é a única fonte de nicho,
   público e preferências; módulos novos leem dele em vez de perguntar de novo.
+- Produtividade (ADR 0005): números vêm só do que está no banco (atividades,
+  histórico de etapas, sessões registradas à mão). Nunca monitorar o computador.
+  Observações exigem dados mínimos e mostram a evidência; feedback em
+  `recommendation_feedback`.
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
 
 ## Como trabalhar (spec §23)

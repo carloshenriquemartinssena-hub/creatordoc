@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 12 (1 liberado, 11 desativados).
+- Recursos registrados: 12 (2 liberados, 10 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Não nos recursos liberados.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -16,7 +16,7 @@
 | Recurso | Etapa | Classe | Estado | Serviços externos |
 |---|---|---|---|---|
 | Perfil do criador | A | A (Totalmente local) | liberado | — |
-| Produtividade e metas | B | A (Totalmente local) | desativado | — |
+| Produtividade e metas | B | A (Totalmente local) | liberado | — |
 | IA local | IA | A (Totalmente local) | desativado | Runtime de IA no próprio computador (ex.: Ollama), instalado pelo usuário |
 | IA de provedor externo | IA | B (Serviço externo pago pelo usuário) | desativado | Provedor escolhido pelo usuário (compatível com OpenAI, Anthropic, Google ou outro) |
 | Reaproveitador de conteúdo (texto) | F1 | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
@@ -61,7 +61,6 @@
 
 ## Recursos desativados neste release
 
-- Produtividade e metas — liberação exige: Etapa B concluída e testada
 - IA local — liberação exige: AI Provider Manager concluído e testado
 - IA de provedor externo — liberação exige: AI Provider Manager concluído e testado; Diálogo de transparência antes de cada envio
 - Reaproveitador de conteúdo (texto) — liberação exige: Etapa F1 concluída e testada

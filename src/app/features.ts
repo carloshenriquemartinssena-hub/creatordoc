@@ -111,10 +111,10 @@ export const FEATURES: readonly FeatureDef[] = [
     name: "Produtividade e metas",
     stage: "B",
     costClasses: ["A"],
-    released: false,
+    released: true,
     requires: [],
     services: [],
-    releaseRequirements: ["Etapa B concluída e testada"],
+    releaseRequirements: [],
   },
   {
     id: "ai_local",

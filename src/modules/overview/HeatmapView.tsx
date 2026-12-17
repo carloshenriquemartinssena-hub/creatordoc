@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
 import { addDays, fmt, localDate, parseLocalDate } from "@/lib/time";
-import { ACTIVITY_LABEL, CONTRIBUTION_TYPES, type ActivityType } from "@/services/repos/activities";
+import { ACTIVITY_LABEL, CONTRIBUTION_TYPES, type FeedType } from "@/services/repos/activities";
 import type { HeatDay, Heatmap } from "./heatmap";
 
 const LEVEL_BG = ["bg-exp-0", "bg-exp-1", "bg-exp-2", "bg-exp-3", "bg-exp-4"] as const;
@@ -141,7 +141,7 @@ export function HeatmapView({ heatmap, weekStartsOn, selected, onSelect }: Props
           <div className="text-ink">{describe(hover.day)}</div>
           {hover.day.total > 0 && (
             <div className="mt-1 space-y-0.5 text-ink-muted">
-              {[...CONTRIBUTION_TYPES, "manual" as ActivityType]
+              {([...CONTRIBUTION_TYPES, "manual", "work_session"] as FeedType[])
                 .filter((t) => hover.day.byType[t])
                 .map((t) => (
                   <div key={t} className="flex justify-between gap-4 tabular">
