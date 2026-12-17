@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarPlus, HardDrive, Lightbulb, Plus } from "lucide-react";
+import { Activity, CalendarPlus, HardDrive, Lightbulb, Plus, UserRound } from "lucide-react";
 import { openDialog } from "@/app/actions";
 import { MODULES, STATUS_LABEL } from "@/app/modules";
 import { qk } from "@/app/queries";
@@ -117,6 +117,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   {m.status !== "available" && <span className="text-xs text-ink-faint">{STATUS_LABEL[m.status]}</span>}
                 </Command.Item>
               ))}
+              <Command.Item
+                value="ir perfil do criador nicho público"
+                className={itemClass}
+                onSelect={() => run(() => navigate({ module: "settings", item: "profile" }))}
+              >
+                <UserRound size={15} strokeWidth={1.75} />
+                <span className="flex-1">Perfil do criador</span>
+              </Command.Item>
             </Command.Group>
             {search.trim().length > 0 && contents.length > 0 && (
               <Command.Group heading="Conteúdos">

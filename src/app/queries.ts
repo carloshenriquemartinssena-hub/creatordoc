@@ -8,6 +8,7 @@ export const qk = {
   stats: ["stats"] as const,
   settings: ["settings"] as const,
   backups: ["backups"] as const,
+  profile: ["profile"] as const,
 };
 
 export function useInvalidate() {

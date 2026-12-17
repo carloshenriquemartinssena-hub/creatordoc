@@ -7,8 +7,14 @@ import { fileURLToPath, URL } from "node:url";
 // Tauri expects a fixed port and must see Rust compiler errors in the terminal.
 const host = process.env.TAURI_DEV_HOST;
 
+// Unreleased features (src/app/features.ts) can only be reached in builds made
+// with CREATORDOC_DEV_FEATURES=1. Installers are built without it, so their
+// code paths are compiled out (ADR 0004).
+const devFeatures = process.env.CREATORDOC_DEV_FEATURES === "1";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { __DEV_FEATURES__: JSON.stringify(devFeatures) },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

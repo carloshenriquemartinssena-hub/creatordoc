@@ -1,0 +1,82 @@
+# Auditoria de custo — CreatorDoc 0.1.0
+
+> Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
+> `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
+> ficar diferente do código. Regras em `docs/SPEC-EXPANSION.md` §15.
+
+## Resumo
+
+- Recursos registrados: 12 (1 liberado, 11 desativados).
+- **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
+- **Pode gerar cobrança ao usuário?** Não nos recursos liberados.
+- Despesa recorrente obrigatória do desenvolvedor: nenhuma.
+
+## Recursos
+
+| Recurso | Etapa | Classe | Estado | Serviços externos |
+|---|---|---|---|---|
+| Perfil do criador | A | A (Totalmente local) | liberado | — |
+| Produtividade e metas | B | A (Totalmente local) | desativado | — |
+| IA local | IA | A (Totalmente local) | desativado | Runtime de IA no próprio computador (ex.: Ollama), instalado pelo usuário |
+| IA de provedor externo | IA | B (Serviço externo pago pelo usuário) | desativado | Provedor escolhido pelo usuário (compatível com OpenAI, Anthropic, Google ou outro) |
+| Reaproveitador de conteúdo (texto) | F1 | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
+| Transcrição local para cortes | F2 | A (Totalmente local) | desativado | Download do modelo de transcrição, só com consentimento |
+| Conectar YouTube | C | C (Serviço externo com acesso gratuito) | desativado | Google OAuth; YouTube Data API; YouTube Analytics API |
+| Conectar Instagram | C | C (Serviço externo com acesso gratuito) + D (Infraestrutura do desenvolvedor) | desativado | Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto |
+| Conectar TikTok | C | C (Serviço externo com acesso gratuito) + D (Infraestrutura do desenvolvedor) | desativado | TikTok Login Kit e Display API; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto |
+| Creator Analytics | C | C (Serviço externo com acesso gratuito) | desativado | APIs oficiais das plataformas conectadas |
+| Sugestões de hashtags | E | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
+| Trend Radar (YouTube) | D | C (Serviço externo com acesso gratuito) | desativado | YouTube Data API com a chave gratuita do próprio usuário |
+
+## Serviços do desenvolvedor (classe D)
+
+- **Conectar Instagram** (desativado): Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto.
+  Custo: Nenhum no plano gratuito do Cloudflare Workers; ao atingir o limite diário o serviço recusa requisições em vez de cobrar.
+  Autorização: Autorizado pelo responsável pelo produto em 17/12/2026: login de um ou dois cliques, hospedado no plano gratuito do Cloudflare Workers.
+- **Conectar TikTok** (desativado): TikTok Login Kit e Display API; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto.
+  Custo: Nenhum no plano gratuito do Cloudflare Workers; ao atingir o limite diário o serviço recusa requisições em vez de cobrar.
+  Autorização: Autorizado pelo responsável pelo produto em 17/12/2026: login de um ou dois cliques, hospedado no plano gratuito do Cloudflare Workers.
+
+## Hospedagem e armazenamento
+
+- Dados do usuário: SQLite local no computador dele; backups locais. Nenhum armazenamento central.
+- Hospedagem do desenvolvedor: apenas o serviço de troca de token acima, que não guarda dados nem conteúdo.
+
+## Autenticação
+
+- Conectar YouTube (desativado): Google OAuth; YouTube Data API; YouTube Analytics API
+- Conectar Instagram (desativado): Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto
+- Conectar TikTok (desativado): TikTok Login Kit e Display API; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto
+- Creator Analytics (desativado): APIs oficiais das plataformas conectadas
+- Credenciais e tokens ficam no cofre do sistema operacional, nunca no SQLite nem no frontend.
+
+## Preço de APIs e cobranças ao usuário
+
+- IA de provedor externo (desativado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
+- Reaproveitador de conteúdo (texto) (desativado): Só se o usuário escolher um provedor de IA externo pago
+- Sugestões de hashtags (desativado): Só se o usuário escolher um provedor de IA externo pago
+- Conectar YouTube (desativado): acesso gratuito; sujeito a cotas do provedor
+- Creator Analytics (desativado): acesso gratuito; sujeito a cotas do provedor
+- Trend Radar (YouTube) (desativado): acesso gratuito; sujeito a cotas do provedor
+
+## Recursos desativados neste release
+
+- Produtividade e metas — liberação exige: Etapa B concluída e testada
+- IA local — liberação exige: AI Provider Manager concluído e testado
+- IA de provedor externo — liberação exige: AI Provider Manager concluído e testado; Diálogo de transparência antes de cada envio
+- Reaproveitador de conteúdo (texto) — liberação exige: Etapa F1 concluída e testada
+- Transcrição local para cortes — liberação exige: Etapa F2 concluída e testada
+- Conectar YouTube — liberação exige: Verificação do app no Google (domínio próprio, política de privacidade, vídeo de demonstração)
+- Conectar Instagram — liberação exige: Revisão do app pela Meta; Serviço de troca de token publicado
+- Conectar TikTok — liberação exige: Auditoria do app pelo TikTok; Serviço de troca de token publicado
+- Creator Analytics — liberação exige: Etapa C concluída e testada; Ao menos uma plataforma liberada
+- Sugestões de hashtags — liberação exige: Etapa E concluída e testada
+- Trend Radar (YouTube) — liberação exige: Etapa D concluída e testada
+
+## Dependências de terceiros
+
+Bibliotecas de código aberto, sem licença paga. Nenhuma faz chamadas de rede por conta própria.
+
+**Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-opener, cmdk, date-fns, lucide-react, react, react-dom, sql.js
+
+**Núcleo (Rust):** chrono, log, rusqlite, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-opener, thiserror, unicode-normalization

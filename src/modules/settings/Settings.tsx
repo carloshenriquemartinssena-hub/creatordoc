@@ -13,6 +13,8 @@ import { fmt } from "@/lib/time";
 import { buildActivitiesCsv, buildContentCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
 import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
+import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
+import { ProfileSection } from "./ProfileSection";
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
@@ -330,10 +332,50 @@ function AboutSection() {
   );
 }
 
+function FeaturesSection() {
+  const shown = FEATURES.filter((f) => f.released || DEV_FEATURES_BUILD);
+  const external = shown.filter((f) => f.released && f.services.length > 0);
+  return (
+    <div>
+      <ul className="divide-y divide-line">
+        {shown.map((f) => {
+          const a = availability(f, { desktop: isDesktop });
+          return (
+            <li key={f.id} className="flex items-start gap-6 py-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm">
+                  {f.name}
+                  {!f.released && <span className="ml-2 text-xs text-ink-faint">não liberado</span>}
+                </div>
+                <div className="mt-0.5 text-xs text-ink-faint">
+                  {f.costClasses.map((c) => COST_CLASS_LABEL[c]).join(" ou ")}
+                  {f.userCharges && ` · ${f.userCharges}`}
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className={cn("text-xs", a.state === "available" ? "text-ink-muted" : "text-ink")}>{STATE_LABEL[a.state]}</div>
+                {a.reason && <div className="mt-0.5 max-w-[260px] text-xs text-ink-faint">{a.reason}</div>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-4 text-xs text-ink-faint">
+        {external.length === 0
+          ? "Nenhum recurso desta versão envia dados para fora do seu computador."
+          : "Antes de enviar qualquer conteúdo para um serviço externo, o CreatorDoc mostra o que vai sair e para onde."}{" "}
+        Novos recursos chegam por atualização, sem cobrança.
+      </p>
+    </div>
+  );
+}
+
 const NAV = [
   { id: "general", label: "Geral" },
+  { id: "profile", label: "Perfil do criador" },
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
+  { id: "features", label: "Recursos e custos" },
   { id: "about", label: "Sobre" },
 ];
 
@@ -386,6 +428,13 @@ export function Settings() {
               </Row>
             </Section>
             <Section
+              id="profile"
+              title="Perfil do criador"
+              description="Conte sobre o seu conteúdo uma vez. Os próximos recursos (metas, sugestões, análises) usam este perfil em vez de perguntar de novo."
+            >
+              <ProfileSection />
+            </Section>
+            <Section
               id="backup"
               title="Backup e restauração"
               description="Backups são cópias completas e verificadas do seu banco de dados. Restaurar nunca apaga nada sem antes guardar uma cópia do estado atual."
@@ -394,6 +443,13 @@ export function Settings() {
             </Section>
             <Section id="export" title="Exportar dados" description="Seus dados são seus. Leve tudo para onde quiser, a qualquer momento.">
               <ExportSection />
+            </Section>
+            <Section
+              id="features"
+              title="Recursos e custos"
+              description="O CreatorDoc não tem mensalidade nem custos escondidos. Cada recurso diz se funciona só no seu computador ou se fala com algum serviço externo, e quem pagaria por isso."
+            >
+              <FeaturesSection />
             </Section>
             <Section id="about" title="Sobre o CreatorDoc">
               <AboutSection />

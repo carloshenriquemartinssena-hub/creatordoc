@@ -17,6 +17,7 @@ const EXPORT_TABLES = [
   "calendar_events",
   "activities",
   "goals",
+  "creator_profiles",
 ] as const;
 
 export async function buildJsonExport(s: Session, appVersion: string): Promise<string> {

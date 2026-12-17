@@ -30,6 +30,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "content_schedule",
         sql: include_str!("../../migrations/0002_content_schedule.sql"),
     },
+    Migration {
+        version: 3,
+        name: "creator_profile",
+        sql: include_str!("../../migrations/0003_creator_profile.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {
@@ -140,6 +145,26 @@ mod tests {
             })
             .unwrap();
         assert_eq!((title.as_str(), all_day), ("Antigo", 0));
+    }
+
+    #[test]
+    fn creator_profile_is_a_single_row() {
+        let mut c = mem();
+        apply_pending(&mut c).unwrap();
+        c.execute(
+            "INSERT INTO creator_profiles (id, created_at, updated_at) VALUES ('creator-profile', 1, 1)",
+            [],
+        )
+        .unwrap();
+        let second = c.execute(
+            "INSERT INTO creator_profiles (id, created_at, updated_at) VALUES ('another', 1, 1)",
+            [],
+        );
+        assert!(second.is_err(), "only the fixed profile id is accepted");
+        let changes: i64 = c
+            .query_row("SELECT COUNT(*) FROM sync_changes WHERE entity = 'creator_profiles'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(changes, 1);
     }
 
     #[test]

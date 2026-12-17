@@ -7,11 +7,14 @@ import type { Session } from "../session";
 export interface Settings {
   "general.weekStartsOn": 0 | 1;
   "backup.autoIntervalHours": number;
+  /** The Overview's "tell us about your content" prompt was dismissed. */
+  "onboarding.profileDismissed": boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   "general.weekStartsOn": 0,
   "backup.autoIntervalHours": 24,
+  "onboarding.profileDismissed": false,
 };
 
 export async function loadSettings(s: Session): Promise<Settings> {

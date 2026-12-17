@@ -1,0 +1,308 @@
+import type { Platform } from "@/services/repos/content";
+
+/**
+ * Central feature registry (docs/SPEC-EXPANSION.md §15.5–15.7, ADR 0004).
+ *
+ * `modules.ts` says where a module stands on the roadmap (for navigation);
+ * this file says whether a feature can run *now*, and why not. Every feature
+ * that talks to anything outside the computer is classified by who could pay:
+ *
+ *   A  fully local
+ *   B  external service paid directly by the user
+ *   C  external service with a genuinely usable free access option
+ *   D  needs developer-owned infrastructure or recurring developer spending
+ *
+ * A feature reaches users only when `released` is true in the shipped build.
+ * Unreleased features resolve to "disabled" and their screens are not routed.
+ * Development builds (`CREATORDOC_DEV_FEATURES=1`) can resolve them for real,
+ * which keeps development access separate from what an installer contains.
+ */
+
+export const FEATURE_STATES = [
+  "available",
+  "disabled",
+  "setup_required",
+  "local_only",
+  "external_provider_required",
+  "temporarily_unavailable",
+  "authorization_required",
+] as const;
+export type FeatureState = (typeof FEATURE_STATES)[number];
+
+export const STATE_LABEL: Record<FeatureState, string> = {
+  available: "Disponível",
+  disabled: "Indisponível",
+  setup_required: "Requer configuração",
+  local_only: "Só processamento local",
+  external_provider_required: "Requer provedor externo",
+  temporarily_unavailable: "Temporariamente indisponível",
+  authorization_required: "Requer autorização",
+};
+
+export type CostClass = "A" | "B" | "C" | "D";
+
+export const COST_CLASS_LABEL: Record<CostClass, string> = {
+  A: "Totalmente local",
+  B: "Serviço externo pago pelo usuário",
+  C: "Serviço externo com acesso gratuito",
+  D: "Infraestrutura do desenvolvedor",
+};
+
+/** What must be true on this computer before a released feature can run. */
+export type Requirement = "desktop" | "ai_provider" | "external_ai" | "platform_account" | "user_api_key";
+
+export type FeatureId =
+  | "creator_profile"
+  | "productivity"
+  | "ai_local"
+  | "ai_external"
+  | "repurposer_text"
+  | "repurposer_transcription"
+  | "youtube_connect"
+  | "instagram_connect"
+  | "tiktok_connect"
+  | "creator_analytics"
+  | "hashtag_suggestions"
+  | "trend_radar_youtube";
+
+export interface FeatureDef {
+  id: FeatureId;
+  name: string;
+  /** Expansion stage that delivers it (docs/EXPANSION-PLAN.md §6). */
+  stage: string;
+  costClasses: CostClass[];
+  /** Part of what installers built from this commit offer to users. */
+  released: boolean;
+  requires: Requirement[];
+  /** Platforms whose account must be connected (with "platform_account"). */
+  platforms?: Platform[];
+  /** Every service outside the computer the feature may contact. */
+  services: string[];
+  /** What the user may be charged by a third party. Required for class B. */
+  userCharges?: string;
+  /** What could cost the developer. Required for class D. */
+  developerCharges?: string;
+  /** Explicit authorization from the product owner. Required for class D. */
+  authorization?: string;
+  /** What has to happen before `released` may be set to true. */
+  releaseRequirements: string[];
+}
+
+const BROKER =
+  "Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto";
+const BROKER_COST =
+  "Nenhum no plano gratuito do Cloudflare Workers; ao atingir o limite diário o serviço recusa requisições em vez de cobrar";
+const BROKER_AUTH =
+  "Autorizado pelo responsável pelo produto em 17/12/2026: login de um ou dois cliques, hospedado no plano gratuito do Cloudflare Workers";
+
+export const FEATURES: readonly FeatureDef[] = [
+  {
+    id: "creator_profile",
+    name: "Perfil do criador",
+    stage: "A",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "productivity",
+    name: "Produtividade e metas",
+    stage: "B",
+    costClasses: ["A"],
+    released: false,
+    requires: [],
+    services: [],
+    releaseRequirements: ["Etapa B concluída e testada"],
+  },
+  {
+    id: "ai_local",
+    name: "IA local",
+    stage: "IA",
+    costClasses: ["A"],
+    released: false,
+    requires: ["desktop", "ai_provider"],
+    services: ["Runtime de IA no próprio computador (ex.: Ollama), instalado pelo usuário"],
+    releaseRequirements: ["AI Provider Manager concluído e testado"],
+  },
+  {
+    id: "ai_external",
+    name: "IA de provedor externo",
+    stage: "IA",
+    costClasses: ["B"],
+    released: false,
+    requires: ["desktop", "external_ai"],
+    services: ["Provedor escolhido pelo usuário (compatível com OpenAI, Anthropic, Google ou outro)"],
+    userCharges: "O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele",
+    releaseRequirements: ["AI Provider Manager concluído e testado", "Diálogo de transparência antes de cada envio"],
+  },
+  {
+    id: "repurposer_text",
+    name: "Reaproveitador de conteúdo (texto)",
+    stage: "F1",
+    costClasses: ["A", "B"],
+    released: false,
+    requires: ["desktop", "ai_provider"],
+    services: ["IA configurada pelo usuário (local ou externa)"],
+    userCharges: "Só se o usuário escolher um provedor de IA externo pago",
+    releaseRequirements: ["Etapa F1 concluída e testada"],
+  },
+  {
+    id: "repurposer_transcription",
+    name: "Transcrição local para cortes",
+    stage: "F2",
+    costClasses: ["A"],
+    released: false,
+    requires: ["desktop"],
+    services: ["Download do modelo de transcrição, só com consentimento"],
+    releaseRequirements: ["Etapa F2 concluída e testada"],
+  },
+  {
+    id: "youtube_connect",
+    name: "Conectar YouTube",
+    stage: "C",
+    costClasses: ["C"],
+    released: false,
+    requires: ["desktop"],
+    services: ["Google OAuth", "YouTube Data API", "YouTube Analytics API"],
+    releaseRequirements: [
+      "Verificação do app no Google (domínio próprio, política de privacidade, vídeo de demonstração)",
+    ],
+  },
+  {
+    id: "instagram_connect",
+    name: "Conectar Instagram",
+    stage: "C",
+    costClasses: ["C", "D"],
+    released: false,
+    requires: ["desktop"],
+    services: ["Instagram API com login do Instagram", BROKER],
+    developerCharges: BROKER_COST,
+    authorization: BROKER_AUTH,
+    releaseRequirements: ["Revisão do app pela Meta", "Serviço de troca de token publicado"],
+  },
+  {
+    id: "tiktok_connect",
+    name: "Conectar TikTok",
+    stage: "C",
+    costClasses: ["C", "D"],
+    released: false,
+    requires: ["desktop"],
+    services: ["TikTok Login Kit e Display API", BROKER],
+    developerCharges: BROKER_COST,
+    authorization: BROKER_AUTH,
+    releaseRequirements: ["Auditoria do app pelo TikTok", "Serviço de troca de token publicado"],
+  },
+  {
+    id: "creator_analytics",
+    name: "Creator Analytics",
+    stage: "C",
+    costClasses: ["C"],
+    released: false,
+    requires: ["desktop", "platform_account"],
+    platforms: ["youtube", "instagram", "tiktok"],
+    services: ["APIs oficiais das plataformas conectadas"],
+    releaseRequirements: ["Etapa C concluída e testada", "Ao menos uma plataforma liberada"],
+  },
+  {
+    id: "hashtag_suggestions",
+    name: "Sugestões de hashtags",
+    stage: "E",
+    costClasses: ["A", "B"],
+    released: false,
+    requires: ["desktop", "ai_provider"],
+    services: ["IA configurada pelo usuário (local ou externa)"],
+    userCharges: "Só se o usuário escolher um provedor de IA externo pago",
+    releaseRequirements: ["Etapa E concluída e testada"],
+  },
+  {
+    id: "trend_radar_youtube",
+    name: "Trend Radar (YouTube)",
+    stage: "D",
+    costClasses: ["C"],
+    released: false,
+    requires: ["desktop", "user_api_key"],
+    services: ["YouTube Data API com a chave gratuita do próprio usuário"],
+    releaseRequirements: ["Etapa D concluída e testada"],
+  },
+];
+
+/** Development builds only: set by `CREATORDOC_DEV_FEATURES=1` at build time. */
+export const DEV_FEATURES_BUILD: boolean = __DEV_FEATURES__;
+
+export function feature(id: FeatureId): FeatureDef {
+  const def = FEATURES.find((f) => f.id === id);
+  if (!def) throw new Error(`Recurso desconhecido: ${id}`);
+  return def;
+}
+
+/** What this computer offers right now. Filled in by the stages that add each part. */
+export interface FeatureContext {
+  desktop: boolean;
+  /** Which kinds of AI provider are configured and enabled. */
+  ai?: { local: boolean; external: boolean };
+  /** The user's master switch for external AI (§15.2). */
+  externalAiAllowed?: boolean;
+  connected?: Partial<Record<Platform, boolean>>;
+  hasUserApiKey?: boolean;
+  /** Last failure of a feature's integration, explained to the user. */
+  failures?: Partial<Record<FeatureId, string>>;
+}
+
+export interface Availability {
+  state: FeatureState;
+  /** Plain-language reason, shown wherever the feature is unavailable. */
+  reason: string;
+}
+
+/**
+ * The state of a feature on this computer. Pure, so every rule is tested.
+ * `devBuild` defaults to the build flag; tests pass it explicitly.
+ */
+export function availability(def: FeatureDef, ctx: FeatureContext, devBuild = DEV_FEATURES_BUILD): Availability {
+  if (!def.released && !devBuild) {
+    return { state: "disabled", reason: "Ainda não liberado nesta versão do CreatorDoc." };
+  }
+  if (def.costClasses.includes("D") && !def.authorization) {
+    return { state: "disabled", reason: "Depende de infraestrutura do desenvolvedor sem autorização." };
+  }
+  if (def.requires.includes("desktop") && !ctx.desktop) {
+    return { state: "disabled", reason: "Disponível no aplicativo desktop, não na pré-visualização no navegador." };
+  }
+  const failure = ctx.failures?.[def.id];
+  if (failure) return { state: "temporarily_unavailable", reason: failure };
+
+  if (def.requires.includes("platform_account")) {
+    const platforms = def.platforms ?? [];
+    if (!platforms.some((p) => ctx.connected?.[p])) {
+      return { state: "authorization_required", reason: "Conecte uma conta de plataforma para usar este recurso." };
+    }
+  }
+  if (def.requires.includes("user_api_key") && !ctx.hasUserApiKey) {
+    return { state: "setup_required", reason: "Informe sua chave de API gratuita nas configurações." };
+  }
+  const externalAllowed = ctx.externalAiAllowed !== false;
+  if (def.requires.includes("external_ai")) {
+    if (!externalAllowed) {
+      return { state: "disabled", reason: "A IA externa está desligada nas configurações." };
+    }
+    if (!ctx.ai?.external) {
+      return { state: "external_provider_required", reason: "Configure um provedor de IA externo com a sua chave." };
+    }
+  }
+  if (def.requires.includes("ai_provider")) {
+    const local = ctx.ai?.local ?? false;
+    const external = (ctx.ai?.external ?? false) && externalAllowed;
+    if (!local && !external) {
+      return {
+        state: "setup_required",
+        reason: ctx.ai?.external
+          ? "A IA externa está desligada e não há IA local configurada."
+          : "Configure um provedor de IA, local ou externo.",
+      };
+    }
+    if (!external) return { state: "local_only", reason: "Usando apenas a IA local deste computador." };
+  }
+  return { state: "available", reason: "" };
+}

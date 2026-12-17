@@ -28,6 +28,8 @@ import { calendarDate, calendarMinutes, listAgenda } from "@/services/repos/cont
 import { ContentStatusGlyph } from "@/components/ui/Glyph";
 import { minutesLabel } from "@/lib/zoned";
 import { libraryTotals } from "@/services/repos/stats";
+import { saveSetting } from "@/services/repos/settings";
+import { useProfile } from "@/modules/settings/ProfileSection";
 import { buildHeatmap, periodSummary, streaks } from "./heatmap";
 import { HeatLegend, HeatmapView } from "./HeatmapView";
 
@@ -101,6 +103,37 @@ function ActivityRow({ a, onRemove }: { a: Activity; onRemove?: () => void }) {
         </IconButton>
       )}
     </li>
+  );
+}
+
+/** First-run nudge towards the Creator Profile, until it is filled or dismissed. */
+function ProfilePrompt() {
+  const { session, settings } = useApp();
+  const invalidate = useInvalidate();
+  const profile = useProfile();
+  if (!profile.data || profile.data.updatedAt !== null || settings["onboarding.profileDismissed"]) return null;
+  return (
+    <div className="mt-6 flex items-center gap-4 rounded-panel border border-line px-5 py-4">
+      <div className="min-w-0">
+        <p className="text-sm">Conte sobre o seu conteúdo</p>
+        <p className="mt-0.5 text-xs text-ink-muted">
+          Nicho, público e plataformas, uma vez só. Metas e sugestões futuras partem daí.
+        </p>
+      </div>
+      <div className="ml-auto flex shrink-0 gap-2">
+        <Button
+          onClick={async () => {
+            await saveSetting(session, "onboarding.profileDismissed", true);
+            await invalidate("settings");
+          }}
+        >
+          Agora não
+        </Button>
+        <Button onClick={() => navigate({ module: "settings", item: "profile" })}>
+          Preencher perfil
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -242,6 +275,8 @@ export function Overview() {
               </div>
             )}
           </section>
+
+          <ProfilePrompt />
 
           {/* Statistics */}
           <section aria-label="Estatísticas" className="mt-9 flex divide-x divide-line border-y border-line py-5">

@@ -7,6 +7,7 @@ import { ModuleStatusGlyph } from "@/components/ui/Glyph";
 import { Kbd, MOD } from "@/components/ui/Kbd";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
+import { DEV_FEATURES_BUILD } from "@/app/features";
 import { browserPersistent } from "@/services/db/previewState";
 import { isDesktop, native } from "@/services/native";
 
@@ -34,6 +35,10 @@ function NavItem({ m, active }: { m: ModuleDef; active: boolean }) {
 
 function BackupStatus() {
   const { data } = useQuery({ queryKey: qk.backups, queryFn: native.backupList, enabled: isDesktop });
+  if (DEV_FEATURES_BUILD) {
+    // CI checks that this text exists only in development builds (ADR 0004).
+    return <span className="text-tally">Build de desenvolvimento · recursos não liberados ativos</span>;
+  }
   if (!isDesktop) {
     return <span>{browserPersistent() ? "Pré-visualização no navegador" : "Pré-visualização · dados não são salvos"}</span>;
   }

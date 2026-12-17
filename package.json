@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "tauri": "tauri",
     "app:dev": "tauri dev",
-    "app:build": "tauri build"
+    "app:build": "tauri build",
+    "audit:cost": "COST_AUDIT_WRITE=1 vitest run src/app/features.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
