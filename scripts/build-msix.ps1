@@ -43,7 +43,7 @@ $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("creatordoc-msix-" + [guid
 New-Item -ItemType Directory -Path (Join-Path $stage "Assets") | Out-Null
 try {
   Copy-Item $exe (Join-Path $stage "CreatorDoc.exe")
-  foreach ($icon in "Square44x44Logo", "Square71x71Logo", "Square150x150Logo", "Square310x310Logo", "StoreLogo") {
+  foreach ($icon in "Square44x44Logo", "Square71x71Logo", "Square150x150Logo", "StoreLogo") {
     Copy-Item (Join-Path $tauri "icons/$icon.png") (Join-Path $stage "Assets/$icon.png")
   }
   $escape = { param($s) [System.Security.SecurityElement]::Escape($s) }
