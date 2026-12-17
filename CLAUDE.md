@@ -51,6 +51,7 @@ pnpm dev            # interface no navegador (http://localhost:1420), dados em I
 pnpm app:dev        # app desktop (Tauri) com hot reload
 pnpm test           # testes de domínio (Vitest, SQLite real via sql.js)
 pnpm typecheck
+pnpm audit:cost     # regenera docs/COST-AUDIT.md (teste falha se estiver velho)
 cd src-tauri && cargo test   # testes do núcleo Rust
 pnpm app:build      # instalador (NSIS/MSI no Windows)
 ```
@@ -71,6 +72,12 @@ pnpm app:build      # instalador (NSIS/MSI no Windows)
   por teclado.
 - Visual: siga `docs/DESIGN.md` (único acento âmbar "tally", sem cards genéricos,
   sem CAIXA ALTA, Instrument Sans com eixo de largura).
+- Recursos novos nascem em `src/app/features.ts` (classe de custo, requisitos,
+  serviços, `released`) — ADR 0004. Telas não liberadas só atrás de
+  `DEV_FEATURES_BUILD`; build de desenvolvimento com `CREATORDOC_DEV_FEATURES=1`.
+  Depois de mexer no registro ou em dependências, rode `pnpm audit:cost`.
+- O perfil do criador (`src/services/repos/profile.ts`) é a única fonte de nicho,
+  público e preferências; módulos novos leem dele em vez de perguntar de novo.
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
 
 ## Como trabalhar (spec §23)

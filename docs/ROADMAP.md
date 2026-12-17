@@ -51,14 +51,32 @@ Legenda: [x] concluído e testado · [ ] pendente
 - [ ] Revisão dos 12 critérios de aceite (spec §22)
 
 ## Expansão — inteligência, produtividade e IA do usuário
-Especificação em `docs/SPEC-EXPANSION.md`. Auditoria e plano em
-`docs/EXPANSION-PLAN.md` — **aguardando aprovação** da ordem e das decisões do §8.
-Ordem proposta: A Fundação (perfil, estados de recurso, auditoria de custo) →
+Especificação em `docs/SPEC-EXPANSION.md`; auditoria, plano e decisões em
+`docs/EXPANSION-PLAN.md` (aprovado em 17/12/2026). Ordem: A Fundação →
 B Produtividade (absorve "Goals" da Fase 2) → AI Provider Manager → Repurposer (texto)
 → Analytics (YouTube primeiro) → Publisher → Hashtags → Trend Radar → Repurposer (vídeo).
 
+### Etapa A — Fundação ✅ (17/12/2026)
+- [x] Registro central de recursos com classe de custo (A–D) e os 7 estados de
+      disponibilidade, com motivo em linguagem simples — ADR 0004
+- [x] Recursos não liberados ficam fora do build distribuído (flag de compilação
+      `CREATORDOC_DEV_FEATURES`, cargo feature `dev-features`); o CI confere
+- [x] Auditoria de custo gerada do código (`docs/COST-AUDIT.md`, `pnpm audit:cost`);
+      teste falha se ficar desatualizada ou se houver classe D sem autorização
+- [x] **Perfil do criador** (migração 0003): nicho, até 2 nichos secundários, público,
+      idioma, região, plataformas, formatos, objetivos, frequência, temas a evitar,
+      estilo; em Settings, na paleta e com convite discreto na Overview; entra na
+      exportação JSON
+- [x] Settings → "Recursos e custos": o que cada recurso usa e quem pagaria
+- [x] Testes: 18 Rust + 63 TypeScript; validação no app desktop real (migração
+      v2→v3 com backup prévio, perfil salvo pela ponte nativa)
+- [ ] "Aprender com meu conteúdo" (§8): campo pronto no banco, sem interface até
+      existirem contas conectadas (etapa C)
+
+### Etapa B — Produtividade (próxima)
+
 ## Fase 2 — Workflow
-Asset Manager · Goals (metas na Overview) · Templates · Notificações locais ·
+Asset Manager · Templates · Notificações locais ·
 Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge) · tema claro
 
 ## Fase 3 — Social Publisher

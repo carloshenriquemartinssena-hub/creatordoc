@@ -2,7 +2,8 @@
 
 > Resposta ao pedido do §14 de `docs/SPEC-EXPANSION.md`: auditar o projeto e
 > apresentar o plano **antes** de qualquer modificação grande. Escrito em
-> 17/12/2026, sobre a etapa 1.2 (PR #1). Status: **proposta, aguardando aprovação**.
+> 17/12/2026, sobre a etapa 1.2 (PR #1). Status: **aprovado em 17/12/2026** (decisões
+> no §8); etapa A em andamento.
 
 ## 1. Resumo
 
@@ -204,19 +205,20 @@ Toda tabela nova segue a convenção sync-ready (UUIDv7, timestamps, `version`,
   confiança, verificado em)
 - **Fase D:** `trend_sources`, `trend_observations`
 
-## 8. Decisões que preciso de você
+## 8. Decisões (17/12/2026)
 
-1. **Ordem:** a recomendada (§6) ou a A→G do documento?
-2. **Instagram e TikTok (C1)** — como conectar sem segredo no app e sem servidor seu?
-   - (a) **Começar só com o YouTube** e mostrar Instagram/TikTok como "requer
-     autorização", com explicação. Depois oferecer (b) como opção avançada.
-     *(recomendado)*
-   - (b) "Traga seu próprio app": o usuário cria um app gratuito de desenvolvedor na
-     Meta/TikTok e cola as credenciais, que vão para o cofre. Custo zero, mas é uma
-     configuração técnica para o criador.
-   - (c) Uma pequena função de troca de token num plano gratuito de nuvem. É
-     infraestrutura sua, ou seja, classe D: só com sua autorização explícita, e pode
-     passar a custar se o provedor mudar os termos.
-3. **Domínio e política de privacidade (C3):** necessários para verificar o app no
-   Google antes de lançar o Analytics publicamente. Pode ficar para depois, junto com
-   o identificador; só aviso que é pré-requisito do lançamento.
+1. **Ordem:** a recomendada no §6 (nenhuma objeção do responsável pelo produto).
+2. **Instagram e TikTok:** o responsável pelo produto quer conexão de **um ou dois
+   cliques** — escolher a conta, confirmar e autorizar na página oficial da rede.
+   Para isso **autorizou a opção (c)**: um serviço de troca de token no **Cloudflare
+   Workers, plano gratuito**, na conta dele. É classe D, registrada como autorizada
+   em `src/app/features.ts` e na auditoria de custo. O serviço só troca e renova
+   tokens: não guarda tokens nem dados e não recebe conteúdo do usuário. Instagram e
+   TikTok seguem desativados até as revisões da Meta e do TikTok. O YouTube não
+   precisa do serviço (PKCE).
+3. **Domínio e política de privacidade:** adiados junto com o identificador do app;
+   são pré-requisito da verificação no Google e das revisões da Meta e do TikTok,
+   não do desenvolvimento.
+4. **Divisão de trabalho:** Claude conduz o projeto; o responsável pelo produto só
+   entra onde for indispensável (criar contas no Cloudflare, Meta, TikTok e Google,
+   que exigem a identidade dele), sempre com passo a passo.
