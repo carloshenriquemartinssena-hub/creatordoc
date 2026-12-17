@@ -129,7 +129,7 @@ function ProfilePrompt() {
         >
           Agora não
         </Button>
-        <Button variant="primary" onClick={() => navigate({ module: "settings", item: "profile" })}>
+        <Button onClick={() => navigate({ module: "settings", item: "profile" })}>
           Preencher perfil
         </Button>
       </div>
