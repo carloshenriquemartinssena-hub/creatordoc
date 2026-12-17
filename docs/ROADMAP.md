@@ -51,6 +51,9 @@ Legenda: [x] concluído e testado · [ ] pendente
 - [x] Atualização automática dentro do app, com backup antes de instalar e opção de
       desligar; "Enviar sugestão" (GitHub Discussions); selo Beta
 - [x] Guia de instalação com o aviso do SmartScreen (`docs/releases/v0.1.0.md`)
+- [x] v0.1.0 publicada em 17/12/2026: instaladores NSIS e MSI assinados para o
+      atualizador e `latest.json` (chave conferida com a do app)
+- [ ] Ativar Discussions no `creatordoc-releases` (destino de "Enviar sugestão")
 - [ ] Teste manual do instalador em Windows 10 e 11
 - [ ] Assinatura de código (certificado tem custo — decidir antes de sair da beta)
 - [ ] Revisão dos 12 critérios de aceite (spec §22)
