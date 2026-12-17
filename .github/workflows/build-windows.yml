@@ -47,10 +47,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm app:build
         env: { CREATORDOC_DEV_FEATURES: "0" }
-      # The real window, driven like a first-time user (profile, every module,
-      # an idea and a content item); fails if the app closes by itself.
-      - name: First-use walkthrough on Windows
-        run: pwsh scripts/e2e-windows.ps1
       # Microsoft Store package (ADR 0007): built from the same executable,
       # then installed and started on this runner to prove it works.
       - name: Microsoft Store package (test identity)
@@ -58,6 +54,11 @@ jobs:
       - name: Install and start the Store package
         # Windows PowerShell 5.1: its Appx module installs packages natively.
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-msix.ps1 -Package "$env:RUNNER_TEMP\creatordoc-test.msix"
+      # The real window, driven like a first-time user (profile, every module,
+      # an idea and a content item); fails if the app closes by itself. Last,
+      # because it rebuilds the executable with a DevTools port.
+      - name: First-use walkthrough on Windows
+        run: pwsh scripts/e2e-windows.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: creatordoc-windows
