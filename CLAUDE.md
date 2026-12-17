@@ -1,7 +1,9 @@
 # CreatorDoc — memória do projeto
 
 > Leia isto antes de qualquer trabalho. Depois: `docs/SPEC.md` (especificação mestre,
-> fonte da verdade), `docs/ROADMAP.md` (o que está pronto e o que vem a seguir),
+> fonte da verdade), `docs/SPEC-EXPANSION.md` (expansão + custo zero; vence em custos,
+> credenciais e liberação), `docs/EXPANSION-PLAN.md` (plano da expansão),
+> `docs/ROADMAP.md` (o que está pronto e o que vem a seguir),
 > `docs/DESIGN.md` (design system) e `docs/adr/` (decisões de arquitetura).
 
 ## O produto
@@ -17,6 +19,14 @@ pagamento único, sem conta obrigatória. Idioma da interface: pt-BR.
 - Nunca apagar dados do usuário: exclusões são *soft delete*; restauração e migração
   fazem backup antes; arquivo danificado é guardado ao lado, nunca removido.
 - Nada é "pronto" sem testes.
+- **Custo zero para o desenvolvedor** (expansão §15): nenhum recurso pode depender de
+  serviço pago ou servidor do desenvolvedor. IA e integrações usam credenciais do
+  próprio usuário, guardadas no cofre do sistema (nunca no SQLite nem no frontend).
+  Classifique toda integração externa (A local · B paga pelo usuário · C gratuita ·
+  D custo do desenvolvedor — D nunca liberada sem autorização). Nada de IA em
+  segundo plano; antes de enviar conteúdo a um provedor externo, mostrar o que sai.
+- Licença vitalícia: todas as atualizações e módulos futuros inclusos, sem cobrança
+  recorrente (decisão do responsável pelo produto, 17/12/2026).
 
 ## Arquitetura em uma tela (ADR 0001)
 - **Rust (`src-tauri/`)** é dono da conexão SQLite, migrações, backups, restauração,
