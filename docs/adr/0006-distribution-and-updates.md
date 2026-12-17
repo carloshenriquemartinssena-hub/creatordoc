@@ -27,8 +27,9 @@ Nada disso pode custar ao desenvolvedor (expansão §15).
      permite checar à mão.
    - Nada é instalado sem o clique do usuário. O instalador NSIS roda em modo
      passivo.
-3. **Publicação pelo workflow `release.yml`**, disparado por tag `vX.Y.Z`:
-   - confere que a tag bate com as três declarações de versão;
+3. **Publicação pelo workflow `release.yml`**, disparado pelo envio da branch
+   `release/vX.Y.Z`. A tag é criada no repositório público:
+   - confere que a branch bate com as três declarações de versão;
    - roda os testes e a checagem de recursos não liberados;
    - publica com `tauri-action` no repositório público, usando um token
      *fine-grained* restrito a ele.

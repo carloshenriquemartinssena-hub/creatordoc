@@ -26,10 +26,11 @@ Os tokens *fine-grained* expiram. Ao renovar o token, atualize o secret
 1. Suba a versão nos três lugares: `package.json`, `src-tauri/Cargo.toml` e
    `src-tauri/tauri.conf.json`.
 2. Escreva as notas em `docs/releases/vX.Y.Z.md`. Elas viram o texto da release.
-3. Junte na `main`, crie a tag e envie: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-4. O workflow confere se a tag bate com a versão, roda os testes e publica a
+3. Junte na `main` e envie uma branch com o nome da versão:
+   `git push origin main:release/vX.Y.Z`.
+4. O workflow confere se a branch bate com a versão, roda os testes e publica a
    release no repositório público, com os instaladores, as assinaturas e o
-   `latest.json`.
+   `latest.json`. A tag `vX.Y.Z` é criada lá.
 
 Os apps instalados que procuram atualizações encontram a versão nova em
 `releases/latest/download/latest.json`.

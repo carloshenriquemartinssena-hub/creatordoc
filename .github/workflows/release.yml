@@ -1,14 +1,15 @@
 name: Release
 
 # Publishes signed Windows installers and the updater manifest (latest.json) to
-# the public installers repository. Started by pushing a tag such as v0.1.0.
+# the public installers repository. Started by pushing a branch named after the
+# version, such as release/v0.1.0; the tag is created in the public repository.
 # Needs two repository secrets (see docs/RELEASING.md):
 #   TAURI_SIGNING_PRIVATE_KEY  signs the update packages
 #   RELEASES_TOKEN             fine-grained token with "Contents: read and write"
 #                              on carloshenriquemartinssena-hub/creatordoc-releases
 on:
   push:
-    tags: ["v*"]
+    branches: ["release/v*"]
 
 permissions:
   contents: read
@@ -18,10 +19,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Tag matches the app version
+      - name: Branch matches the app version
         shell: bash
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${GITHUB_REF_NAME#release/v}"
           conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
           pkg=$(node -p "require('./package.json').version")
           cargo=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d '"' -f2)
@@ -63,7 +64,7 @@ jobs:
         run: |
           {
             echo "body<<__NOTES__"
-            cat "docs/releases/${GITHUB_REF_NAME}.md"
+            cat "docs/releases/v${GITHUB_REF_NAME#release/v}.md"
             echo "__NOTES__"
           } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
@@ -75,8 +76,8 @@ jobs:
         with:
           owner: carloshenriquemartinssena-hub
           repo: creatordoc-releases
-          tagName: ${{ github.ref_name }}
-          releaseName: CreatorDoc ${{ github.ref_name }}
+          tagName: v__VERSION__
+          releaseName: CreatorDoc v__VERSION__
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false

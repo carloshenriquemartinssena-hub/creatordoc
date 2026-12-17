@@ -45,8 +45,8 @@ Legenda: [x] concluído e testado · [ ] pendente
 
 ### Etapa 1.3 — Lançamento de testes (v0.1.0 beta, 18/12/2026)
 - [x] Build do instalador Windows no CI (`.github/workflows/build-windows.yml`)
-- [x] Publicação assinada no repositório público `creatordoc-releases` por tag
-      (`.github/workflows/release.yml`, docs/RELEASING.md) — ADR 0006
+- [x] Publicação assinada no repositório público `creatordoc-releases`
+      (`.github/workflows/release.yml`, por branch `release/vX.Y.Z`; docs/RELEASING.md) — ADR 0006
 - [x] Atualização automática dentro do app, com backup antes de instalar e opção de
       desligar; "Enviar sugestão" (GitHub Discussions); selo Beta
 - [x] Guia de instalação com o aviso do SmartScreen (`docs/releases/v0.1.0.md`)
