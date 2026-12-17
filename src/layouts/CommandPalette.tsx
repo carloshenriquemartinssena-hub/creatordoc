@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarPlus, HardDrive, Lightbulb, Plus, Timer, UserRound } from "lucide-react";
+import { Activity, CalendarPlus, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, UserRound } from "lucide-react";
+import { FEEDBACK_URL } from "@/app/links";
+import { checkForUpdates } from "@/services/updates";
 import { openDialog } from "@/app/actions";
 import { MODULES, STATUS_LABEL } from "@/app/modules";
 import { qk } from "@/app/queries";
@@ -9,7 +11,7 @@ import { navigate } from "@/app/router";
 import { useSession } from "@/app/session-context";
 import { ContentStatusGlyph, IdeaStatusGlyph } from "@/components/ui/Glyph";
 import { errorMessage, toast } from "@/components/ui/Toast";
-import { isDesktop, native } from "@/services/native";
+import { isDesktop, native, openExternal } from "@/services/native";
 import { listIdeas } from "@/services/repos/ideas";
 import { STAGE_LABEL, searchContent } from "@/services/repos/content";
 
@@ -88,6 +90,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <Command.Item className={itemClass} onSelect={() => run(() => openDialog("log-session"))}>
                 <Timer size={15} /> Registrar sessão de trabalho
               </Command.Item>
+              <Command.Item className={itemClass} onSelect={() => run(() => openExternal(FEEDBACK_URL))}>
+                <MessageSquarePlus size={15} /> Enviar sugestão
+              </Command.Item>
+              {isDesktop && (
+                <Command.Item
+                  className={itemClass}
+                  onSelect={() =>
+                    run(() => {
+                      navigate({ module: "settings", item: "updates" });
+                      void checkForUpdates();
+                    })
+                  }
+                >
+                  <RefreshCw size={15} /> Procurar atualizações
+                </Command.Item>
+              )}
               {isDesktop && (
                 <Command.Item
                   className={itemClass}

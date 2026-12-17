@@ -2,7 +2,7 @@
 //!
 //! Module map (spec §19): `database` (connection, migrations, backups, SQL
 //! bridge), `commands` (IPC surface). `security`, `integrations`, `sync`,
-//! `notifications` and `updater` arrive with their phases — see docs/ROADMAP.md.
+//! and `notifications` arrive with their phases — see docs/ROADMAP.md.
 
 mod commands;
 mod database;
@@ -28,6 +28,10 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // Updates come signed from the public installers repository; the app
+        // checks only when the user allows it (Settings → Sobre).
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             let db = Arc::new(Database::open(Paths::new(data_dir)));

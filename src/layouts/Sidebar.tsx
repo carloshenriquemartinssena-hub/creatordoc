@@ -10,6 +10,9 @@ import { fmt } from "@/lib/time";
 import { DEV_FEATURES_BUILD } from "@/app/features";
 import { browserPersistent } from "@/services/db/previewState";
 import { isDesktop, native } from "@/services/native";
+import { useUpdateState } from "@/services/updates";
+import { BETA } from "@/app/links";
+import { BetaBadge } from "@/components/ui/BetaBadge";
 
 function NavItem({ m, active }: { m: ModuleDef; active: boolean }) {
   const Icon = m.icon;
@@ -29,6 +32,22 @@ function NavItem({ m, active }: { m: ModuleDef; active: boolean }) {
       <Icon size={15} strokeWidth={1.75} className={cn(active ? "text-tally" : muted ? "text-ink-faint" : "text-ink-muted group-hover:text-ink")} />
       <span className="flex-1 truncate">{m.name}</span>
       <ModuleStatusGlyph status={m.status} />
+    </button>
+  );
+}
+
+/** A new version waits for the user; installing happens in Settings → Atualizações. */
+function UpdateNotice() {
+  const u = useUpdateState();
+  if (u.status !== "available") return null;
+  return (
+    <button
+      type="button"
+      onClick={() => navigate({ module: "settings", item: "updates" })}
+      className="mb-1.5 flex w-full items-center gap-2 text-left text-ink-muted hover:text-ink"
+    >
+      <span className="size-1.5 shrink-0 rounded-full bg-tally" aria-hidden />
+      Versão <span className="tabular">{u.version}</span> disponível
     </button>
   );
 }
@@ -67,6 +86,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           <rect x="5" y="12" width="5" height="1.3" rx=".65" fill="#9C9EA6" />
         </svg>
         <span className="condensed text-[15px] font-semibold tracking-[-0.01em]">CreatorDoc</span>
+        {BETA && <BetaBadge />}
       </div>
 
       <div className="px-3 pb-2">
@@ -97,6 +117,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
       <div className="border-t border-line px-3 py-2">
         <NavItem m={settings} active={route.module === "settings"} />
         <div className="mt-1.5 px-2 pb-1 text-[11.5px] text-ink-faint">
+          <UpdateNotice />
           <BackupStatus />
         </div>
       </div>

@@ -9,12 +9,15 @@ export interface Settings {
   "backup.autoIntervalHours": number;
   /** The Overview's "tell us about your content" prompt was dismissed. */
   "onboarding.profileDismissed": boolean;
+  /** Look for a new version when the app starts (desktop only). */
+  "updates.autoCheck": boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   "general.weekStartsOn": 0,
   "backup.autoIntervalHours": 24,
   "onboarding.profileDismissed": false,
+  "updates.autoCheck": true,
 };
 
 export async function loadSettings(s: Session): Promise<Settings> {

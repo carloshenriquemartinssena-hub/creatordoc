@@ -5,6 +5,7 @@ import { qk, useInvalidate } from "@/app/queries";
 import { useRoute } from "@/app/router";
 import { useApp } from "@/app/session-context";
 import { Button } from "@/components/ui/Button";
+import { BetaBadge } from "@/components/ui/BetaBadge";
 import { Dialog } from "@/components/ui/Dialog";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { PageHeader } from "@/layouts/PageHeader";
@@ -15,6 +16,9 @@ import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo }
 import { saveSetting } from "@/services/repos/settings";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
 import { ProfileSection } from "./ProfileSection";
+import { BETA, FEEDBACK_URL, RELEASE_NOTES_URL } from "@/app/links";
+import { openExternal } from "@/services/native";
+import { checkForUpdates, installUpdate, useUpdateState } from "@/services/updates";
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
@@ -290,11 +294,97 @@ function ExportSection() {
   );
 }
 
+function UpdatesBlock() {
+  const { session, settings } = useApp();
+  const invalidate = useInvalidate();
+  const u = useUpdateState();
+  if (!isDesktop) {
+    return <p className="text-sm text-ink-muted">Atualizações são instaladas pelo aplicativo desktop.</p>;
+  }
+  return (
+    <div>
+      <Row
+        label="Procurar atualizações ao abrir"
+        hint="Consulta o repositório público de instaladores no GitHub. Nada sobre você ou seus conteúdos é enviado."
+      >
+        <Segmented
+          label="Procurar atualizações ao abrir"
+          value={settings["updates.autoCheck"] ? 1 : 0}
+          onChange={async (v) => {
+            await saveSetting(session, "updates.autoCheck", v === 1);
+            await invalidate("settings");
+          }}
+          options={[
+            { value: 1, label: "Sim" },
+            { value: 0, label: "Só quando eu pedir" },
+          ]}
+        />
+      </Row>
+      <div className="mt-2 flex flex-wrap items-center gap-3 rounded-panel border border-line px-4 py-3">
+        <div className="min-w-0 flex-1 text-sm" aria-live="polite">
+          {u.status === "idle" && <span className="text-ink-muted">Nenhuma verificação nesta sessão.</span>}
+          {u.status === "checking" && <span className="text-ink-muted">Procurando atualizações…</span>}
+          {u.status === "current" && <span className="text-ink-muted">Você está na versão mais recente.</span>}
+          {u.status === "error" && <span className="text-danger">{u.message}</span>}
+          {u.status === "available" && (
+            <>
+              <div>
+                Versão <span className="tabular">{u.version}</span> disponível
+              </div>
+              {u.notes && <p className="mt-1 line-clamp-4 text-xs whitespace-pre-line text-ink-muted">{u.notes}</p>}
+              <p className="mt-1 text-xs text-ink-faint">Antes de instalar, o CreatorDoc faz um backup dos seus dados. O app reinicia ao final.</p>
+            </>
+          )}
+          {u.status === "installing" && (
+            <span className="text-ink-muted">
+              {u.step === "backup" && "Fazendo backup dos seus dados…"}
+              {u.step === "download" && `Baixando a atualização${u.progress != null ? ` · ${Math.round(u.progress * 100)}%` : "…"}`}
+              {u.step === "install" && "Instalando e reiniciando…"}
+            </span>
+          )}
+        </div>
+        {u.status === "available" ? (
+          <Button variant="primary" onClick={() => void installUpdate()}>
+            Instalar e reiniciar
+          </Button>
+        ) : (
+          <Button disabled={u.status === "checking" || u.status === "installing"} onClick={() => void checkForUpdates()}>
+            Procurar atualizações
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FeedbackBlock() {
+  return (
+    <div className="mt-6 flex items-center gap-4 rounded-panel border border-line px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm">Encontrou um problema ou tem uma ideia?</p>
+        <p className="mt-0.5 text-xs text-ink-faint">
+          Abre a página de discussões do CreatorDoc no navegador. Para escrever lá é preciso uma conta gratuita no GitHub.
+        </p>
+      </div>
+      <Button onClick={() => openExternal(RELEASE_NOTES_URL)} variant="ghost">
+        Notas das versões
+      </Button>
+      <Button onClick={() => openExternal(FEEDBACK_URL)}>Enviar sugestão</Button>
+    </div>
+  );
+}
+
 function AboutSection() {
   const { session, appVersion } = useApp();
   const status = useQuery({ queryKey: ["app-status"], queryFn: native.appStatus, enabled: isDesktop });
   const rows: [string, ReactNode][] = [
-    ["Versão", appVersion],
+    [
+      "Versão",
+      <span key="v" className="inline-flex items-center gap-2">
+        {appVersion}
+        {BETA && <BetaBadge />}
+      </span>,
+    ],
     ["Armazenamento", isDesktop ? "SQLite local neste computador" : "Pré-visualização no navegador (IndexedDB)"],
     ...(status.data
       ? ([
@@ -328,6 +418,13 @@ function AboutSection() {
       <p className="mt-6 max-w-[62ch] text-xs leading-relaxed text-ink-faint">
         Seus dados ficam neste computador. O CreatorDoc não exige conta e não envia suas ideias para nenhum servidor.
       </p>
+      {BETA && (
+        <p className="mt-2 max-w-[62ch] text-xs leading-relaxed text-ink-faint">
+          Esta é uma versão beta: tudo o que está disponível funciona, e ainda estamos ajustando detalhes. Os backups automáticos
+          protegem seus dados enquanto isso.
+        </p>
+      )}
+      <FeedbackBlock />
     </>
   );
 }
@@ -376,6 +473,7 @@ const NAV = [
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
   { id: "features", label: "Recursos e custos" },
+  { id: "updates", label: "Atualizações" },
   { id: "about", label: "Sobre" },
 ];
 
@@ -450,6 +548,13 @@ export function Settings() {
               description="O CreatorDoc não tem mensalidade nem custos escondidos. Cada recurso diz se funciona só no seu computador ou se fala com algum serviço externo, e quem pagaria por isso."
             >
               <FeaturesSection />
+            </Section>
+            <Section
+              id="updates"
+              title="Atualizações"
+              description="Novas versões e módulos chegam sem custo. Você decide quando instalar."
+            >
+              <UpdatesBlock />
             </Section>
             <Section id="about" title="Sobre o CreatorDoc">
               <AboutSection />
