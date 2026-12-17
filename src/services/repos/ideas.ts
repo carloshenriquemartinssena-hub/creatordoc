@@ -4,6 +4,7 @@ import { fold } from "../db/fold";
 import type { SqlValue, Statement } from "../db/types";
 import { ValidationError, type Session } from "../session";
 import { activityInsert } from "./activities";
+import { history, positionAtEnd } from "./content";
 
 export const IDEA_STATUSES = ["new", "reviewing", "approved", "converted", "archived"] as const;
 export type IdeaStatus = (typeof IDEA_STATUSES)[number];
@@ -216,11 +217,13 @@ export async function listSeries(s: Session): Promise<Series[]> {
   return rows.map((r) => ({ id: r.id, name: r.name, ideaCount: r.n }));
 }
 
-export async function listReferences(s: Session, ideaId: string): Promise<IdeaReference[]> {
+export type ReferenceOwner = "idea" | "content";
+
+export async function listReferences(s: Session, ownerId: string, owner: ReferenceOwner = "idea"): Promise<IdeaReference[]> {
   const rows = await s.driver.select<{ id: string; url: string; title: string; note: string; created_at: number }>(
     `SELECT id, url, title, note, created_at FROM reference_links
-     WHERE owner_type = 'idea' AND owner_id = ? AND deleted_at IS NULL ORDER BY created_at`,
-    [ideaId],
+     WHERE owner_type = ? AND owner_id = ? AND deleted_at IS NULL ORDER BY created_at`,
+    [owner, ownerId],
   );
   return rows.map((r) => ({ id: r.id, url: r.url, title: r.title, note: r.note, createdAt: r.created_at }));
 }
@@ -331,9 +334,10 @@ const COLUMN: Record<keyof IdeaPatch, string> = {
   seriesId: "series_id",
 };
 
-function bump(s: Session, ideaId: string, now: number): Statement {
+function bump(s: Session, ideaId: string, now: number, owner: ReferenceOwner = "idea"): Statement {
+  const table = owner === "idea" ? "ideas" : "content_items";
   return {
-    sql: "UPDATE ideas SET updated_at = ?, version = version + 1, device_id = ? WHERE id = ?",
+    sql: `UPDATE ${table} SET updated_at = ?, version = version + 1, device_id = ? WHERE id = ?`,
     params: [now, s.deviceId, ideaId],
   };
 }
@@ -433,8 +437,9 @@ export function normalizeUrl(raw: string): string {
 
 export async function addReference(
   s: Session,
-  ideaId: string,
+  ownerId: string,
   input: { url?: string; title?: string; note?: string },
+  owner: ReferenceOwner = "idea",
 ): Promise<string> {
   const url = normalizeUrl(input.url ?? "");
   const title = (input.title ?? "").trim();
@@ -445,22 +450,27 @@ export async function addReference(
   await s.driver.batch([
     {
       sql: `INSERT INTO reference_links (id, owner_type, owner_id, url, title, note, created_at, updated_at, device_id)
-            VALUES (?, 'idea', ?, ?, ?, ?, ?, ?, ?)`,
-      params: [id, ideaId, url, title, note, now, now, s.deviceId],
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [id, owner, ownerId, url, title, note, now, now, s.deviceId],
     },
-    bump(s, ideaId, now),
+    bump(s, ownerId, now, owner),
   ]);
   return id;
 }
 
-export async function removeReference(s: Session, ideaId: string, referenceId: string): Promise<void> {
+export async function removeReference(
+  s: Session,
+  ownerId: string,
+  referenceId: string,
+  owner: ReferenceOwner = "idea",
+): Promise<void> {
   const now = s.now();
   await s.driver.batch([
     {
       sql: "UPDATE reference_links SET deleted_at = ?, updated_at = ?, version = version + 1, device_id = ? WHERE id = ?",
       params: [now, now, s.deviceId, referenceId],
     },
-    bump(s, ideaId, now),
+    bump(s, ownerId, now, owner),
   ]);
 }
 
@@ -474,13 +484,21 @@ export async function convertIdeaToContent(s: Session, ideaId: string): Promise<
   if (idea.contentItemId) throw new ValidationError("Esta ideia já foi transformada em conteúdo.");
   const now = s.now();
   const contentId = uuidv7(now);
+  const position = await positionAtEnd(s, "approved");
   await s.driver.batch([
     {
-      sql: `INSERT INTO content_items (id, title, description, status, stage, board_position, idea_id, series_id,
+      sql: `INSERT INTO content_items (id, title, description, notes, status, stage, board_position, idea_id, series_id,
               created_at, updated_at, device_id)
-            VALUES (?, ?, ?, 'planned', 'approved', ?, ?, ?, ?, ?, ?)`,
-      params: [contentId, idea.title, idea.description, now, idea.id, idea.seriesId, now, now, s.deviceId],
+            VALUES (?, ?, ?, ?, 'planned', 'approved', ?, ?, ?, ?, ?, ?)`,
+      params: [contentId, idea.title, idea.description, idea.notes, position, idea.id, idea.seriesId, now, now, s.deviceId],
     },
+    history(s, contentId, "created", null, "approved", now),
+    // References travel with the idea, so the research is at hand while producing.
+    ...(await listReferences(s, idea.id)).map((r) => ({
+      sql: `INSERT INTO reference_links (id, owner_type, owner_id, url, title, note, created_at, updated_at, device_id)
+            VALUES (?, 'content', ?, ?, ?, ?, ?, ?, ?)`,
+      params: [uuidv7(now), contentId, r.url, r.title, r.note, now, now, s.deviceId],
+    })),
     {
       sql: `UPDATE ideas SET status = 'converted', content_item_id = ?, updated_at = ?, version = version + 1,
               device_id = ? WHERE id = ?`,

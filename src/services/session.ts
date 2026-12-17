@@ -1,4 +1,5 @@
 import { uuidv7 } from "@/lib/ids";
+import { timeZone } from "@/lib/time";
 import type { SqlDriver } from "./db/types";
 
 /**
@@ -10,6 +11,8 @@ export interface Session {
   driver: SqlDriver;
   deviceId: string;
   now: () => number;
+  /** IANA zone the user works in (the calendar's wall clock). */
+  tz: () => string;
 }
 
 export class ValidationError extends Error {
@@ -34,7 +37,11 @@ function deviceName(): string {
  * Reads or creates the identity of this installation. Idempotent and safe to
  * run concurrently: the first writer wins and everyone reads its id back.
  */
-export async function createSession(driver: SqlDriver, now: () => number = Date.now): Promise<Session> {
+export async function createSession(
+  driver: SqlDriver,
+  now: () => number = Date.now,
+  tz: () => string = timeZone,
+): Promise<Session> {
   const candidate = uuidv7(now());
   const name = deviceName();
   await driver.batch([
@@ -51,5 +58,5 @@ export async function createSession(driver: SqlDriver, now: () => number = Date.
       params: [deviceId, name, driver.kind === "tauri" ? name : driver.kind, now(), now()],
     },
   ]);
-  return { driver, deviceId, now };
+  return { driver, deviceId, now, tz };
 }

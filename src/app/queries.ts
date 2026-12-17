@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 /** Query keys. Writes invalidate by domain so every view stays truthful. */
 export const qk = {
   ideas: ["ideas"] as const,
+  content: ["content"] as const,
   activities: ["activities"] as const,
   stats: ["stats"] as const,
   settings: ["settings"] as const,

@@ -19,11 +19,18 @@ pub struct Migration {
     pub sql: &'static str,
 }
 
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "core",
-    sql: include_str!("../../migrations/0001_core.sql"),
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "core",
+        sql: include_str!("../../migrations/0001_core.sql"),
+    },
+    Migration {
+        version: 2,
+        name: "content_schedule",
+        sql: include_str!("../../migrations/0002_content_schedule.sql"),
+    },
+];
 
 pub fn latest_version() -> i64 {
     MIGRATIONS.last().map(|m| m.version).unwrap_or(0)
@@ -108,6 +115,31 @@ mod tests {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
         c
+    }
+
+    #[test]
+    fn upgrades_a_v1_database_keeping_its_rows() {
+        let mut c = mem();
+        ensure_table(&c).unwrap();
+        let v1 = &MIGRATIONS[0];
+        c.execute_batch(v1.sql).unwrap();
+        c.execute(
+            "INSERT INTO app_migrations (version, name, checksum, applied_at) VALUES (1, 'core', ?1, 0)",
+            [checksum(v1.sql)],
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO content_items (id, title, created_at, updated_at) VALUES ('c1', 'Antigo', 1, 1)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(apply_pending(&mut c).unwrap(), MIGRATIONS.len() - 1);
+        let (title, all_day): (String, i64) = c
+            .query_row("SELECT title, scheduled_all_day FROM content_items WHERE id = 'c1'", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((title.as_str(), all_day), ("Antigo", 0));
     }
 
     #[test]

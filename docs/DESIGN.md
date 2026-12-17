@@ -17,6 +17,11 @@ aconteceu**:
 - o item ativo da sidebar recebe um ponto de luz, não um bloco colorido;
 - ações primárias usam âmbar; o resto da interface é grafite neutro.
 
+- o progresso de um conteúdo usa a mesma rampa: o glifo de etapa "expõe" em
+  âmbar de Backlog (círculo tracejado) até Publicado (círculo cheio com ✓);
+- no calendário, a linha de "agora" é a própria luz de tally;
+- prioridade urgente é o único ícone de prioridade que acende.
+
 Ousadia concentrada em um lugar (o heatmap). Todo o resto é quieto e disciplinado.
 
 ## Cor
@@ -91,5 +96,13 @@ sombras genéricas em cards, terracota/creme, verde ácido.
 
 ## Teclado
 
-- `Ctrl K` paleta de comandos · `N` nova ideia (IdeaVault) · `/` buscar ·
-  `↑ ↓` navegar listas · `Esc` fechar.
+- `Ctrl K` paleta de comandos · `N` nova ideia · `C` novo conteúdo · `/` buscar ·
+  `↑ ↓` navegar listas · `Alt + setas` mover cartões · `M S D L` visões do
+  calendário · `T` hoje · `Esc` fechar ou cancelar arraste.
+
+## Controles
+- Datas e horas usam seletores próprios (pt-BR, aceitam texto), nunca os
+  nativos do sistema — ver ADR 0003 §7.
+- Popovers são `fixed` e viram para cima quando falta espaço; campos que devem
+  receber foco ao abrir usam `data-autofocus` (diálogos e popovers).
+- Arrastar e soltar sempre tem alternativa por teclado ou pelo painel.

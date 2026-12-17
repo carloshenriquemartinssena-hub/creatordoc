@@ -38,6 +38,13 @@ export interface RestoreReport {
   migrationsApplied: number;
 }
 
+export interface FileInfo {
+  exists: boolean;
+  isFile: boolean;
+  sizeBytes: number;
+  modifiedAt: number | null;
+}
+
 export interface AppStatus {
   appVersion: string;
   sqliteVersion: string;
@@ -72,6 +79,13 @@ export const native = {
   backupVerify: (path: string) => call<VerifyReport>("backup_verify", { path }),
   backupRestore: (path: string) => call<RestoreReport>("backup_restore", { path }),
   exportWriteFile: (path: string, contents: string) => call<void>("export_write_file", { path, contents }),
+  fileInfo: (path: string) => call<FileInfo>("file_info", { path }),
+  /** Any file the user wants to link to a content item; only its path is stored. */
+  async pickAnyFile(): Promise<string | null> {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({ multiple: false, directory: false });
+    return typeof picked === "string" ? picked : null;
+  },
   async pickBackupFile(): Promise<string | null> {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const picked = await open({

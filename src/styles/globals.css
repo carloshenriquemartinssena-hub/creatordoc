@@ -62,6 +62,11 @@
   #root {
     height: 100%;
   }
+  :root {
+    /* Native controls (scrollbars, checkboxes) follow the dark interface. */
+    color-scheme: dark;
+  }
+
   body {
     margin: 0;
     background: var(--color-canvas);
