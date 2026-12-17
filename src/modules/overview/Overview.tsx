@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity as ActivityIcon, Clapperboard, CircleDot, Lightbulb, Plus, Share2, Trash2, Upload, X } from "lucide-react";
+import { Activity as ActivityIcon, Clapperboard, CircleDot, Lightbulb, Plus, Share2, Timer, Trash2, Upload, X } from "lucide-react";
 import { openDialog } from "@/app/actions";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate } from "@/app/router";
@@ -20,9 +20,9 @@ import {
   recentActivities,
   removeActivity,
   type Activity,
-  type ActivityType,
-  type ContributionType,
+  type FeedType,
 } from "@/services/repos/activities";
+import { removeWorkSession, restoreWorkSession } from "@/services/repos/productivity";
 import { listIdeas } from "@/services/repos/ideas";
 import { calendarDate, calendarMinutes, listAgenda } from "@/services/repos/content";
 import { ContentStatusGlyph } from "@/components/ui/Glyph";
@@ -33,20 +33,24 @@ import { useProfile } from "@/modules/settings/ProfileSection";
 import { buildHeatmap, periodSummary, streaks } from "./heatmap";
 import { HeatLegend, HeatmapView } from "./HeatmapView";
 
-const TYPE_ICON: Record<ActivityType, typeof Lightbulb> = {
+const TYPE_ICON: Record<FeedType, typeof Lightbulb> = {
   idea_created: Lightbulb,
   content_in_production: Clapperboard,
   content_published: Upload,
   content_distributed: Share2,
   manual: CircleDot,
+  work_session: Timer,
 };
 
-const FILTERS: { id: ContributionType | "all"; label: string }[] = [
+type Filter = Exclude<FeedType, "manual"> | "all";
+
+const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Tudo" },
   { id: "idea_created", label: "Ideias" },
   { id: "content_in_production", label: "Produção" },
   { id: "content_published", label: "Publicação" },
   { id: "content_distributed", label: "Distribuição" },
+  { id: "work_session", label: "Sessões" },
 ];
 
 function Figure({ value, label, hint }: { value: string | number; label: string; hint?: string }) {
@@ -96,7 +100,7 @@ function ActivityRow({ a, onRemove }: { a: Activity; onRemove?: () => void }) {
         <span className="min-w-0 truncate text-sm text-ink">{a.title}</span>
       )}
       <span className="shrink-0 text-xs text-ink-faint">{ACTIVITY_LABEL[a.type]}</span>
-      <span className="ml-auto shrink-0 text-xs text-ink-faint tabular">{fmt.time(a.occurredAt)}</span>
+      <span className="ml-auto shrink-0 text-xs text-ink-faint tabular">{a.timeKnown ? fmt.time(a.occurredAt) : ""}</span>
       {onRemove && (
         <IconButton label="Remover registro" onClick={onRemove} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
           <Trash2 size={13} />
@@ -141,7 +145,7 @@ export function Overview() {
   const { session, settings } = useApp();
   const invalidate = useInvalidate();
   const weekStartsOn = settings["general.weekStartsOn"];
-  const [filter, setFilter] = useState<ContributionType | "all">("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<string | null>(null);
   const today = new Date(session.now());
   const from = localDate(addDays(today, -372));
@@ -176,6 +180,18 @@ export function Overview() {
 
   async function remove(a: Activity) {
     try {
+      if (a.entityType === "session") {
+        await removeWorkSession(session, a.id);
+        await invalidate("activities", "productivity");
+        toast.ok("Sessão removida", {
+          label: "Desfazer",
+          run: async () => {
+            await restoreWorkSession(session, a.id);
+            await invalidate("activities", "productivity");
+          },
+        });
+        return;
+      }
       await removeActivity(session, a.id);
       await invalidate("activities");
       toast.ok("Registro removido");
@@ -316,7 +332,11 @@ export function Overview() {
                       {!selected && <div className="mb-1 px-2 text-xs text-ink-faint first-letter:uppercase">{dayHeading(g.date)}</div>}
                       <ul>
                         {g.items.map((a) => (
-                          <ActivityRow key={a.id} a={a} onRemove={a.entityId ? undefined : () => void remove(a)} />
+                          <ActivityRow
+                            key={a.id}
+                            a={a}
+                            onRemove={!a.entityId || a.entityType === "session" ? () => void remove(a) : undefined}
+                          />
                         ))}
                       </ul>
                     </div>

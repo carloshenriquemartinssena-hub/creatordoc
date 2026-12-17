@@ -11,6 +11,8 @@ import { LogActivityDialog } from "@/modules/overview/LogActivityDialog";
 import { Overview } from "@/modules/overview/Overview";
 import { PlannedModule } from "@/modules/planned/PlannedModule";
 import { ProductionBoard } from "@/modules/production/ProductionBoard";
+import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
+import { Productivity } from "@/modules/productivity/Productivity";
 import { Settings } from "@/modules/settings/Settings";
 import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
@@ -28,6 +30,8 @@ function ModuleView() {
       return <ContentCalendar />;
     case "production":
       return <ProductionBoard />;
+    case "productivity":
+      return <Productivity />;
     case "settings":
       return <Settings />;
     default:
@@ -72,6 +76,7 @@ export function AppShell() {
       <NewIdeaDialog open={dialog === "new-idea"} onClose={close} />
       <NewContentDialog open={dialog === "new-content"} onClose={close} preset={preset} />
       <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={preset.date} />
+      <LogSessionDialog open={dialog === "log-session"} onClose={close} initialDate={preset.date} initialContentId={preset.contentId} />
       <Toaster />
     </div>
   );

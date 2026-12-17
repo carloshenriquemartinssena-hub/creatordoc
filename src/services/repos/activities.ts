@@ -2,6 +2,9 @@ import { uuidv7 } from "@/lib/ids";
 import { localDate } from "@/lib/time";
 import type { Statement } from "../db/types";
 import { ValidationError, type Session } from "../session";
+import { SESSION_KINDS } from "./sessionKinds";
+
+const SESSION_LABEL_SQL = SESSION_KINDS.map((k) => `WHEN '${k.id}' THEN '${k.label}'`).join(" ");
 
 /** The four contribution kinds of the heatmap (spec §5), plus free entries. */
 export const CONTRIBUTION_TYPES = [
@@ -12,35 +15,42 @@ export const CONTRIBUTION_TYPES = [
 ] as const;
 export type ContributionType = (typeof CONTRIBUTION_TYPES)[number];
 export type ActivityType = ContributionType | "manual";
+/** What the heatmap and the feed show: activities plus recorded work sessions. */
+export type FeedType = ActivityType | "work_session";
 
-export const ACTIVITY_LABEL: Record<ActivityType, string> = {
+export const ACTIVITY_LABEL: Record<FeedType, string> = {
   idea_created: "Ideia criada",
   content_in_production: "Conteúdo em produção",
   content_published: "Conteúdo publicado",
   content_distributed: "Conteúdo distribuído",
   manual: "Outra atividade",
+  work_session: "Sessão de trabalho",
 };
 
 export interface Activity {
   id: string;
-  type: ActivityType;
+  type: FeedType;
   occurredAt: number;
   localDate: string;
-  entityType: "idea" | "content" | null;
+  /** "session": a work session (entityId is the session's id). */
+  entityType: "idea" | "content" | "session" | null;
   entityId: string | null;
   title: string;
   note: string;
+  /** False for work sessions logged without a start time. */
+  timeKnown: boolean;
 }
 
 interface ActivityRow {
   id: string;
-  type: ActivityType;
+  type: FeedType;
   occurred_at: number;
   local_date: string;
-  entity_type: "idea" | "content" | null;
+  entity_type: "idea" | "content" | "session" | null;
   entity_id: string | null;
   title: string;
   note: string;
+  time_known: number;
 }
 
 const map = (r: ActivityRow): Activity => ({
@@ -52,6 +62,7 @@ const map = (r: ActivityRow): Activity => ({
   entityId: r.entity_id,
   title: r.title,
   note: r.note,
+  timeKnown: r.time_known === 1,
 });
 
 export interface ActivityInput {
@@ -121,19 +132,31 @@ export async function removeActivity(s: Session, id: string): Promise<void> {
   if (res.rowsAffected === 0) throw new ValidationError("Só atividades registradas manualmente podem ser removidas.");
 }
 
+/**
+ * Activities and work sessions as one feed. A session reads as its kind, the
+ * content it was for and its length (labels are resolved in SQL so the feed
+ * stays one ordered query).
+ */
+const FEED = `
+  SELECT id, type, occurred_at, local_date, entity_type, entity_id, title, note, 1 AS time_known
+  FROM activities WHERE deleted_at IS NULL
+  UNION ALL
+  SELECT w.id, 'work_session', w.started_at, w.local_date, 'session', w.id,
+         CASE w.kind ${SESSION_LABEL_SQL} END
+           || COALESCE(' · ' || c.title, '')
+           || ' · ' || CASE WHEN w.minutes >= 60 THEN (w.minutes / 60) || ' h' || CASE WHEN w.minutes % 60 > 0 THEN ' ' || (w.minutes % 60) || ' min' ELSE '' END ELSE w.minutes || ' min' END,
+         w.note, w.time_known
+  FROM work_sessions w LEFT JOIN content_items c ON c.id = w.content_item_id AND c.deleted_at IS NULL
+  WHERE w.deleted_at IS NULL`;
+
 export async function recentActivities(s: Session, limit = 20): Promise<Activity[]> {
-  const rows = await s.driver.select<ActivityRow>(
-    `SELECT id, type, occurred_at, local_date, entity_type, entity_id, title, note
-     FROM activities WHERE deleted_at IS NULL ORDER BY occurred_at DESC LIMIT ?`,
-    [limit],
-  );
+  const rows = await s.driver.select<ActivityRow>(`SELECT * FROM (${FEED}) ORDER BY occurred_at DESC LIMIT ?`, [limit]);
   return rows.map(map);
 }
 
 export async function activitiesOn(s: Session, date: string): Promise<Activity[]> {
   const rows = await s.driver.select<ActivityRow>(
-    `SELECT id, type, occurred_at, local_date, entity_type, entity_id, title, note
-     FROM activities WHERE deleted_at IS NULL AND local_date = ? ORDER BY occurred_at DESC`,
+    `SELECT * FROM (${FEED}) WHERE local_date = ? ORDER BY occurred_at DESC`,
     [date],
   );
   return rows.map(map);
@@ -141,22 +164,26 @@ export async function activitiesOn(s: Session, date: string): Promise<Activity[]
 
 export interface DailyCount {
   date: string;
-  type: ActivityType;
+  type: FeedType;
   n: number;
 }
 
 export async function dailyCounts(s: Session, fromDate: string): Promise<DailyCount[]> {
   return s.driver.select<DailyCount>(
     `SELECT local_date AS date, type, COUNT(*) AS n FROM activities
-     WHERE deleted_at IS NULL AND local_date >= ? GROUP BY local_date, type`,
-    [fromDate],
+     WHERE deleted_at IS NULL AND local_date >= ? GROUP BY local_date, type
+     UNION ALL
+     SELECT local_date, 'work_session', COUNT(*) FROM work_sessions
+     WHERE deleted_at IS NULL AND local_date >= ? GROUP BY local_date`,
+    [fromDate, fromDate],
   );
 }
 
 /** Every day that ever had activity — needed for the all-time best streak. */
 export async function allActiveDates(s: Session): Promise<string[]> {
   const rows = await s.driver.select<{ d: string }>(
-    "SELECT DISTINCT local_date AS d FROM activities WHERE deleted_at IS NULL ORDER BY d",
+    `SELECT local_date AS d FROM activities WHERE deleted_at IS NULL
+     UNION SELECT local_date FROM work_sessions WHERE deleted_at IS NULL ORDER BY d`,
   );
   return rows.map((r) => r.d);
 }

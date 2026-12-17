@@ -35,6 +35,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "creator_profile",
         sql: include_str!("../../migrations/0003_creator_profile.sql"),
     },
+    Migration {
+        version: 4,
+        name: "productivity",
+        sql: include_str!("../../migrations/0004_productivity.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {
@@ -165,6 +170,47 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM sync_changes WHERE entity = 'creator_profiles'", [], |r| r.get(0))
             .unwrap();
         assert_eq!(changes, 1);
+    }
+
+    #[test]
+    fn productivity_rebuild_keeps_goals_and_their_change_log() {
+        let mut c = mem();
+        ensure_table(&c).unwrap();
+        for m in MIGRATIONS.iter().filter(|m| m.version < 4) {
+            c.execute_batch(m.sql).unwrap();
+            c.execute(
+                "INSERT INTO app_migrations (version, name, checksum, applied_at) VALUES (?1, ?2, ?3, 0)",
+                params![m.version, m.name, checksum(m.sql)],
+            )
+            .unwrap();
+        }
+        c.execute(
+            "INSERT INTO goals (id, period, metric, target, created_at, updated_at) VALUES ('g1', 'week', 'content_published', 3, 1, 1)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(apply_pending(&mut c).unwrap(), MIGRATIONS.len() - 3);
+        let (target, platform): (i64, Option<String>) = c
+            .query_row("SELECT target, platform FROM goals WHERE id = 'g1'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!((target, platform), (3, None));
+        // New metrics and the platform column are accepted, and writes still reach the change log.
+        c.execute(
+            "INSERT INTO goals (id, period, metric, target, platform, created_at, updated_at) VALUES ('g2', 'month', 'content_published', 8, 'tiktok', 2, 2)",
+            [],
+        )
+        .unwrap();
+        c.execute("UPDATE goals SET target = 4, updated_at = 3 WHERE id = 'g1'", []).unwrap();
+        let logged: i64 = c
+            .query_row("SELECT COUNT(*) FROM sync_changes WHERE entity = 'goals'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(logged, 3, "insert before the rebuild, insert and update after it");
+        assert!(c
+            .execute("INSERT INTO goals (id, period, metric, target, platform, created_at, updated_at) VALUES ('g3', 'week', 'ideas_created', 1, 'myspace', 1, 1)", [])
+            .is_err());
+        assert!(c
+            .execute("INSERT INTO work_sessions (id, kind, started_at, local_date, minutes, created_at, updated_at) VALUES ('w1', 'editing', 1, '2026-12-17', 0, 1, 1)", [])
+            .is_err(), "a session needs at least one minute");
     }
 
     #[test]

@@ -7,6 +7,7 @@ import {
   House,
   Lightbulb,
   Send,
+  Gauge,
   Settings,
   Target,
 } from "lucide-react";
@@ -16,6 +17,7 @@ export type ModuleId =
   | "ideavault"
   | "calendar"
   | "production"
+  | "productivity"
   | "publisher"
   | "carousel"
   | "assets"
@@ -82,6 +84,16 @@ export const MODULES: ModuleDef[] = [
     plan: [],
   },
   {
+    id: "productivity",
+    name: "Produtividade",
+    icon: Gauge,
+    status: "available",
+    group: "create",
+    phase: 2,
+    summary: "Metas, sessões de trabalho e o tempo de cada etapa, medidos pelo que você fez.",
+    plan: [],
+  },
+  {
     id: "publisher",
     name: "Publisher",
     icon: Send,
@@ -127,16 +139,18 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "analytics",
-    name: "Goals & Analytics",
+    name: "Creator Analytics",
     icon: Target,
     status: "planned",
     group: "library",
-    phase: 2,
-    summary: "Metas semanais e mensais medidas pelo que você realmente fez.",
+    phase: 3,
+    summary: "Desempenho dos seus conteúdos nas contas que você conectar.",
     plan: [
-      "Metas de ideias, produção, publicação e dias ativos",
-      "Progresso calculado a partir dos seus dados locais",
+      "Visualizações, retenção e engajamento pelas APIs oficiais",
+      "Comparação entre plataformas e formatos",
+      "Dados guardados no seu computador, atualizados só quando você pedir",
     ],
+    note: "Depende da conexão das contas (YouTube primeiro). Metas e produtividade já estão no módulo Produtividade.",
   },
   {
     id: "settings",

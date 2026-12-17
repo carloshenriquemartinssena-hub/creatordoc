@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarPlus, HardDrive, Lightbulb, Plus, UserRound } from "lucide-react";
+import { Activity, CalendarPlus, HardDrive, Lightbulb, Plus, Timer, UserRound } from "lucide-react";
 import { openDialog } from "@/app/actions";
 import { MODULES, STATUS_LABEL } from "@/app/modules";
 import { qk } from "@/app/queries";
@@ -84,6 +84,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               </Command.Item>
               <Command.Item className={itemClass} onSelect={() => run(() => openDialog("log-activity"))}>
                 <Activity size={15} /> Registrar atividade
+              </Command.Item>
+              <Command.Item className={itemClass} onSelect={() => run(() => openDialog("log-session"))}>
+                <Timer size={15} /> Registrar sessão de trabalho
               </Command.Item>
               {isDesktop && (
                 <Command.Item
