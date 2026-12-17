@@ -61,8 +61,13 @@ Instagram · filas independentes · agendamento por plataforma
 ## Fase 4 — Carousel Studio
 ## Fase 5 — Mobile (Android/iOS via Tauri mobile)
 
+## Decisões tomadas pelo responsável pelo produto
+- **Licenciamento (17/12/2026):** quem compra tem acesso vitalício a todas as
+  atualizações e a todos os módulos futuros (Publisher, Carousel Studio, mobile e o
+  que vier). Sem cobrança recorrente e sem cobrança por funcionalidade nova: o
+  usuário recebe tudo o que o produto anunciar.
+
 ## Decisões em aberto (para o responsável pelo produto)
-1. Licenciamento: os módulos futuros entram na licença vitalícia ou são vendidos à
-   parte? (A interface hoje não promete nenhum dos dois.)
-2. Certificado de assinatura de código para Windows (evita o alerta do SmartScreen).
-3. Nome e domínio oficiais para o identificador `app.creatordoc.desktop`.
+1. Certificado de assinatura de código para Windows (evita o alerta do SmartScreen).
+2. Nome e domínio oficiais para o identificador `app.creatordoc.desktop` — adiado
+   de propósito para a reta final; até lá o identificador provisório continua.
