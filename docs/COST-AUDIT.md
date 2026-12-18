@@ -6,9 +6,9 @@
 
 ## Resumo
 
-- Recursos registrados: 18 (7 liberados, 11 desativados).
+- Recursos registrados: 18 (10 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
-- **Pode gerar cobrança ao usuário?** Não nos recursos liberados.
+- **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
 
 ## Recursos
@@ -20,11 +20,11 @@
 | Creator Preflight (revisão antes de publicar) | P | A (Totalmente local) | liberado | — |
 | Séries e lacunas do catálogo | P | A (Totalmente local) | liberado | — |
 | Experimentos de conteúdo | P | A (Totalmente local) | liberado | — |
-| Sugestões com IA e simulação de personas | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA conectada pelo usuário (local ou externa) |
+| Sugestões com IA e simulação de personas | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | IA escolhida pelo usuário: OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini |
 | Atualizações do aplicativo | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Releases (repositório público de instaladores, gratuito) |
 | Enviar sugestão | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Discussions, aberto no navegador (gratuito; publicar exige conta no GitHub) |
-| IA local | IA | A (Totalmente local) | desativado | Runtime de IA no próprio computador (ex.: Ollama), instalado pelo usuário |
-| IA de provedor externo | IA | B (Serviço externo pago pelo usuário) | desativado | Provedor escolhido pelo usuário (compatível com OpenAI, Anthropic, Google ou outro) |
+| IA local | IA | A (Totalmente local) | liberado | Ollama, instalado pelo usuário neste computador |
+| IA de provedor externo | IA | B (Serviço externo pago pelo usuário) | liberado | OpenRouter (login no navegador); OpenAI, Anthropic ou Google Gemini (chave do próprio usuário) |
 | Reaproveitador de conteúdo (texto) | F1 | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
 | Transcrição local para cortes | F2 | A (Totalmente local) | desativado | Download do modelo de transcrição, só com consentimento |
 | Conectar YouTube | C | C (Serviço externo com acesso gratuito) | desativado | Google OAuth; YouTube Data API; YouTube Analytics API |
@@ -58,8 +58,8 @@
 
 ## Preço de APIs e cobranças ao usuário
 
-- Sugestões com IA e simulação de personas (desativado): Só se o usuário escolher um modelo pago no provedor que conectou
-- IA de provedor externo (desativado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
+- Sugestões com IA e simulação de personas (liberado): Só se o usuário escolher um modelo pago no provedor que conectou
+- IA de provedor externo (liberado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
 - Reaproveitador de conteúdo (texto) (desativado): Só se o usuário escolher um provedor de IA externo pago
 - Sugestões de hashtags (desativado): Só se o usuário escolher um provedor de IA externo pago
 - Atualizações do aplicativo (liberado): acesso gratuito; sujeito a cotas do provedor
@@ -70,9 +70,6 @@
 
 ## Recursos desativados neste release
 
-- Sugestões com IA e simulação de personas — liberação exige: Conexões de IA concluídas e testadas; Tela do que será enviado antes do primeiro envio
-- IA local — liberação exige: AI Provider Manager concluído e testado
-- IA de provedor externo — liberação exige: AI Provider Manager concluído e testado; Diálogo de transparência antes de cada envio
 - Reaproveitador de conteúdo (texto) — liberação exige: Etapa F1 concluída e testada
 - Transcrição local para cortes — liberação exige: Etapa F2 concluída e testada
 - Conectar YouTube — liberação exige: Verificação do app no Google (domínio próprio, política de privacidade, vídeo de demonstração)
@@ -88,4 +85,4 @@ Bibliotecas de código aberto, sem licença paga. Nenhuma faz chamadas de rede p
 
 **Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-opener, @tauri-apps/plugin-process, @tauri-apps/plugin-updater, cmdk, date-fns, lucide-react, react, react-dom, sql.js
 
-**Núcleo (Rust):** chrono, log, rusqlite, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, unicode-normalization
+**Núcleo (Rust):** chrono, getrandom, keyring, log, reqwest, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization

@@ -1,4 +1,5 @@
 import type { PolicyAcceptance } from "@/modules/policy/policy";
+import type { AiProvider } from "../ai/providers";
 import type { Session } from "../session";
 
 /**
@@ -14,6 +15,10 @@ export interface Settings {
   "updates.autoCheck": boolean;
   /** Version and date of the usage notice the person read and accepted. */
   "policy.accepted": PolicyAcceptance | null;
+  /** The AI the analyses use, chosen in Configurações → Conexões de IA. */
+  "ai.active": { provider: AiProvider; model: string } | null;
+  /** When the person agreed to send content to each provider (first send). */
+  "ai.consents": Partial<Record<AiProvider, number>>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -22,6 +27,8 @@ export const DEFAULT_SETTINGS: Settings = {
   "onboarding.profileDismissed": false,
   "updates.autoCheck": true,
   "policy.accepted": null,
+  "ai.active": null,
+  "ai.consents": {},
 };
 
 export async function loadSettings(s: Session): Promise<Settings> {

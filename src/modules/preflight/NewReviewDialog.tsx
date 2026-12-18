@@ -253,7 +253,7 @@ export function NewReviewDialog({ preset, onClose }: { preset: NewReviewPreset |
                     <span className="min-w-0">
                       <span className={cn("block text-sm", unavailable && "text-ink-faint")}>{ANALYSIS_LABEL[a]}</span>
                       <span className="block text-xs text-ink-faint">
-                        {unavailable ? "Roda dentro da revisão, depois da primeira avaliação, com uma IA conectada." : ANALYSIS_HINT[a]}
+                        {unavailable ? "Opcional: depois da primeira avaliação, simule dentro da revisão com uma IA que você conectar." : ANALYSIS_HINT[a]}
                       </span>
                     </span>
                   </button>

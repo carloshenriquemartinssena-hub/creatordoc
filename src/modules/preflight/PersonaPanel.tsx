@@ -19,7 +19,7 @@ import {
   type PersonaInput,
 } from "@/services/repos/personas";
 import type { ReviewDetail } from "@/services/repos/preflight";
-import { PersonaSimulation } from "./PersonaSimulation";
+import { PersonaSimulation } from "./AiPanels";
 
 function PersonaDialog({ value, onClose }: { value: { id?: string; input: PersonaInput } | null; onClose: () => void }) {
   const { session } = useApp();

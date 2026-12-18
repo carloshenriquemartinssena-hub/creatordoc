@@ -77,6 +77,8 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 
 /** Typed wrappers for src-tauri/src/commands. Desktop only. */
 export const native = {
+  /** Raw command call, for services that type their own commands (AI). */
+  call,
   appStatus: () => call<AppStatus>("app_status"),
   backupCreate: () => call<BackupInfo>("backup_create"),
   backupList: () => call<BackupInfo[]>("backup_list"),

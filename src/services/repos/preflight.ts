@@ -176,7 +176,9 @@ export function reviewState(r: Pick<ReviewSummary, "approvedAt" | "runCount" | "
 
 function mapReview(r: ReviewRow): ReviewSummary {
   const analyses = parseJson<{ ran?: { ran: boolean }[] }>(r.last_run_analyses, {});
-  const partial = (analyses.ran ?? []).some((a) => !a.ran);
+  // The persona simulation is optional (it needs a connected AI): skipping it
+  // does not make a review partial.
+  const partial = (analyses.ran ?? []).some((a) => !a.ran && (a as { id?: string }).id !== "persona");
   const base = {
     id: r.id,
     subjectType: r.subject_type,
@@ -523,17 +525,35 @@ function findingInsert(s: Session, reviewId: string, runId: string, f: FindingDr
 }
 
 /** Adds findings produced outside the rules (an AI the person connected) to the latest run. */
-export async function addFindings(s: Session, reviewId: string, drafts: FindingDraft[]): Promise<void> {
-  const [run] = await s.driver.select<{ id: string }>(
-    "SELECT id FROM preflight_runs WHERE review_id = ? AND deleted_at IS NULL ORDER BY number DESC LIMIT 1",
+/**
+ * Adds findings to the latest evaluation (used by AI suggestions). When
+ * `ran` is given, that analysis is recorded as done in the run, with a note
+ * saying how (e.g. which model simulated the personas).
+ */
+export async function addFindings(
+  s: Session,
+  reviewId: string,
+  drafts: FindingDraft[],
+  ran?: { analysis: AnalysisId; reason: string },
+): Promise<void> {
+  const [run] = await s.driver.select<{ id: string; analyses: string }>(
+    "SELECT id, analyses FROM preflight_runs WHERE review_id = ? AND deleted_at IS NULL ORDER BY number DESC LIMIT 1",
     [reviewId],
   );
   if (!run) throw new ValidationError("Avalie o conteúdo uma vez antes.");
   const now = s.now();
-  await s.driver.batch([
-    ...drafts.map((d) => findingInsert(s, reviewId, run.id, d, "open", "", now)),
-    { sql: "UPDATE preflight_reviews SET updated_at = ?, version = version + 1, device_id = ? WHERE id = ?", params: [now, s.deviceId, reviewId] },
-  ]);
+  const statements: Statement[] = drafts.map((d) => findingInsert(s, reviewId, run.id, d, "open", "", now));
+  if (ran) {
+    const analyses = parseJson<{ ran?: RunInfo["analyses"] }>(run.analyses, {});
+    const list = (analyses.ran ?? []).filter((a) => a.id !== ran.analysis);
+    list.push({ id: ran.analysis, ran: true, reason: ran.reason });
+    statements.push({
+      sql: "UPDATE preflight_runs SET analyses = ?, updated_at = ?, version = version + 1, device_id = ? WHERE id = ?",
+      params: [JSON.stringify({ ...analyses, ran: ANALYSES.map((id) => list.find((a) => a.id === id)).filter(Boolean) }), now, s.deviceId, run.id],
+    });
+  }
+  statements.push({ sql: "UPDATE preflight_reviews SET updated_at = ?, version = version + 1, device_id = ? WHERE id = ?", params: [now, s.deviceId, reviewId] });
+  await s.driver.batch(statements);
 }
 
 // ─── Acting on findings ─────────────────────────────────────────────────────

@@ -4,6 +4,7 @@
 //! bridge), `commands` (IPC surface). `security`, `integrations`, `sync`,
 //! and `notifications` arrive with their phases — see docs/ROADMAP.md.
 
+mod ai;
 mod commands;
 mod database;
 mod distribution;
@@ -54,6 +55,7 @@ pub fn run() {
                 distribution.as_str()
             );
             app.manage(distribution);
+            app.manage(Arc::new(commands::ai::AiState::new()));
 
             // Data of the same installation under its old name (ADR 0008).
             let mut imported = false;
@@ -95,6 +97,14 @@ pub fn run() {
             commands::backup::backup_list,
             commands::backup::backup_verify,
             commands::backup::backup_restore,
+            commands::ai::ai_status,
+            commands::ai::ai_save_key,
+            commands::ai::ai_remove_key,
+            commands::ai::ai_connect_openrouter,
+            commands::ai::ai_cancel_connect,
+            commands::ai::ai_ollama_status,
+            commands::ai::ai_models,
+            commands::ai::ai_complete,
         ])
         .run(tauri::generate_context!())
         .expect("error while running IMUNIXX");

@@ -32,6 +32,7 @@ import { ANALYSES, ANALYSIS_LABEL, FIELD_LABEL, KIND_HINT, KIND_LABEL, METHODOLO
 import { ReviewStateGlyph } from "./Preflight";
 import { CoversPanel } from "./CoversPanel";
 import { PersonaPanel } from "./PersonaPanel";
+import { AiOpenings, AiPackaging } from "./AiPanels";
 
 const live = { staleTime: 0 } as const;
 
@@ -205,7 +206,7 @@ function FindingGroups({ review, readOnly }: { review: ReviewDetail; readOnly: b
   );
 }
 
-function HookPanel({ opening }: { opening: string }) {
+function HookPanel({ review, opening, readOnly }: { review: ReviewDetail; opening: string; readOnly: boolean }) {
   const [show, setShow] = useState(false);
   return (
     <section aria-labelledby="pf-hook" className="border-t border-line pt-5">
@@ -228,9 +229,10 @@ function HookPanel({ opening }: { opening: string }) {
               <div className="mt-0.5 text-xs text-ink-faint">Diferença: {a.difference}</div>
             </li>
           ))}
-          <li className="text-xs text-ink-faint">Modelos para adaptar à mão. Com uma IA conectada, a revisão sugere aberturas escritas para este roteiro.</li>
+          <li className="text-xs text-ink-faint">Modelos para adaptar à mão.</li>
         </ul>
       )}
+      {!readOnly && review.subjectExists && <AiOpenings review={review} opening={opening} />}
     </section>
   );
 }
@@ -522,7 +524,8 @@ export function ReviewView({ id }: { id: string }) {
                 <AnalysesStrip review={review} />
               </div>
               <FindingGroups review={review} readOnly={readOnly} />
-              {review.run.opening && <HookPanel opening={review.run.opening} />}
+              {review.run.opening && <HookPanel review={review} opening={review.run.opening} readOnly={readOnly} />}
+              {!readOnly && review.subjectExists && <AiPackaging review={review} />}
             </>
           ) : (
             <p className="text-sm text-ink-muted">Esta revisão ainda não foi avaliada.</p>

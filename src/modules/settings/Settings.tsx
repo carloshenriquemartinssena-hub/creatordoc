@@ -16,6 +16,8 @@ import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo }
 import { saveSetting } from "@/services/repos/settings";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
 import { ProfileSection } from "./ProfileSection";
+import { AiSection } from "@/modules/ai/AiSection";
+import { ai } from "@/services/ai/client";
 import { PolicySection } from "@/modules/policy/PolicyNotice";
 import { BETA, FEEDBACK_URL, RELEASE_NOTES_URL } from "@/app/links";
 import { openExternal } from "@/services/native";
@@ -440,11 +442,17 @@ function AboutSection() {
 function FeaturesSection() {
   const shown = FEATURES.filter((f) => f.released || DEV_FEATURES_BUILD);
   const external = shown.filter((f) => f.released && f.services.length > 0);
+  const status = useQuery({ queryKey: [...qk.ai, "status"], queryFn: () => ai().status(), enabled: isDesktop });
+  const ollama = useQuery({ queryKey: [...qk.ai, "ollama"], queryFn: () => ai().ollama(), enabled: isDesktop });
+  const ctx = {
+    desktop: isDesktop,
+    ai: { local: !!ollama.data?.running, external: Object.values(status.data?.connected ?? {}).some(Boolean) },
+  };
   return (
     <div>
       <ul className="divide-y divide-line">
         {shown.map((f) => {
-          const a = availability(f, { desktop: isDesktop });
+          const a = availability(f, ctx);
           return (
             <li key={f.id} className="flex items-start gap-6 py-2.5">
               <div className="min-w-0 flex-1">
@@ -480,6 +488,7 @@ const NAV = [
   { id: "profile", label: "Perfil do criador" },
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
+  { id: "ai", label: "Conexões de IA" },
   { id: "features", label: "Recursos e custos" },
   { id: "updates", label: "Atualizações" },
   { id: "policy", label: "Avisos e uso" },
@@ -550,6 +559,13 @@ export function Settings() {
             </Section>
             <Section id="export" title="Exportar dados" description="Seus dados são seus. Leve tudo para onde quiser, a qualquer momento.">
               <ExportSection />
+            </Section>
+            <Section
+              id="ai"
+              title="Conexões de IA"
+              description="Opcional. Sem IA, todas as revisões e análises funcionam. Com uma IA conectada, o Preflight também escreve aberturas, sugere títulos e simula as personas do seu público, usando o seu perfil como contexto. Você vê o que é enviado antes de enviar."
+            >
+              <AiSection />
             </Section>
             <Section
               id="features"
