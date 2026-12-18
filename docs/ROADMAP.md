@@ -145,7 +145,7 @@ Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
 - [ ] Links de compra (Hotmart, Kiwify, Ticto) na seção "Comprar" do README de instaladores
 - [ ] Partner Center: preço R$ 78,90 e avaliação de 15 dias junto com o pacote 0.3.0
 
-### Atualização 0.4.0 — The Viral Web e tour guiado (em preparação)
+### Atualização 0.4.0 — The Viral Web, tour guiado e Workflow (em preparação)
 - [x] **The Viral Web** no Creator Preflight (ADR 0011): teia com 8 dimensões,
       intenção criativa e biblioteca de 15 formatos com desenho próprio; sem
       notas nem promessas
@@ -153,11 +153,21 @@ Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
       reais, nunca bloqueia; refazer em Settings → Ajuda ou `Ctrl K`
 - [x] Settings → Ajuda: tour e atalhos de teclado
 - [x] **Tema claro** (Fase 2): Escuro, Claro ou Sistema em Settings → Geral
-- [ ] Vídeos reais de referência (últimos 6 meses, conferidos por uma pessoa)
+- [x] Vídeos reais de referência: 14 vídeos do YouTube publicados nos últimos
+      6 meses, com data conferida nos dados do YouTube (via vidIQ, 18/12/2026);
+      cada um some sozinho da tela 6 meses depois da publicação
+- [x] **Asset Manager** (ADR 0013, migração 0006): biblioteca de arquivos com
+      tipo, tags, vínculo com conteúdos e aviso de arquivo não encontrado
+- [x] **Templates de conteúdo** (ADR 0013): modelos com roteiro, checklist e
+      plataformas; "Salvar como template"; três modelos prontos opcionais
+- [x] **Notificações locais** (ADR 0013): publicação próxima, atrasados,
+      backup antigo e versão nova; Settings → Notificações
 
 ## Fase 2 — Workflow
-Asset Manager · Templates · Notificações locais ·
-Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge) · tema claro
+- [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
+- [ ] Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge).
+      Depende de o responsável criar os apps de desenvolvedor no Google Cloud e
+      no Microsoft Entra (gratuitos) para o OAuth
 
 ## Fase 3 — Social Publisher
 OAuth + Windows Credential Manager (crate `keyring`, já usado pelas Conexões de IA) · adaptadores YouTube, TikTok,
