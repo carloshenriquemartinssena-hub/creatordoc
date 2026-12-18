@@ -10,6 +10,7 @@ mod database;
 mod distribution;
 mod error;
 mod legacy;
+mod license;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -56,6 +57,7 @@ pub fn run() {
             );
             app.manage(distribution);
             app.manage(Arc::new(commands::ai::AiState::new()));
+            app.manage(Arc::new(commands::license::LicenseState::new(data_dir.join("license"), distribution)));
 
             // Data of the same installation under its old name (ADR 0008).
             let mut imported = false;
@@ -105,6 +107,9 @@ pub fn run() {
             commands::ai::ai_ollama_status,
             commands::ai::ai_models,
             commands::ai::ai_complete,
+            commands::license::license_status,
+            commands::license::license_activate,
+            commands::license::license_open_store,
         ])
         .run(tauri::generate_context!())
         .expect("error while running IMUNIXX");

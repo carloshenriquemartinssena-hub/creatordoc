@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMUNIXX — chaves e licenças</title>
+<style>
+  :root { color-scheme: dark; --bg:#16171a; --panel:#1d1f23; --line:#2c2f35; --ink:#e8e6e1; --muted:#a6a39c; --tally:#f2b23d; --danger:#ef6b5b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:40px 0 4px; padding-top:24px; border-top:1px solid var(--line); }
+  p, li { color:var(--muted); }
+  strong { color:var(--ink); }
+  label { display:block; margin:14px 0 4px; font-size:13px; color:var(--muted); }
+  input, textarea, select { width:100%; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:9px 10px; font:inherit; }
+  textarea { font:12px/1.5 ui-monospace, Consolas, monospace; min-height:92px; resize:vertical; word-break:break-all; }
+  button { margin-top:14px; background:var(--tally); color:#1a1408; border:0; border-radius:6px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  .warn { border-left:3px solid var(--danger); padding:8px 12px; background:#2a1c1a; color:var(--ink); border-radius:4px; }
+  .ok { color:var(--tally); }
+  .err { color:var(--danger); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IMUNIXX — chaves e licenças</h1>
+  <p>Esta página funciona só no seu computador. Nada do que você gera ou cola aqui é enviado para a internet.</p>
+
+  <h2>1. Criar o par de chaves (uma vez só)</h2>
+  <p>O par tem duas partes:</p>
+  <ul>
+    <li><strong>Chave privada</strong>: assina as licenças. É secreta. Vai só para o seu Google Apps Script, e você guarda uma cópia num lugar seguro, como um pen drive ou um gerenciador de senhas.</li>
+    <li><strong>Chave pública</strong>: confere as licenças. Vai dentro do IMUNIXX. Pode mandar para o Claude.</li>
+  </ul>
+  <p class="warn">Se você perder a chave privada, não dá para gerar novas licenças que funcionem nesta versão do app. Se alguém pegar a chave privada, essa pessoa consegue gerar licenças. Não mande a chave privada para ninguém, nem para o Claude.</p>
+  <button id="gen">Criar o par de chaves</button>
+  <div id="keys" hidden>
+    <label for="priv">Chave privada (secreta). Cole na propriedade <strong>CHAVE_PRIVADA</strong> do Apps Script.</label>
+    <textarea id="priv" readonly></textarea>
+    <button class="ghost" data-copy="priv">Copiar chave privada</button>
+    <button class="ghost" id="savePriv">Baixar cópia de segurança (.txt)</button>
+    <label for="pub">Chave pública. Mande para o Claude.</label>
+    <textarea id="pub" readonly></textarea>
+    <button class="ghost" data-copy="pub">Copiar chave pública</button>
+  </div>
+
+  <h2>2. Gerar uma licença à mão</h2>
+  <p>Para casos fora da entrega automática, como uma venda direta por PIX ou trocar o e-mail de um cliente. A licença sai no mesmo formato da entrega automática.</p>
+  <label for="key">Chave privada</label>
+  <textarea id="key" placeholder="Cole aqui a chave privada"></textarea>
+  <div class="row">
+    <div><label for="name">Nome do comprador</label><input id="name" autocomplete="off"></div>
+    <div><label for="email">E-mail do comprador</label><input id="email" type="email" autocomplete="off"></div>
+  </div>
+  <div class="row">
+    <div><label for="order">Número do pedido (opcional)</label><input id="order" autocomplete="off"></div>
+    <div><label for="platform">Onde comprou</label>
+      <select id="platform"><option value="manual">Venda direta</option><option value="hotmart">Hotmart</option><option value="kiwify">Kiwify</option><option value="ticto">Ticto</option></select>
+    </div>
+  </div>
+  <button id="make">Gerar licença</button>
+  <p id="makeErr" class="err" hidden></p>
+  <div id="made" hidden>
+    <label for="license">Licença. Mande para o comprador.</label>
+    <textarea id="license" readonly></textarea>
+    <button class="ghost" data-copy="license">Copiar licença</button>
+  </div>
+</main>
+
+<script id="core">
+// Shared with tests (src/tools/licenca.test.ts): keep these functions pure.
+const enc = new TextEncoder();
+const ALG = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+
+function toB64(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+function b64url(bytes) {
+  return toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function fromB64(text) {
+  const clean = text.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(clean);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+function licensePayload(f) {
+  return JSON.stringify({ v: 1, p: "imunixx", t: "lifetime", n: f.name.trim(), e: f.email.trim().toLowerCase(), o: String(f.order || ""), s: f.platform, i: f.issuedAt });
+}
+async function makeKeyPair(subtle) {
+  const pair = await subtle.generateKey({ ...ALG, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ["sign", "verify"]);
+  const priv = new Uint8Array(await subtle.exportKey("pkcs8", pair.privateKey));
+  const pub = new Uint8Array(await subtle.exportKey("spki", pair.publicKey));
+  return { privateB64: toB64(priv), publicB64: toB64(pub) };
+}
+async function makeLicense(subtle, privateText, f) {
+  const key = await subtle.importKey("pkcs8", fromB64(privateText), ALG, false, ["sign"]);
+  const head = "IMX1." + b64url(enc.encode(licensePayload(f)));
+  const sig = new Uint8Array(await subtle.sign(ALG, key, enc.encode(head)));
+  return head + "." + b64url(sig);
+}
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+$("gen").onclick = async () => {
+  if (!$("keys").hidden && !confirm("Criar um par novo? As licenças assinadas com o par anterior só funcionam com a chave pública anterior.")) return;
+  const k = await makeKeyPair(crypto.subtle);
+  $("priv").value = k.privateB64;
+  $("pub").value = k.publicB64;
+  $("keys").hidden = false;
+};
+$("savePriv").onclick = () => {
+  const blob = new Blob(["IMUNIXX — chave privada de licenças. Secreta: não compartilhe.\n\n" + $("priv").value + "\n"], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "IMUNIXX-chave-privada.txt";
+  a.click();
+};
+$("make").onclick = async () => {
+  $("makeErr").hidden = true;
+  const f = { name: $("name").value, email: $("email").value, order: $("order").value, platform: $("platform").value, issuedAt: Date.now() };
+  try {
+    if (!f.name.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim())) throw new Error("Preencha o nome e um e-mail válido.");
+    $("license").value = await makeLicense(crypto.subtle, $("key").value, f);
+    $("made").hidden = false;
+  } catch (e) {
+    $("makeErr").textContent = e.message && !/pkcs8|DataError|atob|decode/i.test(e.name + e.message) ? e.message : "Não consegui ler a chave privada. Cole a chave inteira.";
+    $("makeErr").hidden = false;
+  }
+};
+document.querySelectorAll("[data-copy]").forEach((b) => {
+  b.onclick = async () => {
+    await navigator.clipboard.writeText($(b.dataset.copy).value);
+    const t = b.textContent;
+    b.textContent = "Copiado";
+    setTimeout(() => (b.textContent = t), 1500);
+  };
+});
+</script>
+</body>
+</html>

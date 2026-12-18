@@ -605,6 +605,7 @@ dependencies = [
  "keyring",
  "log",
  "reqwest",
+ "ring",
  "rusqlite",
  "rustls",
  "serde",
@@ -621,6 +622,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "unicode-normalization",
+ "windows",
 ]
 
 [[package]]

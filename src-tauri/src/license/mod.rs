@@ -1,0 +1,262 @@
+//! Lifetime license and free trial (docs/adr/0010-licenca.md).
+//!
+//! - **Direct copies** (installer from GitHub): a 15-day trial from the first
+//!   start on this computer, then a license key. A key is a small JSON payload
+//!   signed with the seller's RSA private key (RSASSA-PKCS1-v1_5, SHA-256);
+//!   the app checks the signature offline with the public key built in, so a
+//!   key cannot be invented and no server is needed.
+//! - **Microsoft Store copies**: the Store sells and tracks the license; the
+//!   app asks Windows (`store.rs`). A key bought elsewhere works there too.
+//!
+//! Data is never touched: an expired trial only puts a lock screen in front of
+//! the app, which still lets the user export everything.
+
+pub mod key;
+#[cfg(windows)]
+pub mod store;
+
+use serde::{Deserialize, Serialize};
+
+pub use key::{verify, LicenseKey};
+
+pub const TRIAL_DAYS: i64 = 15;
+pub const TRIAL_MS: i64 = TRIAL_DAYS * 24 * 60 * 60 * 1000;
+/// Microsoft Store product (Partner Center → Identidade do produto).
+pub const STORE_PRODUCT_ID: &str = "9NVTNN5HM0BW";
+
+/// Small named values kept outside the database: in the OS vault, which
+/// survives uninstalling, and in a file next to the data as a second copy.
+pub trait Slots: Send + Sync {
+    fn get(&self, name: &str) -> Option<String>;
+    fn set(&self, name: &str, value: &str) -> Result<(), String>;
+}
+
+/// The OS vault (`keyring`), account `license.<name>` of service IMUNIXX.
+pub struct VaultSlots;
+
+impl Slots for VaultSlots {
+    fn get(&self, name: &str) -> Option<String> {
+        keyring::Entry::new(crate::ai::vault::SERVICE, &format!("license.{name}")).ok()?.get_password().ok()
+    }
+    fn set(&self, name: &str, value: &str) -> Result<(), String> {
+        keyring::Entry::new(crate::ai::vault::SERVICE, &format!("license.{name}"))
+            .and_then(|e| e.set_password(value))
+            .map_err(|e| format!("cofre do sistema: {e}"))
+    }
+}
+
+/// Files in `<data>/license/`.
+pub struct FileSlots(pub std::path::PathBuf);
+
+impl Slots for FileSlots {
+    fn get(&self, name: &str) -> Option<String> {
+        std::fs::read_to_string(self.0.join(name)).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    }
+    fn set(&self, name: &str, value: &str) -> Result<(), String> {
+        std::fs::create_dir_all(&self.0).map_err(|e| e.to_string())?;
+        std::fs::write(self.0.join(name), value).map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+#[derive(Default)]
+pub struct MemorySlots(pub std::sync::Mutex<std::collections::HashMap<String, String>>);
+
+#[cfg(test)]
+impl Slots for MemorySlots {
+    fn get(&self, name: &str) -> Option<String> {
+        self.0.lock().unwrap().get(name).cloned()
+    }
+    fn set(&self, name: &str, value: &str) -> Result<(), String> {
+        self.0.lock().unwrap().insert(name.into(), value.into());
+        Ok(())
+    }
+}
+
+/// When the trial started and the latest time the app has seen, so turning
+/// the clock back does not give more days.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialClock {
+    pub start: i64,
+    pub seen: i64,
+}
+
+impl TrialClock {
+    fn parse(s: &str) -> Option<Self> {
+        serde_json::from_str::<Self>(s).ok().filter(|c| c.start > 0 && c.seen >= c.start)
+    }
+}
+
+/// What the Store said about this copy (Store copies only).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreLicense {
+    pub active: bool,
+    pub trial: bool,
+    /// End of the Store trial, epoch ms (only when `trial`).
+    pub trial_ends_at: Option<i64>,
+    /// When it was read, epoch ms.
+    pub checked_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LicenseStatus {
+    /// "licensed", "trial" or "expired".
+    pub state: &'static str,
+    /// "direct" or "store": how this copy was installed.
+    pub channel: &'static str,
+    /// "key" or "store" when licensed.
+    pub source: Option<&'static str>,
+    pub licensed_to: Option<String>,
+    pub licensed_email: Option<String>,
+    pub platform: Option<String>,
+    pub issued_at: Option<i64>,
+    pub trial_days: i64,
+    pub trial_ends_at: Option<i64>,
+    /// The time the app went by (never earlier than a time it already saw).
+    pub now: i64,
+    /// The computer's clock is behind a time the app already saw.
+    pub clock_behind: bool,
+    pub store_product_id: &'static str,
+}
+
+/// Reads the trial clock from every slot (earliest start, latest time seen),
+/// moves it to `now` and writes it back everywhere. Starts the trial when no
+/// slot has one.
+pub fn trial_clock(slots: &[&dyn Slots], now: i64) -> (TrialClock, bool) {
+    let found: Vec<TrialClock> = slots.iter().filter_map(|s| s.get("trial").and_then(|v| TrialClock::parse(&v))).collect();
+    let mut clock = match found.iter().map(|c| c.start).min() {
+        Some(start) => TrialClock { start, seen: found.iter().map(|c| c.seen).max().unwrap_or(start) },
+        None => TrialClock { start: now, seen: now },
+    };
+    // A few minutes of drift between saves is normal; more is a clock set back.
+    let behind = now + 10 * 60 * 1000 < clock.seen;
+    clock.seen = clock.seen.max(now);
+    let text = serde_json::to_string(&clock).unwrap_or_default();
+    for s in slots {
+        if s.get("trial").and_then(|v| TrialClock::parse(&v)) != Some(clock) {
+            let _ = s.set("trial", &text);
+        }
+    }
+    (clock, behind)
+}
+
+/// The first valid key in the slots.
+pub fn stored_key(slots: &[&dyn Slots], public_key: &[u8]) -> Option<LicenseKey> {
+    slots.iter().filter_map(|s| s.get("key")).find_map(|k| verify(&k, public_key).ok())
+}
+
+/// The state of this copy. `store` is what the Store answered (or the cached
+/// answer); None for direct copies, or a Store copy that never got an answer.
+pub fn status(
+    channel: &'static str,
+    key: Option<LicenseKey>,
+    clock: TrialClock,
+    clock_behind: bool,
+    store: Option<StoreLicense>,
+) -> LicenseStatus {
+    let now = clock.seen;
+    let mut s = LicenseStatus {
+        state: "trial",
+        channel,
+        source: None,
+        licensed_to: None,
+        licensed_email: None,
+        platform: None,
+        issued_at: None,
+        trial_days: TRIAL_DAYS,
+        trial_ends_at: None,
+        now,
+        clock_behind,
+        store_product_id: STORE_PRODUCT_ID,
+    };
+    if let Some(k) = key {
+        s.state = "licensed";
+        s.source = Some("key");
+        s.licensed_to = Some(k.name);
+        s.licensed_email = Some(k.email);
+        s.platform = Some(k.platform);
+        s.issued_at = Some(k.issued_at);
+        return s;
+    }
+    match store {
+        Some(l) if l.active && !l.trial => {
+            s.state = "licensed";
+            s.source = Some("store");
+        }
+        Some(l) if l.active && l.trial => {
+            let ends = l.trial_ends_at.unwrap_or(clock.start + TRIAL_MS);
+            s.trial_ends_at = Some(ends);
+            s.state = if now < ends { "trial" } else { "expired" };
+        }
+        Some(_) => s.state = "expired",
+        None => {
+            let ends = clock.start + TRIAL_MS;
+            s.trial_ends_at = Some(ends);
+            s.state = if now < ends { "trial" } else { "expired" };
+        }
+    }
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DAY: i64 = 24 * 60 * 60 * 1000;
+
+    #[test]
+    fn trial_starts_once_and_survives_a_lost_copy() {
+        let vault = MemorySlots::default();
+        let file = MemorySlots::default();
+        let (c, _) = trial_clock(&[&vault, &file], 1_000);
+        assert_eq!(c, TrialClock { start: 1_000, seen: 1_000 });
+        // Reinstall that removed the data folder: the vault still has it.
+        let fresh_file = MemorySlots::default();
+        let (c, _) = trial_clock(&[&vault, &fresh_file], 5 * DAY);
+        assert_eq!(c.start, 1_000);
+        assert!(fresh_file.get("trial").is_some());
+        // Vault unavailable but the file kept it.
+        let empty_vault = MemorySlots::default();
+        let (c, _) = trial_clock(&[&empty_vault, &fresh_file], 6 * DAY);
+        assert_eq!(c.start, 1_000);
+    }
+
+    #[test]
+    fn turning_the_clock_back_gives_no_extra_days() {
+        let vault = MemorySlots::default();
+        trial_clock(&[&vault], 0);
+        let (c, behind) = trial_clock(&[&vault], 14 * DAY);
+        assert!(!behind);
+        let (c2, behind) = trial_clock(&[&vault], 2 * DAY);
+        assert!(behind);
+        assert_eq!(c2.seen, c.seen);
+        let st = status("direct", None, c2, behind, None);
+        assert_eq!(st.state, "trial");
+        assert_eq!(st.now, 14 * DAY);
+    }
+
+    #[test]
+    fn trial_ends_at_the_exact_moment() {
+        let clock = |now| TrialClock { start: 1_000, seen: now };
+        let ends = 1_000 + TRIAL_MS;
+        assert_eq!(status("direct", None, clock(ends - 1), false, None).state, "trial");
+        assert_eq!(status("direct", None, clock(ends), false, None).state, "expired");
+        assert_eq!(status("direct", None, clock(ends), false, None).trial_ends_at, Some(ends));
+    }
+
+    #[test]
+    fn store_answer_decides_for_store_copies() {
+        let clock = TrialClock { start: 0, seen: 100 * DAY };
+        let bought = StoreLicense { active: true, trial: false, trial_ends_at: None, checked_at: 0 };
+        assert_eq!(status("store", None, clock, false, Some(bought)).state, "licensed");
+        let trial = StoreLicense { active: true, trial: true, trial_ends_at: Some(101 * DAY), checked_at: 0 };
+        let st = status("store", None, clock, false, Some(trial));
+        assert_eq!((st.state, st.trial_ends_at), ("trial", Some(101 * DAY)));
+        let over = StoreLicense { trial_ends_at: Some(99 * DAY), ..trial };
+        assert_eq!(status("store", None, clock, false, Some(over)).state, "expired");
+        let none = StoreLicense { active: false, trial: false, trial_ends_at: None, checked_at: 0 };
+        assert_eq!(status("store", None, clock, false, Some(none)).state, "expired");
+    }
+}
