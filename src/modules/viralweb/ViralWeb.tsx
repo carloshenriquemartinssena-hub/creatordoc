@@ -99,7 +99,7 @@ function Web({ selected, onSelect }: { selected: number; onSelect: (i: number) =
                 "absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] whitespace-nowrap transition-colors",
                 on
                   ? "border-tally bg-tally text-tally-ink font-semibold"
-                  : "border-line-strong bg-canvas text-ink-muted hover:border-[#45464e] hover:text-ink",
+                  : "border-line-strong bg-canvas text-ink-muted hover:border-line-hover hover:text-ink",
               )}
             >
               <span className="tabular text-[11px] opacity-70">{i + 1}</span>
@@ -153,7 +153,7 @@ function DimensionDetail({ id, onFormat }: { id: DimensionId; onFormat: (id: str
               key={f.id}
               type="button"
               onClick={() => onFormat(f.id)}
-              className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs text-ink-muted hover:border-[#45464e] hover:text-ink"
+              className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs text-ink-muted hover:border-line-hover hover:text-ink"
             >
               {f.name}
             </button>
@@ -215,7 +215,7 @@ function FormatDetail({ id, onDimension }: { id: string; onDimension: (id: Dimen
               key={d}
               type="button"
               onClick={() => onDimension(d)}
-              className="rounded-full border border-line-strong px-2 py-0.5 text-ink-muted hover:border-[#45464e] hover:text-ink"
+              className="rounded-full border border-line-strong px-2 py-0.5 text-ink-muted hover:border-line-hover hover:text-ink"
             >
               {dimensionById(d).name}
             </button>
@@ -224,18 +224,20 @@ function FormatDetail({ id, onDimension }: { id: string; onDimension: (id: Dimen
         <div className="mt-5">
           <h4 className="text-sm font-semibold">Vídeos reais com este formato</h4>
           {refs.length ? (
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-2 space-y-2.5">
               {refs.map((r) => (
                 <li key={r.url}>
                   <button
                     type="button"
                     onClick={() => openExternal(r.url)}
-                    className="group flex items-center gap-2 text-left text-sm hover:text-ink"
+                    className="group flex items-start gap-2 text-left text-sm hover:text-ink"
                   >
-                    <ExternalLink size={13} className="shrink-0 text-ink-faint group-hover:text-tally" />
-                    <span className="text-ink">{r.title}</span>
-                    <span className="text-xs text-ink-faint tabular">
-                      {r.creator} · {r.platform} · publicado em {fmt.date(Date.parse(`${r.publishedAt}T12:00:00Z`))}
+                    <ExternalLink size={13} className="mt-1 shrink-0 text-ink-faint group-hover:text-tally" />
+                    <span className="min-w-0">
+                      <span className="block text-ink group-hover:underline">{r.title}</span>
+                      <span className="block text-xs text-ink-faint tabular">
+                        {r.creator} · {r.platform} · publicado em {fmt.date(Date.parse(`${r.publishedAt}T12:00:00Z`))}
+                      </span>
                     </span>
                   </button>
                 </li>
