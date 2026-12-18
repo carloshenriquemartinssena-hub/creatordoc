@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDateInput, parseTimeInput } from "./parse";
+import { formatDuration, parseDateInput, parseDurationInput, parseTimeInput } from "./parse";
 
 describe("date and time input", () => {
   const today = "2026-12-17";
@@ -25,5 +25,26 @@ describe("date and time input", () => {
     expect(parseTimeInput("24:00")).toBeNull();
     expect(parseTimeInput("9:7")).toBeNull();
     expect(parseTimeInput("")).toBeNull();
+  });
+});
+
+describe("parseDurationInput", () => {
+  it.each([
+    ["90", 90],
+    ["90s", 90],
+    ["1:30", 90],
+    ["01:02:03", 3723],
+    ["2 min", 120],
+    ["2min30", 150],
+    ["1h", 3600],
+    ["1h20", 4800],
+    ["1h20m", 4800],
+  ])("%s → %d", (text, secs) => expect(parseDurationInput(text)).toBe(secs));
+
+  it.each(["", "abc", "1:75", "0", "0:00"])("rejects %j", (text) => expect(parseDurationInput(text)).toBeNull());
+
+  it("formats back", () => {
+    expect(formatDuration(90)).toBe("1:30");
+    expect(formatDuration(3725)).toBe("1:02:05");
   });
 });

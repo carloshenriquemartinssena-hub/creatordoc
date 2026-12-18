@@ -40,6 +40,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "productivity",
         sql: include_str!("../../migrations/0004_productivity.sql"),
     },
+    Migration {
+        version: 5,
+        name: "preflight_strategy",
+        sql: include_str!("../../migrations/0005_preflight_strategy.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {
@@ -211,6 +216,50 @@ mod tests {
         assert!(c
             .execute("INSERT INTO work_sessions (id, kind, started_at, local_date, minutes, created_at, updated_at) VALUES ('w1', 'editing', 1, '2026-12-17', 0, 1, 1)", [])
             .is_err(), "a session needs at least one minute");
+    }
+
+    #[test]
+    fn preflight_update_keeps_content_and_series() {
+        let mut c = mem();
+        ensure_table(&c).unwrap();
+        for m in MIGRATIONS.iter().filter(|m| m.version < 5) {
+            c.execute_batch(m.sql).unwrap();
+            c.execute(
+                "INSERT INTO app_migrations (version, name, checksum, applied_at) VALUES (?1, ?2, ?3, 0)",
+                params![m.version, m.name, checksum(m.sql)],
+            )
+            .unwrap();
+        }
+        c.execute("INSERT INTO series (id, name, created_at, updated_at) VALUES ('s1', 'Receitas', 1, 1)", [])
+            .unwrap();
+        c.execute(
+            "INSERT INTO content_items (id, title, series_id, created_at, updated_at) VALUES ('c1', 'Pão', 's1', 1, 1)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(apply_pending(&mut c).unwrap(), 1);
+        let (script, series, status): (String, String, String) = c
+            .query_row(
+                "SELECT c.script, c.series_id, s.status FROM content_items c JOIN series s ON s.id = c.series_id",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!((script.as_str(), series.as_str(), status.as_str()), ("", "s1", "active"));
+        c.execute(
+            "INSERT INTO preflight_reviews (id, subject_type, subject_id, platform, created_at, updated_at) VALUES ('r1', 'content', 'c1', 'youtube', 2, 2)",
+            [],
+        )
+        .unwrap();
+        let bad = c.execute(
+            "INSERT INTO preflight_reviews (id, subject_type, subject_id, platform, created_at, updated_at) VALUES ('r2', 'content', 'c1', 'facebook', 2, 2)",
+            [],
+        );
+        assert!(bad.is_err(), "Facebook stays out of scope");
+        let logged: i64 = c
+            .query_row("SELECT COUNT(*) FROM sync_changes WHERE entity = 'preflight_reviews'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(logged, 1);
     }
 
     #[test]

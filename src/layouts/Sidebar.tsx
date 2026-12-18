@@ -71,7 +71,7 @@ function BackupStatus() {
 
 export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const route = useRoute();
-  const groups = (["create", "distribute", "library"] as const).map((g) => ({
+  const groups = (["create", "improve", "distribute", "library"] as const).map((g) => ({
     g,
     items: MODULES.filter((m) => m.group === g),
   }));

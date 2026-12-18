@@ -14,6 +14,7 @@ import { ProductionBoard } from "@/modules/production/ProductionBoard";
 import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
 import { Productivity } from "@/modules/productivity/Productivity";
 import { Settings } from "@/modules/settings/Settings";
+import { PolicyNotice } from "@/modules/policy/PolicyNotice";
 import { useApp } from "@/app/session-context";
 import { checkForUpdates } from "@/services/updates";
 import { CommandPalette } from "./CommandPalette";
@@ -88,6 +89,7 @@ export function AppShell() {
       <NewContentDialog open={dialog === "new-content"} onClose={close} preset={preset} />
       <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={preset.date} />
       <LogSessionDialog open={dialog === "log-session"} onClose={close} initialDate={preset.date} initialContentId={preset.contentId} />
+      <PolicyNotice />
       <Toaster />
     </div>
   );

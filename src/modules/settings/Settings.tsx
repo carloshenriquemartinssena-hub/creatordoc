@@ -16,6 +16,7 @@ import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo }
 import { saveSetting } from "@/services/repos/settings";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
 import { ProfileSection } from "./ProfileSection";
+import { PolicySection } from "@/modules/policy/PolicyNotice";
 import { BETA, FEEDBACK_URL, RELEASE_NOTES_URL } from "@/app/links";
 import { openExternal } from "@/services/native";
 import { checkForUpdates, installUpdate, updatesManagedByStore, useUpdateState } from "@/services/updates";
@@ -481,6 +482,7 @@ const NAV = [
   { id: "export", label: "Exportar dados" },
   { id: "features", label: "Recursos e custos" },
   { id: "updates", label: "Atualizações" },
+  { id: "policy", label: "Avisos e uso" },
   { id: "about", label: "Sobre" },
 ];
 
@@ -562,6 +564,13 @@ export function Settings() {
               description="Novas versões e módulos chegam sem custo. Você decide quando instalar."
             >
               <UpdatesBlock />
+            </Section>
+            <Section
+              id="policy"
+              title="Avisos e uso"
+              description="O que o IMUNIXX faz e não faz, o que é sua responsabilidade e como seus dados são tratados."
+            >
+              <PolicySection />
             </Section>
             <Section id="about" title="Sobre o IMUNIXX">
               <AboutSection />

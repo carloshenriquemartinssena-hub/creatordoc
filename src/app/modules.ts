@@ -2,6 +2,9 @@ import type { LucideIcon } from "lucide-react";
 import {
   CalendarDays,
   Columns3,
+  FlaskConical,
+  Layers,
+  ScanSearch,
   FolderOpen,
   GalleryHorizontal,
   House,
@@ -15,8 +18,11 @@ import {
 export type ModuleId =
   | "overview"
   | "ideavault"
+  | "strategy"
   | "calendar"
   | "production"
+  | "preflight"
+  | "experiments"
   | "productivity"
   | "publisher"
   | "carousel"
@@ -35,7 +41,7 @@ export interface ModuleDef {
   name: string;
   icon: LucideIcon;
   status: ModuleStatus;
-  group: "create" | "distribute" | "library" | "system";
+  group: "create" | "improve" | "distribute" | "library" | "system";
   phase: number;
   summary: string;
   plan: string[];
@@ -64,6 +70,20 @@ export const MODULES: ModuleDef[] = [
     plan: [],
   },
   {
+    id: "strategy",
+    name: "Content Strategy",
+    icon: Layers,
+    status: "building",
+    group: "create",
+    phase: 5,
+    summary: "Séries com episódios planejados e as lacunas do seu catálogo.",
+    plan: [
+      "Séries com objetivo, público, formato, plataforma e frequência",
+      "Episódios ligados a ideias, conteúdos e tarefas do Production Board",
+      "Lacunas encontradas no seu catálogo, sempre com os itens que as sustentam",
+    ],
+  },
+  {
     id: "calendar",
     name: "Content Calendar",
     icon: CalendarDays,
@@ -84,11 +104,39 @@ export const MODULES: ModuleDef[] = [
     plan: [],
   },
   {
+    id: "preflight",
+    name: "Creator Preflight",
+    icon: ScanSearch,
+    status: "building",
+    group: "improve",
+    phase: 5,
+    summary: "Revise título, descrição, roteiro, gancho e capa antes de publicar.",
+    plan: [
+      "Achados classificados: problema objetivo, oportunidade ou sugestão",
+      "Cada achado com evidência, motivo e o que fazer",
+      "Revisões parciais, histórico de versões e aprovação antes do Publisher",
+    ],
+  },
+  {
+    id: "experiments",
+    name: "Experiments",
+    icon: FlaskConical,
+    status: "building",
+    group: "improve",
+    phase: 5,
+    summary: "Hipóteses testadas com cuidado: o que mudou, o que medir e o que aconteceu.",
+    plan: [
+      "Hipótese, variável, controle e métricas definidas antes",
+      "Resultados reais digitados por você ou vindos das contas conectadas",
+      "Conclusões cautelosas: nada de causa a partir de um antes e depois",
+    ],
+  },
+  {
     id: "productivity",
     name: "Produtividade",
     icon: Gauge,
     status: "available",
-    group: "create",
+    group: "improve",
     phase: 2,
     summary: "Metas, sessões de trabalho e o tempo de cada etapa, medidos pelo que você fez.",
     plan: [],
@@ -166,6 +214,7 @@ export const MODULES: ModuleDef[] = [
 
 export const GROUP_LABEL: Record<ModuleDef["group"], string> = {
   create: "Criar",
+  improve: "Melhorar",
   distribute: "Distribuir",
   library: "Biblioteca",
   system: "",

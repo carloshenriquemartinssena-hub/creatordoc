@@ -149,6 +149,10 @@ export interface ContentItem {
   title: string;
   description: string;
   notes: string;
+  /** The script ("roteiro"), read by Creator Preflight. */
+  script: string;
+  /** Expected length in seconds, when the creator knows it. */
+  durationSeconds: number | null;
   status: ContentStatus;
   stage: Stage;
   priority: Priority;
@@ -163,6 +167,9 @@ export interface ContentItem {
   ideaId: string | null;
   seriesId: string | null;
   seriesName: string | null;
+  seriesPosition: number | null;
+  /** Latest Creator Preflight approval of this card, if any. */
+  preflightApprovedAt: number | null;
   platforms: ContentPlatform[];
   tasksTotal: number;
   tasksDone: number;
@@ -175,6 +182,8 @@ interface ContentRow {
   title: string;
   description: string;
   notes: string;
+  script: string;
+  duration_seconds: number | null;
   status: ContentStatus;
   stage: Stage;
   priority: Priority;
@@ -188,6 +197,8 @@ interface ContentRow {
   idea_id: string | null;
   series_id: string | null;
   series_name: string | null;
+  series_position: number | null;
+  preflight_approved_at: number | null;
   platform_list: string | null;
   tasks_total: number;
   tasks_done: number;
@@ -196,9 +207,11 @@ interface ContentRow {
 }
 
 const SELECT_CONTENT = `
-  SELECT c.id, c.title, c.description, c.notes, c.status, c.stage, c.priority, c.board_position,
+  SELECT c.id, c.title, c.description, c.notes, c.script, c.duration_seconds, c.status, c.stage, c.priority, c.board_position,
          c.scheduled_at, c.scheduled_tz, c.scheduled_all_day, c.due_at, c.published_at, c.file_path,
-         c.idea_id, c.series_id, s.name AS series_name, c.created_at, c.updated_at,
+         c.idea_id, c.series_id, s.name AS series_name, c.series_position, c.created_at, c.updated_at,
+         (SELECT MAX(r.approved_at) FROM preflight_reviews r
+            WHERE r.subject_type = 'content' AND r.subject_id = c.id AND r.deleted_at IS NULL) AS preflight_approved_at,
          (SELECT group_concat(platform || ':' || format, ',') FROM (
             SELECT platform, format FROM content_platforms
             WHERE content_item_id = c.id AND deleted_at IS NULL
@@ -223,6 +236,8 @@ function mapContent(r: ContentRow, tz: string): ContentItem {
     title: r.title,
     description: r.description,
     notes: r.notes,
+    script: r.script,
+    durationSeconds: r.duration_seconds,
     status: r.status,
     stage: r.stage,
     priority: r.priority,
@@ -235,6 +250,8 @@ function mapContent(r: ContentRow, tz: string): ContentItem {
     ideaId: r.idea_id,
     seriesId: r.series_id,
     seriesName: r.series_name,
+    seriesPosition: r.series_position,
+    preflightApprovedAt: r.preflight_approved_at,
     platforms: r.platform_list
       ? r.platform_list.split(",").map((p) => {
           const [platform, format] = p.split(":");
@@ -284,8 +301,10 @@ function filterSql(f: ContentFilter, where: string[], params: SqlValue[]) {
   const term = f.search?.trim();
   if (term) {
     const p = likePattern(fold(term));
-    where.push(`(fold(c.title) LIKE ? ESCAPE '\\' OR fold(c.description) LIKE ? ESCAPE '\\' OR fold(c.notes) LIKE ? ESCAPE '\\')`);
-    params.push(p, p, p);
+    where.push(
+      `(fold(c.title) LIKE ? ESCAPE '\\' OR fold(c.description) LIKE ? ESCAPE '\\' OR fold(c.notes) LIKE ? ESCAPE '\\' OR fold(c.script) LIKE ? ESCAPE '\\')`,
+    );
+    params.push(p, p, p, p);
   }
 }
 
@@ -565,6 +584,15 @@ export async function positionAtEnd(s: Session, stage: Stage): Promise<number> {
   return (row?.p ?? 0) + 1024;
 }
 
+/** Position after the last episode of a series. */
+export async function seriesPositionAtEnd(s: Session, seriesId: string): Promise<number> {
+  const [row] = await s.driver.select<{ p: number | null }>(
+    "SELECT MAX(series_position) AS p FROM content_items WHERE series_id = ? AND deleted_at IS NULL",
+    [seriesId],
+  );
+  return (row?.p ?? 0) + 1024;
+}
+
 // ─── Commands ───────────────────────────────────────────────────────────────
 
 export interface NewContent {
@@ -591,13 +619,14 @@ export async function createContent(s: Session, input: NewContent): Promise<stri
   const status = deriveStatus(stage, scheduledAt != null);
   const position = await positionAtEnd(s, stage);
   const platforms = cleanPlatforms(input.platforms ?? []);
+  const seriesPosition = input.seriesId ? await seriesPositionAtEnd(s, input.seriesId) : null;
 
   const statements: Statement[] = [
     {
       sql: `INSERT INTO content_items (id, title, description, status, stage, priority, board_position,
-              scheduled_at, scheduled_tz, scheduled_all_day, due_at, published_at, series_id,
+              scheduled_at, scheduled_tz, scheduled_all_day, due_at, published_at, series_id, series_position,
               created_at, updated_at, device_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         id,
         title,
@@ -612,6 +641,7 @@ export async function createContent(s: Session, input: NewContent): Promise<stri
         dueColumn(input.due ?? null),
         publishedAt,
         input.seriesId ?? null,
+        seriesPosition,
         now,
         now,
         s.deviceId,
@@ -640,6 +670,8 @@ export interface ContentPatch {
   title?: string;
   description?: string;
   notes?: string;
+  script?: string;
+  durationSeconds?: number | null;
   priority?: Priority;
   due?: string | null;
   filePath?: string | null;
@@ -669,6 +701,19 @@ export async function updateContent(s: Session, id: string, patch: ContentPatch)
     sets.push("notes = ?");
     params.push(patch.notes);
   }
+  if (patch.script !== undefined && patch.script !== item.script) {
+    if (patch.script.length > 100_000) throw new ValidationError("O roteiro passou de 100 mil caracteres.");
+    sets.push("script = ?");
+    params.push(patch.script);
+  }
+  if (patch.durationSeconds !== undefined && patch.durationSeconds !== item.durationSeconds) {
+    const d = patch.durationSeconds;
+    if (d != null && (!Number.isInteger(d) || d < 1 || d > 86_400)) {
+      throw new ValidationError("A duração deve ficar entre 1 segundo e 24 horas.");
+    }
+    sets.push("duration_seconds = ?");
+    params.push(d);
+  }
   if (patch.priority !== undefined && patch.priority !== item.priority) {
     if (!PRIORITIES.includes(patch.priority)) throw new ValidationError("Prioridade inválida.");
     sets.push("priority = ?");
@@ -693,8 +738,8 @@ export async function updateContent(s: Session, id: string, patch: ContentPatch)
       if (!row) throw new ValidationError("Esta série não existe mais.");
       name = row.name;
     }
-    sets.push("series_id = ?");
-    params.push(patch.seriesId);
+    sets.push("series_id = ?", "series_position = ?");
+    params.push(patch.seriesId, patch.seriesId ? await seriesPositionAtEnd(s, patch.seriesId) : null);
     log.push(history(s, id, "series", item.seriesName, name, now));
   }
   if (sets.length === 0) return;

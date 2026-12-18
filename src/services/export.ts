@@ -20,6 +20,13 @@ const EXPORT_TABLES = [
   "creator_profiles",
   "work_sessions",
   "recommendation_feedback",
+  "preflight_reviews",
+  "preflight_runs",
+  "preflight_findings",
+  "preflight_covers",
+  "personas",
+  "experiments",
+  "experiment_results",
 ] as const;
 
 export async function buildJsonExport(s: Session, appVersion: string): Promise<string> {

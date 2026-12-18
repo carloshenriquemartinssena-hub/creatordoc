@@ -1,3 +1,4 @@
+import type { PolicyAcceptance } from "@/modules/policy/policy";
 import type { Session } from "../session";
 
 /**
@@ -11,6 +12,8 @@ export interface Settings {
   "onboarding.profileDismissed": boolean;
   /** Look for a new version when the app starts (desktop only). */
   "updates.autoCheck": boolean;
+  /** Version and date of the usage notice the person read and accepted. */
+  "policy.accepted": PolicyAcceptance | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "backup.autoIntervalHours": 24,
   "onboarding.profileDismissed": false,
   "updates.autoCheck": true,
+  "policy.accepted": null,
 };
 
 export async function loadSettings(s: Session): Promise<Settings> {

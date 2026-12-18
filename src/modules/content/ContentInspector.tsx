@@ -10,6 +10,7 @@ import {
   Link2,
   Paperclip,
   Plus,
+  ScanSearch,
   Trash2,
   X,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import { errorMessage, toast } from "@/components/ui/Toast";
 import { useAutosave } from "@/hooks/useAutosave";
 import { cn } from "@/lib/cn";
 import { fmt, localDate } from "@/lib/time";
+import { formatDuration, parseDurationInput } from "@/lib/parse";
 import { isDesktop, native, openExternal } from "@/services/native";
 import {
   deleteContent,
@@ -106,6 +108,9 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
   const notes = useAutosave(item.id, item.notes, async (v) => {
     if (!(await patch({ notes: v }))) throw new Error("not saved");
   });
+  const script = useAutosave(item.id, item.script, async (v) => {
+    if (!(await patch({ script: v }))) throw new Error("not saved");
+  });
 
   const commitTitle = async () => {
     if (titleDraft.trim() === item.title) return;
@@ -139,6 +144,9 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
               <CalendarDays size={14} />
             </IconButton>
           )}
+          <IconButton label="Revisar no Creator Preflight" onClick={() => navigate({ module: "preflight", item: `content:${item.id}` })}>
+            <ScanSearch size={14} />
+          </IconButton>
           <IconButton label="Excluir conteúdo" onClick={() => void remove()} className="hover:text-danger">
             <Trash2 size={14} />
           </IconButton>
@@ -221,6 +229,26 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
             <DateField label="Prazo" value={item.due} onCommit={(due) => void patch({ due })} className="-ml-2" />
             {overdue && <span className="text-xs text-danger">atrasado</span>}
           </Prop>
+          <Prop label="Duração">
+            <DurationProp value={item.durationSeconds} onCommit={(durationSeconds) => void patch({ durationSeconds })} />
+          </Prop>
+          <Prop label="Preflight">
+            <button
+              type="button"
+              onClick={() => navigate({ module: "preflight", item: `content:${item.id}` })}
+              className="-ml-2 flex h-[28px] items-center gap-2 rounded-ctl px-2 text-sm text-ink-muted hover:bg-hover hover:text-ink"
+            >
+              {item.preflightApprovedAt ? (
+                <>
+                  <span className="size-1.5 rounded-full bg-tally" aria-hidden />
+                  Aprovado em {fmt.dateShort(item.preflightApprovedAt)}
+                  {item.updatedAt > item.preflightApprovedAt && <span className="text-xs text-ink-faint">· editado depois</span>}
+                </>
+              ) : (
+                "Revisar antes de publicar"
+              )}
+            </button>
+          </Prop>
           <Prop label="Série">
             <SeriesPicker value={item.seriesId} name={item.seriesName} onChange={(seriesId) => void patch({ seriesId })} />
           </Prop>
@@ -251,6 +279,20 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
           />
         </div>
 
+        <section className="mt-6" aria-labelledby="c-script-h">
+          <h3 id="c-script-h" className="mb-1.5 text-xs text-ink-faint">
+            Roteiro
+          </h3>
+          <AutoTextarea
+            aria-labelledby="c-script-h"
+            value={script.value}
+            onChange={(e) => script.onChange(e.target.value)}
+            onBlur={() => void script.flush().catch(() => {})}
+            placeholder="O texto falado ou a sequência de cenas. O Creator Preflight lê daqui o gancho e a estrutura."
+            minRows={3}
+          />
+        </section>
+
         <Subtasks contentId={item.id} />
 
         <section className="mt-6" aria-labelledby="c-notes-h">
@@ -262,7 +304,7 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
             value={notes.value}
             onChange={(e) => notes.onChange(e.target.value)}
             onBlur={() => void notes.flush().catch(() => {})}
-            placeholder="Roteiro, falas, legenda, observações…"
+            placeholder="Falas soltas, legenda, observações…"
             minRows={3}
             className="text-ink-muted focus:text-ink"
           />
@@ -276,6 +318,41 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
         </p>
       </div>
     </aside>
+  );
+}
+
+function DurationProp({ value, onCommit }: { value: number | null; onCommit: (v: number | null) => void }) {
+  const shown = value == null ? "" : formatDuration(value);
+  const [draft, setDraft] = useState(shown);
+  useEffect(() => setDraft(shown), [shown]);
+  const commit = () => {
+    const text = draft.trim();
+    if (!text) {
+      if (value != null) onCommit(null);
+      return;
+    }
+    const secs = parseDurationInput(text);
+    if (secs == null || secs > 86_400) {
+      toast.error("Não entendi a duração. Use, por exemplo, 45s, 1:30 ou 12 min.");
+      setDraft(shown);
+      return;
+    }
+    if (secs !== value) onCommit(secs);
+    else setDraft(shown);
+  };
+  return (
+    <input
+      aria-label="Duração"
+      value={draft}
+      placeholder="Ex.: 45s, 1:30, 12 min"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") setDraft(shown);
+      }}
+      className="-ml-2 h-[28px] w-40 rounded-ctl bg-transparent px-2 text-sm tabular text-ink outline-none placeholder:text-ink-faint hover:bg-hover focus:bg-hover"
+    />
   );
 }
 

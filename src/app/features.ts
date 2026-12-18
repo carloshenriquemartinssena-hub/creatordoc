@@ -54,6 +54,10 @@ export type Requirement = "desktop" | "ai_provider" | "external_ai" | "platform_
 export type FeatureId =
   | "creator_profile"
   | "productivity"
+  | "creator_preflight"
+  | "content_strategy"
+  | "creator_experiments"
+  | "ai_assist"
   | "app_updates"
   | "feedback"
   | "ai_local"
@@ -117,6 +121,47 @@ export const FEATURES: readonly FeatureDef[] = [
     requires: [],
     services: [],
     releaseRequirements: [],
+  },
+  {
+    id: "creator_preflight",
+    name: "Creator Preflight (revisão antes de publicar)",
+    stage: "P",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "content_strategy",
+    name: "Séries e lacunas do catálogo",
+    stage: "P",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "creator_experiments",
+    name: "Experimentos de conteúdo",
+    stage: "P",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "ai_assist",
+    name: "Sugestões com IA e simulação de personas",
+    stage: "P",
+    costClasses: ["A", "B"],
+    released: false,
+    requires: ["desktop", "ai_provider"],
+    services: ["IA conectada pelo usuário (local ou externa)"],
+    userCharges: "Só se o usuário escolher um modelo pago no provedor que conectou",
+    releaseRequirements: ["Conexões de IA concluídas e testadas", "Tela do que será enviado antes do primeiro envio"],
   },
   {
     id: "app_updates",

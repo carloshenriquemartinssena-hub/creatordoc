@@ -52,3 +52,42 @@ export function parseTimeInput(text: string): number | null {
   if (h > 23 || min > 59) return null;
   return h * 60 + min;
 }
+
+/**
+ * Duration typed by a person → seconds. Accepts "90", "90s", "1:30", "01:02:03",
+ * "2 min", "2min30", "1h", "1h20". A bare number means seconds.
+ */
+export function parseDurationInput(text: string): number | null {
+  const t = fold(text).replace(/\s+/g, "").replace(/,/g, ".");
+  if (!t) return null;
+  let m = /^(\d+)(?::(\d{1,2}))(?::(\d{1,2}))?$/.exec(t);
+  if (m) {
+    const parts = [m[1], m[2], m[3]].filter((x): x is string => x != null).map(Number);
+    if (parts.slice(1).some((p) => p > 59)) return null;
+    const secs = parts.length === 3 ? parts[0]! * 3600 + parts[1]! * 60 + parts[2]! : parts[0]! * 60 + parts[1]!;
+    return secs > 0 ? secs : null;
+  }
+  m = /^(?:(\d+)h)?(?:(\d+)(?:min|m))?(?:(\d+)s?)?$/.exec(t);
+  if (m && (m[1] || m[2] || m[3])) {
+    // "2min30" → the trailing number is seconds; "1h20" → minutes.
+    const h = Number(m[1] ?? 0);
+    let min = Number(m[2] ?? 0);
+    let s = Number(m[3] ?? 0);
+    if (m[1] && !m[2] && m[3] && !t.endsWith("s")) {
+      min = s;
+      s = 0;
+    }
+    const secs = h * 3600 + min * 60 + s;
+    return secs > 0 ? secs : null;
+  }
+  return null;
+}
+
+/** 90 → "1:30"; 3725 → "1:02:05". */
+export function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
