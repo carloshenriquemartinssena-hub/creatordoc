@@ -60,7 +60,7 @@ Legenda: [x] concluído e testado · [ ] pendente
       interno desligado na cópia da Loja; log de falhas (panic) no arquivo de log
 - [x] Guia de envio (`docs/STORE.md`), textos e capturas da listagem, política de privacidade
 - [x] Conta de desenvolvedor no Partner Center (editor `CN=8664ED58-…`)
-- [ ] `Package/Identity/Name` em `src-tauri/store/identity.json`
+- [x] `Package/Identity/Name` em `src-tauri/store/identity.json` (`IMUNIXX.IMUNIXX`, Store ID 9NVTNN5HM0BW)
 - [ ] Primeiro envio à Microsoft Store e certificação
 - [x] Nome IMUNIXX e identificador `app.imunixx.desktop`, com cópia dos dados do
       CreatorDoc na primeira abertura (ADR 0008)

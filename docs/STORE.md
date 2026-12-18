@@ -24,11 +24,20 @@ Partes que só o responsável pela conta pode fazer: os passos 1, 2, 4 e 5. O pa
    - `Package/Identity/Publisher` (começa com `CN=`)
    - `Package/Properties/PublisherDisplayName`
 
+Identidade do IMUNIXX (gravada em 18/12/2026):
+- `Package/Identity/Name`: `IMUNIXX.IMUNIXX`
+- `Package/Identity/Publisher`: `CN=8664ED58-03A7-41B9-8B7F-CAADDF96FCA4`
+- `Package/Properties/PublisherDisplayName`: `IMUNIXX`
+- Store ID `9NVTNN5HM0BW` · https://apps.microsoft.com/detail/9NVTNN5HM0BW
+
 ## 3. Gerar o pacote (Claude)
-O Claude grava os valores em `src-tauri/store/identity.json` e publica a versão.
-O workflow de publicação gera o arquivo `IMUNIXX_X.Y.Z_x64.msix` no artefato
-**creatordoc-microsoft-store** da execução (aba **Actions** do repositório
-`creatordoc` → a execução da versão → **Artifacts**). Baixe e descompacte o zip.
+O Claude grava os valores em `src-tauri/store/identity.json`. Daí em diante, o
+arquivo `IMUNIXX_X.Y.Z_x64.msix` sai no artefato **imunixx-microsoft-store**:
+- de cada publicação de versão (workflow **Release**);
+- de cada execução do **Build & test** (pull request ou `main`).
+
+Para baixar: aba **Actions** do repositório `creatordoc` → a execução → no fim da
+página, **Artifacts** → **imunixx-microsoft-store**. Descompacte o zip.
 
 ## 4. Preencher o envio no Partner Center
 Em **Envios → Iniciar envio**, cada seção:

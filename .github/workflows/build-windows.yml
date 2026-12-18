@@ -54,6 +54,16 @@ jobs:
       - name: Install and start the Store package
         # Windows PowerShell 5.1: its Appx module installs packages natively.
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-msix.ps1 -Package "$env:RUNNER_TEMP\creatordoc-test.msix"
+      # The real Store package (identity from store/identity.json), from the
+      # same executable, before the walkthrough rebuilds it with a DevTools port.
+      # Its artifact is what gets uploaded in Partner Center (docs/STORE.md).
+      - name: Microsoft Store package (Partner Center identity)
+        run: pwsh scripts/build-msix.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imunixx-microsoft-store
+          path: "*.msix"
+          if-no-files-found: error
       # The real window, driven like a first-time user (profile, every module,
       # an idea and a content item); fails if the app closes by itself. Last,
       # because it rebuilds the executable with a DevTools port.

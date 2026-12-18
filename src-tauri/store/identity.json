@@ -1,6 +1,6 @@
 {
   "_comment": "Copy these three values from Partner Center: Product management > Product identity. Empty values build only the test package.",
-  "name": "",
+  "name": "IMUNIXX.IMUNIXX",
   "publisher": "CN=8664ED58-03A7-41B9-8B7F-CAADDF96FCA4",
   "publisherDisplayName": "IMUNIXX"
 }
