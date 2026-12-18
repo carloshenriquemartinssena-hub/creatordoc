@@ -145,7 +145,7 @@ Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
 - [ ] Links de compra (Hotmart, Kiwify, Ticto) na seção "Comprar" do README de instaladores
 - [ ] Partner Center: preço R$ 78,90 e avaliação de 15 dias junto com o pacote 0.3.0
 
-### Atualização 0.4.0 — The Viral Web e tutorial (em preparação)
+### Atualização 0.4.0 — The Viral Web e tour guiado (em preparação)
 - [x] **The Viral Web** no Creator Preflight (ADR 0011): teia com 8 dimensões,
       intenção criativa e biblioteca de 15 formatos com desenho próprio; sem
       notas nem promessas
