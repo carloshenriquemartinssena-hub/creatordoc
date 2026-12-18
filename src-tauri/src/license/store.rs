@@ -6,7 +6,7 @@
 
 use windows::Services::Store::StoreContext;
 
-use super::StoreLicense;
+use super::{read_store_answer, StoreLicense};
 
 /// Windows `DateTime` counts 100 ns ticks since 1601-01-01 UTC.
 const EPOCH_1601_TO_1970_MS: i64 = 11_644_473_600_000;
@@ -22,8 +22,10 @@ pub fn query(now: i64) -> Result<StoreLicense, String> {
     let license = context.GetAppLicenseAsync().map_err(err)?.join().map_err(err)?;
     let active = license.IsActive().map_err(err)?;
     let trial = license.IsTrial().map_err(err)?;
-    let trial_ends_at = if trial { license.ExpirationDate().ok().map(|d| ticks_to_ms(d.UniversalTime)) } else { None };
-    Ok(StoreLicense { active, trial, trial_ends_at, checked_at: now })
+    let sku = license.SkuStoreId().map(|s| s.to_string()).unwrap_or_default();
+    let ends = license.ExpirationDate().ok().map(|d| ticks_to_ms(d.UniversalTime));
+    log::info!("store license: active={active} trial={trial} has_sku={} ends={ends:?}", !sku.is_empty());
+    Ok(read_store_answer(active, trial, &sku, ends, now))
 }
 
 #[cfg(test)]

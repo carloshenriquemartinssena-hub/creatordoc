@@ -142,6 +142,24 @@ pub fn trial_clock(slots: &[&dyn Slots], now: i64) -> (TrialClock, bool) {
     (clock, behind)
 }
 
+/// Dates past this (year 3000) mean "never": Windows uses 31/12/9999.
+#[cfg_attr(not(windows), allow(dead_code))]
+const NEVER_MS: i64 = 32_503_680_000_000;
+
+/// What the answer means. A package installed outside the Store has no Store
+/// license: Windows then answers with no SKU, or with an inactive "trial" that
+/// ends on 31/12/9999. That is not an ended trial, so it becomes "no license"
+/// and the local trial counts (`status`).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn read_store_answer(active: bool, trial: bool, sku: &str, ends: Option<i64>, now: i64) -> StoreLicense {
+    let never = ends.map_or(true, |e| e >= NEVER_MS);
+    if sku.is_empty() || (!active && trial && never) {
+        return StoreLicense { active: false, trial: false, trial_ends_at: None, checked_at: now };
+    }
+    let trial_ends_at = if trial && !never { ends } else { None };
+    StoreLicense { active, trial, trial_ends_at, checked_at: now }
+}
+
 /// The first valid key in the slots.
 pub fn stored_key(slots: &[&dyn Slots], public_key: &[u8]) -> Option<LicenseKey> {
     slots.iter().filter_map(|s| s.get("key")).find_map(|k| verify(&k, public_key).ok())
@@ -270,5 +288,22 @@ mod tests {
         let fresh = TrialClock { start: 0, seen: DAY };
         let st = status("store", None, fresh, false, Some(none));
         assert_eq!((st.state, st.trial_ends_at), ("trial", Some(TRIAL_MS)));
+    }
+
+    #[test]
+    fn package_outside_the_store_has_no_license() {
+        let read = read_store_answer;
+        let now = 1_800_000_000_000;
+        // What Windows answered in CI for the sideloaded package.
+        let year_9999 = 253_402_300_799_000;
+        let l = read(false, true, "9NVTNN5HM0BW/0010", Some(year_9999), now);
+        assert!(!l.active && !l.trial);
+        assert!(!read(true, false, "", None, now).active);
+        // A Store trial that really ended keeps its date.
+        let ended = read(false, true, "9NVTNN5HM0BW/0010", Some(now - 1), now);
+        assert_eq!((ended.active, ended.trial, ended.trial_ends_at), (false, true, Some(now - 1)));
+        // Bought.
+        let full = read(true, false, "9NVTNN5HM0BW/0010", Some(year_9999), now);
+        assert_eq!((full.active, full.trial, full.trial_ends_at), (true, false, None));
     }
 }
