@@ -20,7 +20,7 @@ import { Templates } from "@/modules/templates/Templates";
 import { Settings } from "@/modules/settings/Settings";
 import { Strategy } from "@/modules/strategy/Strategy";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
-import { Tour } from "@/modules/tour/Tour";
+import { Tour } from "@/modules/tour/TourLayer";
 import { useApp } from "@/app/session-context";
 import { checkForUpdates } from "@/services/updates";
 import { useNotifier } from "@/services/useNotifier";
