@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 14 (4 liberados, 10 desativados).
+- Recursos registrados: 18 (7 liberados, 11 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Não nos recursos liberados.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -17,6 +17,10 @@
 |---|---|---|---|---|
 | Perfil do criador | A | A (Totalmente local) | liberado | — |
 | Produtividade e metas | B | A (Totalmente local) | liberado | — |
+| Creator Preflight (revisão antes de publicar) | P | A (Totalmente local) | liberado | — |
+| Séries e lacunas do catálogo | P | A (Totalmente local) | liberado | — |
+| Experimentos de conteúdo | P | A (Totalmente local) | liberado | — |
+| Sugestões com IA e simulação de personas | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA conectada pelo usuário (local ou externa) |
 | Atualizações do aplicativo | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Releases (repositório público de instaladores, gratuito) |
 | Enviar sugestão | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Discussions, aberto no navegador (gratuito; publicar exige conta no GitHub) |
 | IA local | IA | A (Totalmente local) | desativado | Runtime de IA no próprio computador (ex.: Ollama), instalado pelo usuário |
@@ -54,6 +58,7 @@
 
 ## Preço de APIs e cobranças ao usuário
 
+- Sugestões com IA e simulação de personas (desativado): Só se o usuário escolher um modelo pago no provedor que conectou
 - IA de provedor externo (desativado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
 - Reaproveitador de conteúdo (texto) (desativado): Só se o usuário escolher um provedor de IA externo pago
 - Sugestões de hashtags (desativado): Só se o usuário escolher um provedor de IA externo pago
@@ -65,6 +70,7 @@
 
 ## Recursos desativados neste release
 
+- Sugestões com IA e simulação de personas — liberação exige: Conexões de IA concluídas e testadas; Tela do que será enviado antes do primeiro envio
 - IA local — liberação exige: AI Provider Manager concluído e testado
 - IA de provedor externo — liberação exige: AI Provider Manager concluído e testado; Diálogo de transparência antes de cada envio
 - Reaproveitador de conteúdo (texto) — liberação exige: Etapa F1 concluída e testada

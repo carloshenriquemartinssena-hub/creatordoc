@@ -73,6 +73,8 @@ CREATE TABLE preflight_findings (
   evidence  TEXT NOT NULL DEFAULT '',
   why       TEXT NOT NULL DEFAULT '',
   action    TEXT NOT NULL DEFAULT '',
+  reference TEXT NOT NULL DEFAULT '',       -- where the rule comes from
+  suggestion TEXT,                          -- proposed text for `field`, applied only on request
   source    TEXT NOT NULL DEFAULT 'rule' CHECK (source IN ('rule', 'ai')),
   state     TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open', 'applied', 'dismissed', 'resolved')),
   note      TEXT NOT NULL DEFAULT '',
