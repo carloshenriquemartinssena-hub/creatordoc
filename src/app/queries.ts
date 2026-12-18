@@ -16,8 +16,20 @@ export const qk = {
   ai: ["ai"] as const,
 };
 
+type Domain = keyof typeof qk;
+
+/** Views built on top of cards and ideas: they go stale with them. */
+const DEPENDENTS: Partial<Record<Domain, Domain[]>> = {
+  content: ["strategy", "preflight", "experiments"],
+  ideas: ["strategy", "preflight"],
+  profile: ["strategy", "preflight"],
+};
+
 export function useInvalidate() {
   const qc = useQueryClient();
-  return (...keys: (keyof typeof qk)[]) =>
-    Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: qk[k] })));
+  return (...keys: Domain[]) => {
+    const all = new Set<Domain>(keys);
+    for (const k of keys) for (const d of DEPENDENTS[k] ?? []) all.add(d);
+    return Promise.all([...all].map((k) => qc.invalidateQueries({ queryKey: qk[k] })));
+  };
 }

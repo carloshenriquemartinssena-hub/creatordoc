@@ -59,7 +59,7 @@ import {
   fileName,
 } from "./pickers";
 
-type Origin = "production" | "calendar";
+type Origin = "production" | "calendar" | "strategy";
 
 /** Wraps a write: error toast, then refresh every view the change can affect. */
 function useWrite() {
@@ -122,7 +122,10 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
     onClose();
     toast.ok("Conteúdo excluído", {
       label: "Desfazer",
-      run: () => void write(() => restoreContent(session, item.id)).then(() => navigate({ module: origin, item: item.id })),
+      run: () =>
+        void write(() => restoreContent(session, item.id)).then(() =>
+          navigate({ module: origin === "strategy" ? "production" : origin, item: item.id }),
+        ),
     });
   }
 

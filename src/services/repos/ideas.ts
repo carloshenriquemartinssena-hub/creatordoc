@@ -4,7 +4,7 @@ import { fold } from "../db/fold";
 import type { SqlValue, Statement } from "../db/types";
 import { ValidationError, type Session } from "../session";
 import { activityInsert } from "./activities";
-import { history, positionAtEnd } from "./content";
+import { history, positionAtEnd, seriesPositionAtEnd } from "./content";
 
 export const IDEA_STATUSES = ["new", "reviewing", "approved", "converted", "archived"] as const;
 export type IdeaStatus = (typeof IDEA_STATUSES)[number];
@@ -485,12 +485,14 @@ export async function convertIdeaToContent(s: Session, ideaId: string): Promise<
   const now = s.now();
   const contentId = uuidv7(now);
   const position = await positionAtEnd(s, "approved");
+  // The new card joins the end of the idea's series, if it has one.
+  const seriesPosition = idea.seriesId ? await seriesPositionAtEnd(s, idea.seriesId) : null;
   await s.driver.batch([
     {
       sql: `INSERT INTO content_items (id, title, description, notes, status, stage, board_position, idea_id, series_id,
-              created_at, updated_at, device_id)
-            VALUES (?, ?, ?, ?, 'planned', 'approved', ?, ?, ?, ?, ?, ?)`,
-      params: [contentId, idea.title, idea.description, idea.notes, position, idea.id, idea.seriesId, now, now, s.deviceId],
+              series_position, created_at, updated_at, device_id)
+            VALUES (?, ?, ?, ?, 'planned', 'approved', ?, ?, ?, ?, ?, ?, ?)`,
+      params: [contentId, idea.title, idea.description, idea.notes, position, idea.id, idea.seriesId, seriesPosition, now, now, s.deviceId],
     },
     history(s, contentId, "created", null, "approved", now),
     // References travel with the idea, so the research is at hand while producing.

@@ -15,6 +15,7 @@ import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
 import { Productivity } from "@/modules/productivity/Productivity";
 import { Preflight } from "@/modules/preflight/Preflight";
 import { Settings } from "@/modules/settings/Settings";
+import { Strategy } from "@/modules/strategy/Strategy";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
 import { useApp } from "@/app/session-context";
 import { checkForUpdates } from "@/services/updates";
@@ -36,6 +37,8 @@ function ModuleView() {
       return <ProductionBoard />;
     case "productivity":
       return <Productivity />;
+    case "strategy":
+      return <Strategy />;
     case "preflight":
       return <Preflight />;
     case "settings":

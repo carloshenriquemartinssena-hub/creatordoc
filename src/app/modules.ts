@@ -73,7 +73,7 @@ export const MODULES: ModuleDef[] = [
     id: "strategy",
     name: "Content Strategy",
     icon: Layers,
-    status: "building",
+    status: "available",
     group: "create",
     phase: 5,
     summary: "Séries com episódios planejados e as lacunas do seu catálogo.",
