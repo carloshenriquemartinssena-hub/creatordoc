@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 21 (13 liberados, 8 desativados).
+- Recursos registrados: 22 (14 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -20,6 +20,7 @@
 | Creator Preflight (revisão antes de publicar) | P | A (Totalmente local) | liberado | — |
 | The Viral Web (como as pessoas consomem conteúdo) | P | A (Totalmente local) | liberado | — |
 | Asset Manager (biblioteca de arquivos) | W | A (Totalmente local) | liberado | — |
+| Templates de conteúdo | W | A (Totalmente local) | liberado | — |
 | Séries e lacunas do catálogo | P | A (Totalmente local) | liberado | — |
 | Experimentos de conteúdo | P | A (Totalmente local) | liberado | — |
 | Sugestões com IA e simulação de personas | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | IA escolhida pelo usuário: OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini |

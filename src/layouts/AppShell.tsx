@@ -16,6 +16,7 @@ import { Productivity } from "@/modules/productivity/Productivity";
 import { Preflight } from "@/modules/preflight/Preflight";
 import { Experiments } from "@/modules/experiments/Experiments";
 import { AssetManager } from "@/modules/assets/AssetManager";
+import { Templates } from "@/modules/templates/Templates";
 import { Settings } from "@/modules/settings/Settings";
 import { Strategy } from "@/modules/strategy/Strategy";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
@@ -48,6 +49,8 @@ function ModuleView() {
       return <Experiments />;
     case "assets":
       return <AssetManager />;
+    case "templates":
+      return <Templates />;
     case "settings":
       return <Settings />;
     default:

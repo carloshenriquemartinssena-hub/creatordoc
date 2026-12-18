@@ -159,6 +159,16 @@ export const FEATURES: readonly FeatureDef[] = [
     releaseRequirements: [],
   },
   {
+    id: "content_templates",
+    name: "Templates de conteúdo",
+    stage: "W",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
     id: "content_strategy",
     name: "Séries e lacunas do catálogo",
     stage: "P",

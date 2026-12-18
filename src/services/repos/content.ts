@@ -565,7 +565,7 @@ function platformsValue(list: ContentPlatform[]): string {
   return list.map((p) => `${p.platform}:${p.format}`).join(",");
 }
 
-function cleanPlatforms(list: ContentPlatform[]): ContentPlatform[] {
+export function cleanPlatforms(list: ContentPlatform[]): ContentPlatform[] {
   const out = new Map<Platform, ContentPlatform>();
   for (const p of list) {
     if (!PLATFORMS.includes(p.platform)) throw new ValidationError("Plataforma inválida.");
@@ -604,6 +604,13 @@ export interface NewContent {
   schedule?: Schedule | null;
   due?: string | null;
   seriesId?: string | null;
+  /** From a template: starting notes, script skeleton, length and checklist. */
+  notes?: string;
+  script?: string;
+  durationSeconds?: number | null;
+  tasks?: string[];
+  /** The template it came from; its use count goes up in the same write. */
+  templateId?: string;
 }
 
 export async function createContent(s: Session, input: NewContent): Promise<string> {
@@ -623,14 +630,17 @@ export async function createContent(s: Session, input: NewContent): Promise<stri
 
   const statements: Statement[] = [
     {
-      sql: `INSERT INTO content_items (id, title, description, status, stage, priority, board_position,
+      sql: `INSERT INTO content_items (id, title, description, notes, script, duration_seconds, status, stage, priority, board_position,
               scheduled_at, scheduled_tz, scheduled_all_day, due_at, published_at, series_id, series_position,
               created_at, updated_at, device_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         id,
         title,
         input.description?.trim() ?? "",
+        input.notes ?? "",
+        input.script ?? "",
+        input.durationSeconds ?? null,
         status,
         stage,
         priority,
@@ -653,7 +663,21 @@ export async function createContent(s: Session, input: NewContent): Promise<stri
       params: [uuidv7(now), id, p.platform, p.format, now, now, s.deviceId],
     })),
     history(s, id, "created", null, stage, now),
+    ...(input.tasks ?? [])
+      .map((t) => t.replace(/\s+/g, " ").trim().slice(0, 200))
+      .filter(Boolean)
+      .map((t, i) => ({
+        sql: `INSERT INTO tasks (id, content_item_id, title, position, created_at, updated_at, device_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        params: [uuidv7(now), id, t, i + 1, now, now, s.deviceId],
+      })),
   ];
+  if (input.templateId) {
+    statements.push({
+      sql: "UPDATE content_templates SET used_count = used_count + 1 WHERE id = ? AND deleted_at IS NULL",
+      params: [input.templateId],
+    });
+  }
   if (PRODUCTION_STAGES.includes(stage)) statements.push(productionActivity(s, id, title, now));
   if (publishedAt != null) statements.push(publishedActivity(s, id, title, publishedAt));
   await s.driver.batch(statements);

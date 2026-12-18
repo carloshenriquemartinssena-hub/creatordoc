@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { LayoutTemplate } from "lucide-react";
 import type { DialogPreset } from "@/app/actions";
-import { useInvalidate } from "@/app/queries";
+import { qk, useInvalidate } from "@/app/queries";
 import { navigate, useRoute } from "@/app/router";
 import { useSession } from "@/app/session-context";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { AutoTextarea } from "@/components/ui/Field";
 import { Kbd, MOD } from "@/components/ui/Kbd";
+import { MenuItem, Popover } from "@/components/ui/Popover";
+import { listTemplates, type Template } from "@/services/repos/templates";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { createContent, type ContentPlatform, type Priority, type Stage } from "@/services/repos/content";
 import { DateField, TimeField } from "./fields";
@@ -26,6 +30,17 @@ export function NewContentDialog({ open, onClose, preset }: { open: boolean; onC
   const [minutes, setMinutes] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [template, setTemplate] = useState<Template | null>(null);
+  const templates = useQuery({ queryKey: [...qk.templates, "list"], queryFn: () => listTemplates(session), enabled: open });
+
+  function applyTemplate(t: Template | null) {
+    setTemplate(t);
+    setError(null);
+    if (!t) return;
+    setPriority(t.priority);
+    setPlatforms(t.platforms);
+    if (!title.trim() && t.title) setTitle(t.title);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -38,10 +53,11 @@ export function NewContentDialog({ open, onClose, preset }: { open: boolean; onC
     setDate(preset.date ?? null);
     setMinutes(preset.minutes ?? null);
     setError(null);
+    setTemplate(null);
   }, [open]);
 
   async function submit() {
-    if (!title.trim()) {
+    if (!title.trim() && !template) {
       setError("Dê um título ao conteúdo.");
       titleRef.current?.focus();
       return;
@@ -49,14 +65,21 @@ export function NewContentDialog({ open, onClose, preset }: { open: boolean; onC
     setSaving(true);
     try {
       const id = await createContent(session, {
-        title,
+        title: title.trim() || template?.title || template?.name || title,
         description,
         stage,
         priority,
         platforms,
         schedule: date ? { date, minutes } : null,
+        ...(template && {
+          notes: template.notes,
+          script: template.script,
+          durationSeconds: template.durationSeconds,
+          tasks: template.checklist,
+          templateId: template.id,
+        }),
       });
-      await invalidate("content", "activities", "stats");
+      await invalidate("content", "activities", "stats", "templates");
       onClose();
       if (route.module === "production" || route.module === "calendar") {
         navigate({ module: route.module, item: id });
@@ -133,6 +156,43 @@ export function NewContentDialog({ open, onClose, preset }: { open: boolean; onC
           aria-label="Descrição"
         />
         <div className="space-y-0.5 border-t border-line pt-3">
+          {(templates.data?.length ?? 0) > 0 && (
+            <Prop label="Template">
+              <Popover
+                width={280}
+                trigger={({ toggle }) => (
+                  <button
+                    type="button"
+                    onClick={toggle}
+                    className="-ml-2 flex h-[28px] items-center gap-2 rounded-ctl px-2 text-sm hover:bg-hover"
+                  >
+                    <LayoutTemplate size={14} className="text-ink-faint" />
+                    {template ? template.name : <span className="text-ink-faint">Começar do zero</span>}
+                  </button>
+                )}
+              >
+                {(close) => (
+                  <>
+                    <MenuItem active={!template} onSelect={() => (close(), applyTemplate(null))}>
+                      Começar do zero
+                    </MenuItem>
+                    {templates.data!.map((t) => (
+                      <MenuItem key={t.id} active={template?.id === t.id} onSelect={() => (close(), applyTemplate(t))}>
+                        {t.name}
+                      </MenuItem>
+                    ))}
+                  </>
+                )}
+              </Popover>
+              {template && (
+                <span className="ml-2 truncate text-xs text-ink-faint">
+                  {[template.script && "roteiro", template.checklist.length && `${template.checklist.length} subtarefas`, template.notes && "anotações"]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              )}
+            </Prop>
+          )}
           <Prop label="Etapa">
             <StagePicker value={stage} onChange={setStage} />
           </Prop>

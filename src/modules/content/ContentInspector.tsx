@@ -22,6 +22,7 @@ import { AutoTextarea } from "@/components/ui/Field";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { useAutosave } from "@/hooks/useAutosave";
 import { ContentAssetsProp } from "@/modules/assets/ContentAssetsProp";
+import { SaveAsTemplate } from "@/modules/templates/SaveAsTemplate";
 import { cn } from "@/lib/cn";
 import { fmt, localDate } from "@/lib/time";
 import { formatDuration, parseDurationInput } from "@/lib/parse";
@@ -152,6 +153,7 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
           <IconButton label="Revisar no Creator Preflight" onClick={() => navigate({ module: "preflight", item: `content:${item.id}` })}>
             <ScanSearch size={14} />
           </IconButton>
+          <SaveAsTemplate contentId={item.id} title={item.title} />
           <IconButton label="Excluir conteúdo" onClick={() => void remove()} className="hover:text-danger">
             <Trash2 size={14} />
           </IconButton>
@@ -328,7 +330,7 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
   );
 }
 
-function DurationProp({ value, onCommit }: { value: number | null; onCommit: (v: number | null) => void }) {
+export function DurationProp({ value, onCommit }: { value: number | null; onCommit: (v: number | null) => void }) {
   const shown = value == null ? "" : formatDuration(value);
   const [draft, setDraft] = useState(shown);
   useEffect(() => setDraft(shown), [shown]);

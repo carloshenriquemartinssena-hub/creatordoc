@@ -7,6 +7,7 @@ import {
   ScanSearch,
   FolderOpen,
   GalleryHorizontal,
+  LayoutTemplate,
   House,
   Lightbulb,
   Send,
@@ -27,6 +28,7 @@ export type ModuleId =
   | "publisher"
   | "carousel"
   | "assets"
+  | "templates"
   | "analytics"
   | "settings";
 
@@ -184,6 +186,16 @@ export const MODULES: ModuleDef[] = [
       "Tags, categorias e associação a conteúdos",
       "Detecção de arquivos movidos ou ausentes",
     ],
+  },
+  {
+    id: "templates",
+    name: "Templates",
+    icon: LayoutTemplate,
+    status: "available",
+    group: "library",
+    phase: 2,
+    summary: "Pontos de partida reutilizáveis para novos conteúdos.",
+    plan: [],
   },
   {
     id: "analytics",
