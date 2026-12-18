@@ -55,6 +55,7 @@ export type FeatureId =
   | "creator_profile"
   | "productivity"
   | "creator_preflight"
+  | "viral_web"
   | "content_strategy"
   | "creator_experiments"
   | "ai_assist"
@@ -126,6 +127,17 @@ export const FEATURES: readonly FeatureDef[] = [
   {
     id: "creator_preflight",
     name: "Creator Preflight (revisão antes de publicar)",
+    stage: "P",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    // Educational only: no scoring. Example links open in the user's browser.
+    id: "viral_web",
+    name: "The Viral Web (como as pessoas consomem conteúdo)",
     stage: "P",
     costClasses: ["A"],
     released: true,

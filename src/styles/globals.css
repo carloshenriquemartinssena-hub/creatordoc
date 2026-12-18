@@ -132,3 +132,22 @@
 @utility animate-pop {
   animation: pop-in 140ms var(--ease-out);
 }
+
+/* The Viral Web: the highlighted word of "Legendas dinâmicas". */
+@keyframes vw-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.vw-blink {
+  animation: vw-blink 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vw-blink {
+    animation: none !important;
+  }
+}

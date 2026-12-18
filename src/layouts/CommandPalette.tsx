@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarPlus, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, UserRound } from "lucide-react";
+import { Activity, CalendarPlus, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, Network, UserRound } from "lucide-react";
 import { FEEDBACK_URL } from "@/app/links";
 import { checkForUpdates, updatesManagedByStore } from "@/services/updates";
 import { openDialog } from "@/app/actions";
@@ -145,6 +145,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               >
                 <UserRound size={15} strokeWidth={1.75} />
                 <span className="flex-1">Perfil do criador</span>
+              </Command.Item>
+              <Command.Item
+                value="ir the viral web teia aprender atenção curiosidade formatos intenção"
+                className={itemClass}
+                onSelect={() => run(() => navigate({ module: "preflight", item: "viral-web" }))}
+              >
+                <Network size={15} strokeWidth={1.75} />
+                <span className="flex-1">The Viral Web</span>
               </Command.Item>
             </Command.Group>
             {search.trim().length > 0 && contents.length > 0 && (
