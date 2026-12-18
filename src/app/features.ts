@@ -60,6 +60,7 @@ export type FeatureId =
   | "ai_assist"
   | "app_updates"
   | "feedback"
+  | "license"
   | "ai_local"
   | "ai_external"
   | "repurposer_text"
@@ -171,6 +172,21 @@ export const FEATURES: readonly FeatureDef[] = [
     released: true,
     requires: ["desktop"],
     services: ["GitHub Releases (repositório público de instaladores, gratuito)"],
+    releaseRequirements: [],
+  },
+  {
+    id: "license",
+    name: "Licença vitalícia e teste grátis de 15 dias",
+    stage: "v1",
+    costClasses: ["A", "C"],
+    released: true,
+    requires: ["desktop"],
+    services: [
+      "Chave de licença conferida no próprio computador (assinatura digital, sem internet)",
+      "Microsoft Store, só nas cópias instaladas pela Store: o Windows informa a licença (gratuito)",
+    ],
+    developerCharges:
+      "Nenhum: as chaves são geradas e enviadas por e-mail pelo Google Apps Script gratuito da conta do vendedor; o aplicativo nunca fala com ele",
     releaseRequirements: [],
   },
   {

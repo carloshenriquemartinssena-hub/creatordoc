@@ -13,6 +13,7 @@ import { isDesktop, native } from "@/services/native";
 import { useUpdateState } from "@/services/updates";
 import { BETA } from "@/app/links";
 import { BetaBadge } from "@/components/ui/BetaBadge";
+import { TrialChip } from "@/modules/license/parts";
 
 function NavItem({ m, active }: { m: ModuleDef; active: boolean }) {
   const Icon = m.icon;
@@ -117,6 +118,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
       <div className="border-t border-line px-3 py-2">
         <NavItem m={settings} active={route.module === "settings"} />
         <div className="mt-1.5 px-2 pb-1 text-[11.5px] text-ink-faint">
+          <TrialChip />
           <UpdateNotice />
           <BackupStatus />
         </div>

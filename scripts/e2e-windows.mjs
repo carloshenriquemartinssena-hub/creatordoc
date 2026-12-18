@@ -171,6 +171,27 @@ if (!preview) {
     console.log(JSON.stringify(result));
     if (result.before.vaultError || !result.saved.connected.openai || result.after.connected.openai) throw new Error("vault round trip failed");
   });
+  // License (0.3.0): a new install is in its 15-day trial, the counter is in
+  // the sidebar, and a key that was not signed by the seller is refused.
+  await step("free trial running, forged key refused", async () => {
+    const result = await page.evaluate(async () => {
+      const call = window.__TAURI_INTERNALS__.invoke;
+      const status = await call("license_status", { recheckStore: false });
+      let refused = null;
+      try {
+        await call("license_activate", { key: "IMX1.eyJ2IjoxfQ.AAAA" });
+      } catch (e) {
+        refused = e;
+      }
+      return { status, refused, now: Date.now() };
+    });
+    console.log(JSON.stringify(result));
+    const s = result.status;
+    const days = (s.trialEndsAt - result.now) / 86_400_000;
+    if (s.state !== "trial" || s.channel !== "direct" || days < 14.9 || days > 15.01) throw new Error("trial not running");
+    if (!result.refused) throw new Error("forged key accepted");
+    await page.getByText("Teste grátis ·").first().waitFor();
+  });
 }
 await page.waitForTimeout(2000);
 
