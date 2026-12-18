@@ -6,7 +6,7 @@ export const RELEASES_REPO = "https://github.com/carloshenriquemartinssena-hub/c
 export const FEEDBACK_URL = `${RELEASES_REPO}/discussions`;
 export const RELEASE_NOTES_URL = `${RELEASES_REPO}/releases`;
 /** Shown next to the version while the app is in public testing. */
-export const BETA = true;
+export const BETA = false;
 
 /** Lifetime license: one payment, every update and future module included. */
 export const LICENSE_PRICE = "R$\u00a078,90";

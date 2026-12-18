@@ -47,19 +47,7 @@ jobs:
           ! grep -rqF "recursos não liberados ativos" /tmp/release-build/assets
           ! grep -rqF "preview@example.com" /tmp/release-build/assets
       - name: License public key is the seller's (docs/LICENCAS.md)
-        shell: bash
-        run: |
-          node -e '
-            const fs = require("fs"), crypto = require("crypto");
-            const text = fs.readFileSync("src-tauri/license/public-key.txt", "utf8").replace(/\s+/g, "");
-            const test = fs.readFileSync("src-tauri/src/license/fixtures/test-public-key.txt", "utf8").replace(/\s+/g, "");
-            if (!text) { console.error("::error::src-tauri/license/public-key.txt is empty: without it no key can be activated (docs/LICENCAS.md)."); process.exit(1); }
-            if (text === test) { console.error("::error::public-key.txt holds the test key, not the seller key."); process.exit(1); }
-            const key = crypto.createPublicKey({ key: Buffer.from(text, "base64"), format: "der", type: "spki" });
-            const bits = key.asymmetricKeyDetails.modulusLength;
-            if (key.asymmetricKeyType !== "rsa" || bits < 2048) { console.error("::error::the license key must be RSA of 2048 bits or more"); process.exit(1); }
-            console.log("license public key: RSA " + bits + " bits");
-          '
+        run: node scripts/check-license-key.mjs
 
   publish-windows:
     needs: verify

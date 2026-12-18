@@ -70,7 +70,11 @@ Ver `tools/licenca/apps-script.gs` e `docs/LICENCAS.md`.
   - reinstalar não reinicia o teste;
   - apagar uma das cópias não reinicia o teste;
   - atrasar o relógio não dá dias extras. Há uma tolerância de 10 minutos, e o
-    app avisa quando o relógio está atrasado.
+    app avisa quando o relógio está atrasado;
+  - um relógio que segue atrasado por 24 horas do próprio tempo volta a ser
+    aceito. Isso corrige um salto para o futuro que aconteceu uma vez, como uma
+    data errada ao ligar o computador. Quem atrasa o relógio de propósito só
+    ganha dias enquanto viver com o relógio errado.
 - O fim é `início + 15 × 24 h`, no milissegundo.
 - A interface marca um temporizador para esse instante e confere o relógio a
   cada 30 s, para o caso de o computador ter dormido. No fim, ela pergunta de
@@ -86,9 +90,22 @@ Ver `tools/licenca/apps-script.gs` e `docs/LICENCAS.md`.
 - **Já comprei, verificar** pergunta de novo.
 - Uma chave comprada fora também libera a cópia da Store.
 - No Partner Center: preço de R$ 78,90 e avaliação de 15 dias.
+- **Regra da Microsoft**: quando um app grátis passa a ser pago, quem já o
+  baixou de graça continua com a licença completa, e o Windows responde
+  "ativa, sem teste". O app não tem como diferenciar essas pessoas de quem
+  pagou. Por isso, o primeiro envio à Store deve ser o pacote 0.3.0, já pago
+  e com a avaliação de 15 dias. Até 18/12/2026, o IMUNIXX não tinha sido
+  publicado na Store. Se ele for publicado de graça antes disso, quem baixar
+  nesse período fica com acesso vitalício, uma exceção à regra do beta.
+- **Pacote da Store só com a chave do vendedor**: `build-msix.ps1` e o CI não
+  geram o pacote da Store sem a chave pública
+  (`scripts/check-license-key.mjs`). Sem ela, uma chave comprada fora não
+  liberaria a cópia da Store.
 
 ### 5. O bloqueio não toca nos dados
-Com o teste encerrado, a tela de bloqueio fica na frente do app e mostra:
+Com o teste encerrado, a tela de bloqueio fica na frente do app e mostra os
+itens abaixo. Ela é um `<dialog>` modal sobre o app, que continua montado por
+baixo, então o que estava sendo digitado não se perde.
 
 - o preço;
 - como funciona a compra;

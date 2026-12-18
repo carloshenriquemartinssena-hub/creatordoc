@@ -1,12 +1,22 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { license, msUntil, setLicenseTransport, trialLeft, type LicenseStatus } from "./license";
+import {
+  license,
+  msUntil,
+  setLicenseTransport,
+  trialLeft,
+  type LicenseStatus,
+} from "./license";
 
 const H = 3_600_000;
 const D = 24 * H;
 
 describe("trial time left", () => {
   it("reads in days, then hours, then minutes", () => {
-    expect(trialLeft(15 * D, 0)).toMatchObject({ label: "15 dias", days: 15, soon: false });
+    expect(trialLeft(15 * D, 0)).toMatchObject({
+      label: "15 dias",
+      days: 15,
+      soon: false,
+    });
     expect(trialLeft(11 * D + 5 * H, 0).label).toBe("12 dias");
     expect(trialLeft(3 * D, 0)).toMatchObject({ label: "3 dias", soon: true });
     expect(trialLeft(D + 4 * H, 0).label).toBe("1 dia e 4 h");
@@ -35,7 +45,11 @@ describe("license transport", () => {
   it("passes the Store recheck through", async () => {
     const calls: (boolean | undefined)[] = [];
     const s = { state: "licensed" } as LicenseStatus;
-    setLicenseTransport({ status: async (r) => (calls.push(r), s), activate: async () => s, openStore: async () => {} });
+    setLicenseTransport({
+      status: async (r) => (calls.push(r), s),
+      activate: async () => s,
+      openStore: async () => {},
+    });
     await license.status();
     await license.status(true);
     expect(calls).toEqual([undefined, true]);

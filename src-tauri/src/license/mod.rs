@@ -79,7 +79,17 @@ impl Slots for MemorySlots {
 pub struct TrialClock {
     pub start: i64,
     pub seen: i64,
+    /// First reading (by the computer's clock) that was behind `seen`. A clock
+    /// that stays behind for a whole day of its own time is believed again:
+    /// `seen` was a one-off jump forward (a wrong date at boot, a test).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub behind_since: Option<i64>,
 }
+
+/// Drift between saves that is still normal.
+const CLOCK_TOLERANCE_MS: i64 = 10 * 60 * 1000;
+/// How long a clock must keep running behind `seen` before it is believed.
+const CLOCK_TRUST_AFTER_MS: i64 = 24 * 60 * 60 * 1000;
 
 impl TrialClock {
     fn parse(s: &str) -> Option<Self> {
@@ -127,12 +137,33 @@ pub struct LicenseStatus {
 pub fn trial_clock(slots: &[&dyn Slots], now: i64) -> (TrialClock, bool) {
     let found: Vec<TrialClock> = slots.iter().filter_map(|s| s.get("trial").and_then(|v| TrialClock::parse(&v))).collect();
     let mut clock = match found.iter().map(|c| c.start).min() {
-        Some(start) => TrialClock { start, seen: found.iter().map(|c| c.seen).max().unwrap_or(start) },
-        None => TrialClock { start: now, seen: now },
+        Some(start) => TrialClock {
+            start,
+            seen: found.iter().map(|c| c.seen).max().unwrap_or(start),
+            behind_since: found.iter().filter_map(|c| c.behind_since).min(),
+        },
+        None => TrialClock { start: now, seen: now, behind_since: None },
     };
-    // A few minutes of drift between saves is normal; more is a clock set back.
-    let behind = now + 10 * 60 * 1000 < clock.seen;
-    clock.seen = clock.seen.max(now);
+    let mut behind = now + CLOCK_TOLERANCE_MS < clock.seen;
+    if !behind {
+        clock.seen = clock.seen.max(now);
+        clock.behind_since = None;
+    } else {
+        match clock.behind_since {
+            // Behind, and going forward with its own time for a day: believe
+            // this clock. The trial start stays where it was.
+            Some(since) if now >= since + CLOCK_TRUST_AFTER_MS => {
+                clock.seen = now.max(clock.start);
+                clock.behind_since = None;
+                behind = false;
+            }
+            // Behind, but going back further than its first reading: start
+            // counting again from here.
+            Some(since) if now < since => clock.behind_since = Some(now),
+            Some(_) => {}
+            None => clock.behind_since = Some(now),
+        }
+    }
     let text = serde_json::to_string(&clock).unwrap_or_default();
     for s in slots {
         if s.get("trial").and_then(|v| TrialClock::parse(&v)) != Some(clock) {
@@ -235,7 +266,7 @@ mod tests {
         let vault = MemorySlots::default();
         let file = MemorySlots::default();
         let (c, _) = trial_clock(&[&vault, &file], 1_000);
-        assert_eq!(c, TrialClock { start: 1_000, seen: 1_000 });
+        assert_eq!(c, TrialClock { start: 1_000, seen: 1_000, behind_since: None });
         // Reinstall that removed the data folder: the vault still has it.
         let fresh_file = MemorySlots::default();
         let (c, _) = trial_clock(&[&vault, &fresh_file], 5 * DAY);
@@ -262,8 +293,32 @@ mod tests {
     }
 
     #[test]
+    fn a_one_off_jump_forward_heals_after_a_day() {
+        let vault = MemorySlots::default();
+        let t0 = 1_000;
+        trial_clock(&[&vault], t0);
+        // Day 2: Windows boots with a date months ahead.
+        let (c, _) = trial_clock(&[&vault], t0 + 200 * DAY);
+        assert!(status("direct", None, c, false, None).state == "expired");
+        // The clock is fixed: still day 2 by the real clock. Behind, for now.
+        let (c, behind) = trial_clock(&[&vault], t0 + 2 * DAY);
+        assert!(behind);
+        assert_eq!(status("direct", None, c, behind, None).state, "expired");
+        let (_, behind) = trial_clock(&[&vault], t0 + 2 * DAY + 12 * 60 * 60 * 1000);
+        assert!(behind);
+        // A day of the fixed clock later, it is believed again: day 3 of 15.
+        let (c, behind) = trial_clock(&[&vault], t0 + 3 * DAY);
+        assert!(!behind);
+        let st = status("direct", None, c, behind, None);
+        assert_eq!((st.state, st.now, st.trial_ends_at), ("trial", t0 + 3 * DAY, Some(t0 + TRIAL_MS)));
+        // And it stays believed.
+        let (_, behind) = trial_clock(&[&vault], t0 + 4 * DAY);
+        assert!(!behind);
+    }
+
+    #[test]
     fn trial_ends_at_the_exact_moment() {
-        let clock = |now| TrialClock { start: 1_000, seen: now };
+        let clock = |now| TrialClock { start: 1_000, seen: now, behind_since: None };
         let ends = 1_000 + TRIAL_MS;
         assert_eq!(status("direct", None, clock(ends - 1), false, None).state, "trial");
         assert_eq!(status("direct", None, clock(ends), false, None).state, "expired");
@@ -272,7 +327,7 @@ mod tests {
 
     #[test]
     fn store_answer_decides_for_store_copies() {
-        let clock = TrialClock { start: 0, seen: 100 * DAY };
+        let clock = TrialClock { start: 0, seen: 100 * DAY, behind_since: None };
         let bought = StoreLicense { active: true, trial: false, trial_ends_at: None, checked_at: 0 };
         assert_eq!(status("store", None, clock, false, Some(bought)).state, "licensed");
         let trial = StoreLicense { active: true, trial: true, trial_ends_at: Some(101 * DAY), checked_at: 0 };
@@ -285,7 +340,7 @@ mod tests {
         // Sideloaded package: no Store license, the local 15 days count.
         let none = StoreLicense { active: false, trial: false, trial_ends_at: None, checked_at: 0 };
         assert_eq!(status("store", None, clock, false, Some(none)).state, "expired");
-        let fresh = TrialClock { start: 0, seen: DAY };
+        let fresh = TrialClock { start: 0, seen: DAY, behind_since: None };
         let st = status("store", None, fresh, false, Some(none));
         assert_eq!((st.state, st.trial_ends_at), ("trial", Some(TRIAL_MS)));
     }

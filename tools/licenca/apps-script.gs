@@ -69,7 +69,7 @@ function emitir_(plataforma, venda) {
     var pedido = plataforma + ':' + (venda.pedido || venda.email);
     var linhas = aba.getDataRange().getValues();
     for (var i = 1; i < linhas.length; i++) {
-      if (linhas[i][2] === pedido) return { repetida: true, chave: linhas[i][5] };
+      if (String(linhas[i][2]).replace(/^'/, '') === pedido) return { repetida: true, chave: linhas[i][5] };
     }
     var chave = gerarChave_(chavePrivada_(), {
       name: venda.nome || venda.email,
@@ -78,7 +78,7 @@ function emitir_(plataforma, venda) {
       platform: plataforma,
       issuedAt: Date.now(),
     });
-    aba.appendRow([new Date(), plataforma, pedido, venda.nome, venda.email, chave, 'enviando…']);
+    aba.appendRow(celulas_([new Date(), plataforma, pedido, venda.nome, venda.email, chave, 'enviando…']));
     var linha = aba.getLastRow();
     aba.getRange(linha, 7).setValue(enviarEmail_(venda.nome, venda.email, chave));
     return { repetida: false, chave: chave };
@@ -211,9 +211,20 @@ function aba_(nome, cabecalho) {
   return aba;
 }
 
+/**
+ * O que vem do comprador (nome, e-mail, pedido) é texto, nunca fórmula: um
+ * nome como =IMPORTDATA(...) viraria uma fórmula que lê a planilha. O
+ * apóstrofo no começo faz o Google guardar como texto.
+ */
+function celulas_(valores) {
+  return valores.map(function (v) {
+    return typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+  });
+}
+
 function registrarRecebido_(plataforma, venda, bruto) {
   try {
-    aba_('Recebidos', CAB_RECEBIDOS).appendRow([new Date(), plataforma, venda.evento, venda.aprovada ? 'sim' : 'não', venda.email, venda.pedido, String(bruto).slice(0, 40000)]);
+    aba_('Recebidos', CAB_RECEBIDOS).appendRow(celulas_([new Date(), plataforma, venda.evento, venda.aprovada ? 'sim' : 'não', venda.email, venda.pedido, String(bruto).slice(0, 40000)]));
   } catch (_) {
     // O registro é só para conferência: nunca impede a entrega.
   }

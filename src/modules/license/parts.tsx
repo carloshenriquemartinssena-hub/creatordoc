@@ -7,7 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { errorMessage } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
-import { license, PLATFORM_LABEL, trialLeft, type LicenseStatus } from "@/services/license";
+import {
+  license,
+  PLATFORM_LABEL,
+  trialLeft,
+  type LicenseStatus,
+} from "@/services/license";
 import { openExternal } from "@/services/native";
 
 export function useLicense() {
@@ -25,7 +30,13 @@ function useSetStatus() {
 }
 
 /** "Comprar" and, for Store copies, "Já comprei, verificar". */
-export function BuyActions({ status, size = "md" }: { status: LicenseStatus; size?: "sm" | "md" }) {
+export function BuyActions({
+  status,
+  size = "md",
+}: {
+  status: LicenseStatus;
+  size?: "sm" | "md";
+}) {
   const setStatus = useSetStatus();
   const [checking, setChecking] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -38,7 +49,9 @@ export function BuyActions({ status, size = "md" }: { status: LicenseStatus; siz
       const s = await license.status(true);
       if (s) setStatus(s);
       if (s?.state !== "licensed") {
-        setNote("A Microsoft Store ainda não mostra a compra. Se acabou de comprar, espere um minuto e tente de novo.");
+        setNote(
+          "A Microsoft Store ainda não mostra a compra. Se acabou de comprar, espere um minuto e tente de novo.",
+        );
       }
     } catch (e) {
       setNote(errorMessage(e));
@@ -53,12 +66,18 @@ export function BuyActions({ status, size = "md" }: { status: LicenseStatus; siz
         <Button
           variant="primary"
           size={size}
-          onClick={() => (store ? void license.openStore() : openExternal(PURCHASE_URL))}
+          onClick={() =>
+            store ? void license.openStore() : openExternal(PURCHASE_URL)
+          }
         >
           Comprar acesso vitalício · {LICENSE_PRICE}
         </Button>
         {store && (
-          <Button size={size} disabled={checking} onClick={() => void recheck()}>
+          <Button
+            size={size}
+            disabled={checking}
+            onClick={() => void recheck()}
+          >
             {checking ? "Verificando…" : "Já comprei, verificar"}
           </Button>
         )}
@@ -69,7 +88,13 @@ export function BuyActions({ status, size = "md" }: { status: LicenseStatus; siz
 }
 
 /** Field where the key from the e-mail is pasted. */
-export function ActivateKey({ onDone, autoFocus }: { onDone?: (s: LicenseStatus) => void; autoFocus?: boolean }) {
+export function ActivateKey({
+  onDone,
+  autoFocus,
+}: {
+  onDone?: (s: LicenseStatus) => void;
+  autoFocus?: boolean;
+}) {
   const setStatus = useSetStatus();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,7 +135,9 @@ export function ActivateKey({ onDone, autoFocus }: { onDone?: (s: LicenseStatus)
         placeholder="IMX1.…"
         className="mt-1.5 w-full resize-none rounded-ctl border border-line-strong bg-canvas px-2.5 py-2 font-mono text-xs break-all text-ink outline-none placeholder:text-ink-faint focus:border-tally/70 focus:ring-2 focus:ring-tally/15"
       />
-      <p className="mt-1 text-xs text-ink-faint">Ela chegou no seu e-mail logo depois da compra. Copie do IMX1 até o fim.</p>
+      <p className="mt-1 text-xs text-ink-faint">
+        Ela chegou no seu e-mail logo depois da compra. Copie do IMX1 até o fim.
+      </p>
       {error && (
         <p role="alert" className="mt-2 text-sm text-danger">
           {error}
@@ -140,7 +167,10 @@ export function HowItWorks({ status }: { status: LicenseStatus }) {
   return (
     <ol className="space-y-2">
       {steps.map((t, i) => (
-        <li key={t} className="flex gap-3 text-sm leading-relaxed text-ink-muted">
+        <li
+          key={t}
+          className="flex gap-3 text-sm leading-relaxed text-ink-muted"
+        >
           <span className="tabular mt-px flex size-5 shrink-0 items-center justify-center rounded-full border border-line-strong text-[11px] text-ink">
             {i + 1}
           </span>
@@ -161,9 +191,18 @@ export function TrialChip() {
       type="button"
       onClick={() => navigate({ module: "settings", item: "license" })}
       title={`O teste grátis termina em ${fmt.dateTime(data.trialEndsAt)}`}
-      className={cn("mb-1.5 flex w-full items-center gap-2 text-left hover:text-ink", left.soon ? "text-ink-muted" : "")}
+      className={cn(
+        "mb-1.5 flex w-full items-center gap-2 text-left hover:text-ink",
+        left.soon ? "text-ink-muted" : "",
+      )}
     >
-      <span className={cn("size-1.5 shrink-0 rounded-full", left.soon ? "bg-tally" : "bg-ink-faint")} aria-hidden />
+      <span
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          left.soon ? "bg-tally" : "bg-ink-faint",
+        )}
+        aria-hidden
+      />
       Teste grátis · <span className="tabular">{left.label}</span>
     </button>
   );
@@ -179,10 +218,20 @@ export function LicenseSection() {
     return () => clearInterval(t);
   }, []);
 
-  if (isError) return <p className="text-sm text-ink-muted">Não foi possível ler a licença agora.</p>;
+  if (isError)
+    return (
+      <p className="text-sm text-ink-muted">
+        Não foi possível ler a licença agora.
+      </p>
+    );
   if (data === undefined) return null;
   if (data === null) {
-    return <p className="text-sm text-ink-muted">A licença vale para o aplicativo para Windows. A pré-visualização no navegador não precisa dela.</p>;
+    return (
+      <p className="text-sm text-ink-muted">
+        A licença vale para o aplicativo para Windows. A pré-visualização no
+        navegador não precisa dela.
+      </p>
+    );
   }
 
   if (data.state === "licensed") {
@@ -190,15 +239,21 @@ export function LicenseSection() {
       <div className="space-y-1">
         <p className="text-sm">
           <span className="font-semibold">Acesso vitalício ativo.</span>{" "}
-          <span className="text-ink-muted">Todas as atualizações e módulos futuros já estão inclusos.</span>
+          <span className="text-ink-muted">
+            Todas as atualizações e módulos futuros já estão inclusos.
+          </span>
         </p>
         {data.source === "store" ? (
-          <p className="text-sm text-ink-muted">Comprado na Microsoft Store, ligado à sua conta Microsoft.</p>
+          <p className="text-sm text-ink-muted">
+            Comprado na Microsoft Store, ligado à sua conta Microsoft.
+          </p>
         ) : (
           <p className="text-sm text-ink-muted">
             Licenciado para {data.licensedTo}
             {data.licensedEmail ? ` (${data.licensedEmail})` : ""}
-            {data.platform ? `, ${PLATFORM_LABEL[data.platform] ?? data.platform}` : ""}
+            {data.platform
+              ? `, ${PLATFORM_LABEL[data.platform] ?? data.platform}`
+              : ""}
             {data.issuedAt ? `, em ${fmt.date(data.issuedAt)}` : ""}.
           </p>
         )}
@@ -214,15 +269,20 @@ export function LicenseSection() {
         <p className="text-sm">
           {data.state === "trial" && left ? (
             <>
-              <span className="font-semibold">Teste grátis: faltam {left.label}.</span>{" "}
-              <span className="text-ink-muted">Termina em {fmt.dateTime(ends!)}.</span>
+              <span className="font-semibold">
+                Teste grátis: faltam {left.label}.
+              </span>{" "}
+              <span className="text-ink-muted">
+                Termina em {fmt.dateTime(ends!)}.
+              </span>
             </>
           ) : (
             <span className="font-semibold">O teste grátis terminou.</span>
           )}
         </p>
         <p className="mt-1 max-w-[62ch] text-sm text-ink-muted">
-          Depois do teste, o IMUNIXX continua com o acesso vitalício: um pagamento único de {LICENSE_PRICE}, sem mensalidade. Seus dados ficam
+          Depois do teste, o IMUNIXX continua com o acesso vitalício: um
+          pagamento único de {LICENSE_PRICE}, sem mensalidade. Seus dados ficam
           sempre no seu computador, com ou sem licença.
         </p>
         {data.clockBehind && <ClockNote />}
@@ -234,7 +294,12 @@ export function LicenseSection() {
           <ActivateKey autoFocus />
         </div>
       ) : (
-        <Button variant="ghost" size="sm" className="-ml-2" onClick={() => setShowKey(true)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2"
+          onClick={() => setShowKey(true)}
+        >
           Tenho uma chave
         </Button>
       )}
@@ -245,7 +310,9 @@ export function LicenseSection() {
 export function ClockNote() {
   return (
     <p className="mt-2 text-sm text-ink-muted">
-      O relógio do computador está atrasado em relação à última vez que o IMUNIXX abriu. Confira a data e a hora do Windows.
+      O relógio do computador está antes da última vez que o IMUNIXX abriu.
+      Confira a data e a hora do Windows. Se elas já estiverem certas, o IMUNIXX
+      volta a confiar no relógio em até 24 horas.
     </p>
   );
 }

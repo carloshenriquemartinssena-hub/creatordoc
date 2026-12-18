@@ -28,14 +28,18 @@ export interface LicenseTransport {
 }
 
 const desktop: LicenseTransport = {
-  status: (recheckStore = false) => native.call<LicenseStatus>("license_status", { recheckStore }),
+  status: (recheckStore = false) =>
+    native.call<LicenseStatus>("license_status", { recheckStore }),
   activate: (key) => native.call<LicenseStatus>("license_activate", { key }),
   openStore: () => native.call("license_open_store"),
 };
 
 const none: LicenseTransport = {
   status: async () => null,
-  activate: () => Promise.reject(new Error("A licença é ativada no aplicativo para Windows.")),
+  activate: () =>
+    Promise.reject(
+      new Error("A licença é ativada no aplicativo para Windows."),
+    ),
   openStore: async () => {},
 };
 
@@ -46,10 +50,18 @@ const none: LicenseTransport = {
  */
 function preview(mode: string): LicenseTransport {
   const start = Date.now();
-  const ends = mode === "expirada" ? start - 1000 : mode === "fim" ? start + 120_000 : start + 12 * 86_400_000 + 3_600_000;
+  const ends =
+    mode === "expirada"
+      ? start - 1000
+      : mode === "fim"
+        ? start + 120_000
+        : start + 12 * 86_400_000 + 3_600_000;
   let current: LicenseStatus = {
     state: "trial",
-    channel: new URLSearchParams(location.search).get("canal") === "store" ? "store" : "direct",
+    channel:
+      new URLSearchParams(location.search).get("canal") === "store"
+        ? "store"
+        : "direct",
     source: null,
     licensedTo: null,
     licensedEmail: null,
@@ -64,12 +76,23 @@ function preview(mode: string): LicenseTransport {
   return {
     async status() {
       const now = Date.now();
-      if (current.state !== "licensed") current = { ...current, now, state: now < ends ? "trial" : "expired" };
+      if (current.state !== "licensed")
+        current = { ...current, now, state: now < ends ? "trial" : "expired" };
       return current;
     },
     async activate(key) {
-      if (!key.trim().startsWith("IMX1.")) throw new Error("Esta chave não é válida. Confira se copiou a chave inteira, do IMX1 até o fim.");
-      current = { ...current, state: "licensed", source: "key", licensedTo: "Pré-visualização", licensedEmail: "preview@example.com", platform: "manual" };
+      if (!key.trim().startsWith("IMX1."))
+        throw new Error(
+          "Esta chave não é válida. Confira se copiou a chave inteira, do IMX1 até o fim.",
+        );
+      current = {
+        ...current,
+        state: "licensed",
+        source: "key",
+        licensedTo: "Pré-visualização",
+        licensedEmail: "preview@example.com",
+        platform: "manual",
+      };
       return current;
     },
     async openStore() {},

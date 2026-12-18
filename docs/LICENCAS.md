@@ -124,6 +124,14 @@ bloqueio do teste. Com um pacote antigo, o teste nunca terminaria.
 
 O app lê essa licença do Windows sozinho.
 
+> **Importante:** quando um app grátis passa a ser pago, quem já o baixou de
+> graça continua com a licença completa para sempre. Essa regra é da Microsoft.
+> Por isso, o primeiro envio à Store deve ser o pacote 0.3.0, já com o preço e a
+> avaliação.
+>
+> O pacote da Store só é gerado depois que a chave pública da parte A estiver
+> no app. Até lá, o CI avisa e não gera o pacote.
+
 ## E. No dia a dia
 
 - **"Não recebi a chave"**:
@@ -143,6 +151,8 @@ O app lê essa licença do Windows sozinho.
 - **Mexeu no código do script?** Abra **Implantar → Gerenciar implantações**,
   clique no lápis, escolha **Nova versão** e depois **Implantar**. O URL
   continua o mesmo.
+- **Segurança da planilha**: o que o comprador digita, como o nome, entra
+  sempre como texto. Um nome começando com "=" não vira fórmula.
 - **Dados pessoais**:
   - A planilha guarda o nome e o e-mail dos compradores.
   - A aba Recebidos guarda tudo o que a plataforma enviou. Isso pode incluir
