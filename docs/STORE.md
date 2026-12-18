@@ -1,4 +1,4 @@
-# Publicar o CreatorDoc na Microsoft Store
+# Publicar o IMUNIXX na Microsoft Store
 
 Por que a Loja: a Microsoft assina o app, o Windows deixa de mostrar o aviso azul
 e quem instala só clica em **Obter** (ADR 0007). Tudo aqui é gratuito.
@@ -15,18 +15,18 @@ Partes que só o responsável pela conta pode fazer: os passos 1, 2, 4 e 5. O pa
 
 ## 2. Reservar o nome e copiar a identidade do app
 1. No Partner Center, abra **Apps e jogos → Novo produto → App MSIX ou PWA**.
-2. Reserve o nome **CreatorDoc**. Se já estiver em uso, tente
-   "CreatorDoc — Organizador de Conteúdo" e avise o Claude.
+2. Reserve o nome **IMUNIXX**. Se já estiver em uso, tente
+   "IMUNIXX — Organizador de Conteúdo" e avise o Claude.
 3. Abra o app criado → **Gerenciamento de produtos → Identidade do produto**.
 4. Copie os três valores e mande para o Claude no chat. Eles não são senhas;
    são públicos e vão dentro do pacote:
-   - `Package/Identity/Name` (ex.: `12345Fulano.CreatorDoc`)
+   - `Package/Identity/Name` (ex.: `12345Fulano.IMUNIXX`)
    - `Package/Identity/Publisher` (começa com `CN=`)
    - `Package/Properties/PublisherDisplayName`
 
 ## 3. Gerar o pacote (Claude)
 O Claude grava os valores em `src-tauri/store/identity.json` e publica a versão.
-O workflow de publicação gera o arquivo `CreatorDoc_X.Y.Z_x64.msix` no artefato
+O workflow de publicação gera o arquivo `IMUNIXX_X.Y.Z_x64.msix` no artefato
 **creatordoc-microsoft-store** da execução (aba **Actions** do repositório
 `creatordoc` → a execução da versão → **Artifacts**). Baixe e descompacte o zip.
 

@@ -1,4 +1,4 @@
-# Auditoria de custo — CreatorDoc 0.1.0
+# Auditoria de custo — IMUNIXX 0.1.1
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo

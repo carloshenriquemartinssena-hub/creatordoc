@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Microsoft Store package of CreatorDoc (ADR 0007). scripts/build-msix.ps1 fills
+  Microsoft Store package of IMUNIXX (ADR 0007). scripts/build-msix.ps1 fills
   the fields in double braces: the identity comes from store/identity.json (copied from
   Partner Center), the version from tauri.conf.json. The Store signs the package.
 -->
@@ -11,7 +11,7 @@
   IgnorableNamespaces="uap rescap">
   <Identity Name="{{NAME}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>CreatorDoc</DisplayName>
+    <DisplayName>IMUNIXX</DisplayName>
     <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>Organize ideias, roteiros, produção e calendário dos seus conteúdos, com seus dados no seu computador.</Description>
@@ -23,9 +23,9 @@
     <Resource Language="pt-BR" />
   </Resources>
   <Applications>
-    <Application Id="CreatorDoc" Executable="CreatorDoc.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="IMUNIXX" Executable="IMUNIXX.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="CreatorDoc"
+        DisplayName="IMUNIXX"
         Description="Organize ideias, roteiros, produção e calendário dos seus conteúdos."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"

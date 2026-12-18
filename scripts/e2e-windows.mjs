@@ -1,4 +1,4 @@
-// Drives the real CreatorDoc window on Windows through WebView2's DevTools
+// Drives the real IMUNIXX window on Windows through WebView2's DevTools
 // port and walks the first-use path where a beta tester saw the app close:
 // filling the creator profile, then visiting every module and creating an idea
 // and a content item. scripts/e2e-windows.ps1 starts the app and checks that it
@@ -29,6 +29,27 @@ const step = async (name, fn) => {
   await page.waitForTimeout(400);
   console.log("ok");
 };
+
+// Second run (ADR 0008): the data folder was renamed to the old CreatorDoc one
+// before starting, so IMUNIXX has to bring the profile and the idea back.
+if (process.argv[3] === "check-import") {
+  await page.getByText("Overview").first().waitFor({ timeout: 30_000 });
+  const status = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("app_status"));
+  console.log(`legacyDataImported: ${status.legacyDataImported}, data: ${status.database.dataDir}`);
+  await step("the idea created under the old name is there", async () => {
+    await page.evaluate(() => (window.location.hash = "#/ideavault"));
+    await page.getByText("Pão de fermentação natural sem segredo").first().waitFor({ state: "attached" });
+  });
+  await step("the profile came too", async () => {
+    await page.evaluate(() => (window.location.hash = "#/settings/profile"));
+    const niche = page.getByPlaceholder("Ex.: tecnologia acessível, culinária vegana");
+    await niche.waitFor();
+    await page.waitForTimeout(800);
+    if ((await niche.inputValue()) !== "Culinária caseira") throw new Error("profile not imported");
+  });
+  await browser.close();
+  process.exit(status.legacyDataImported && !problems.some((p) => p.startsWith("page error")) ? 0 : 1);
+}
 
 await page.getByText("Preencher perfil").waitFor({ timeout: 30_000 });
 

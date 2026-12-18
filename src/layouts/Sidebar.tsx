@@ -85,7 +85,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           <rect x="5" y="9.4" width="7" height="1.3" rx=".65" fill="#9C9EA6" />
           <rect x="5" y="12" width="5" height="1.3" rx=".65" fill="#9C9EA6" />
         </svg>
-        <span className="condensed text-[15px] font-semibold tracking-[-0.01em]">CreatorDoc</span>
+        <span className="condensed text-[15px] font-semibold tracking-[-0.01em]">IMUNIXX</span>
         {BETA && <BetaBadge />}
       </div>
 

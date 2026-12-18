@@ -240,7 +240,7 @@ function BackupSection() {
       >
         <p className="text-sm text-ink-muted">
           Seus dados atuais serão substituídos pelo backup <span className="text-ink">{confirm?.label}</span>. Antes disso,
-          o CreatorDoc guarda uma cópia do estado atual, então você pode voltar atrás.
+          o IMUNIXX guarda uma cópia do estado atual, então você pode voltar atrás.
         </p>
       </Dialog>
     </>
@@ -339,7 +339,7 @@ function UpdatesBlock() {
                 Versão <span className="tabular">{u.version}</span> disponível
               </div>
               {u.notes && <p className="mt-1 line-clamp-4 text-xs whitespace-pre-line text-ink-muted">{u.notes}</p>}
-              <p className="mt-1 text-xs text-ink-faint">Antes de instalar, o CreatorDoc faz um backup dos seus dados. O app reinicia ao final.</p>
+              <p className="mt-1 text-xs text-ink-faint">Antes de instalar, o IMUNIXX faz um backup dos seus dados. O app reinicia ao final.</p>
             </>
           )}
           {u.status === "installing" && (
@@ -370,7 +370,7 @@ function FeedbackBlock() {
       <div className="min-w-0 flex-1">
         <p className="text-sm">Encontrou um problema ou tem uma ideia?</p>
         <p className="mt-0.5 text-xs text-ink-faint">
-          Abre a página de discussões do CreatorDoc no navegador. Para escrever lá é preciso uma conta gratuita no GitHub.
+          Abre a página de discussões do IMUNIXX no navegador. Para escrever lá é preciso uma conta gratuita no GitHub.
         </p>
       </div>
       <Button onClick={() => openExternal(RELEASE_NOTES_URL)} variant="ghost">
@@ -423,7 +423,7 @@ function AboutSection() {
         ))}
       </dl>
       <p className="mt-6 max-w-[62ch] text-xs leading-relaxed text-ink-faint">
-        Seus dados ficam neste computador. O CreatorDoc não exige conta e não envia suas ideias para nenhum servidor.
+        Seus dados ficam neste computador. O IMUNIXX não exige conta e não envia suas ideias para nenhum servidor.
       </p>
       {BETA && (
         <p className="mt-2 max-w-[62ch] text-xs leading-relaxed text-ink-faint">
@@ -467,7 +467,7 @@ function FeaturesSection() {
       <p className="mt-4 text-xs text-ink-faint">
         {external.length === 0
           ? "Nenhum recurso desta versão envia dados para fora do seu computador."
-          : "Antes de enviar qualquer conteúdo para um serviço externo, o CreatorDoc mostra o que vai sair e para onde."}{" "}
+          : "Antes de enviar qualquer conteúdo para um serviço externo, o IMUNIXX mostra o que vai sair e para onde."}{" "}
         Novos recursos chegam por atualização, sem cobrança.
       </p>
     </div>
@@ -552,7 +552,7 @@ export function Settings() {
             <Section
               id="features"
               title="Recursos e custos"
-              description="O CreatorDoc não tem mensalidade nem custos escondidos. Cada recurso diz se funciona só no seu computador ou se fala com algum serviço externo, e quem pagaria por isso."
+              description="O IMUNIXX não tem mensalidade nem custos escondidos. Cada recurso diz se funciona só no seu computador ou se fala com algum serviço externo, e quem pagaria por isso."
             >
               <FeaturesSection />
             </Section>
@@ -563,7 +563,7 @@ export function Settings() {
             >
               <UpdatesBlock />
             </Section>
-            <Section id="about" title="Sobre o CreatorDoc">
+            <Section id="about" title="Sobre o IMUNIXX">
               <AboutSection />
             </Section>
           </div>

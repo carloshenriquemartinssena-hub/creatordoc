@@ -1,8 +1,8 @@
 [package]
 name = "creatordoc"
-version = "0.1.0"
-description = "CreatorDoc — Your Personal Content Operating System"
-authors = ["CreatorDoc"]
+version = "0.1.1"
+description = "IMUNIXX — Your Personal Content Operating System"
+authors = ["IMUNIXX"]
 edition = "2021"
 rust-version = "1.77"
 

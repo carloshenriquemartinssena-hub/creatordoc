@@ -1,9 +1,9 @@
 {
   "name": "creatordoc",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
-  "description": "CreatorDoc — Your Personal Content Operating System",
+  "description": "IMUNIXX — Your Personal Content Operating System",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -6,6 +6,7 @@ use tauri::State;
 
 use crate::database::{Database, DbStatus};
 use crate::distribution::Distribution;
+use crate::legacy::Imported;
 use crate::error::{AppError, AppResult};
 
 #[derive(Serialize)]
@@ -16,6 +17,8 @@ pub struct AppStatus {
     pub os: String,
     /// "store" when installed by the Microsoft Store, which then delivers updates.
     pub distribution: &'static str,
+    /// True on the first start after the rename, when the CreatorDoc data was copied.
+    pub legacy_data_imported: bool,
     pub database: DbStatus,
 }
 
@@ -24,12 +27,14 @@ pub fn app_status(
     app: tauri::AppHandle,
     db: State<'_, Arc<Database>>,
     distribution: State<'_, Distribution>,
+    imported: State<'_, Imported>,
 ) -> AppStatus {
     AppStatus {
         app_version: app.package_info().version.to_string(),
         sqlite_version: rusqlite::version().to_string(),
         os: std::env::consts::OS.to_string(),
         distribution: distribution.as_str(),
+        legacy_data_imported: imported.0,
         database: db.status(),
     }
 }

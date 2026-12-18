@@ -51,6 +51,8 @@ export interface AppStatus {
   os: string;
   /** "store": installed by the Microsoft Store, which delivers the updates. */
   distribution: "direct" | "store";
+  /** First start after the rename: the CreatorDoc data was copied (ADR 0008). */
+  legacyDataImported: boolean;
   database: {
     ready: boolean;
     error: string | null;
@@ -93,7 +95,7 @@ export const native = {
     const picked = await open({
       multiple: false,
       directory: false,
-      filters: [{ name: "Backup do CreatorDoc", extensions: ["sqlite3", "sqlite", "db"] }],
+      filters: [{ name: "Backup do IMUNIXX", extensions: ["sqlite3", "sqlite", "db"] }],
     });
     return typeof picked === "string" ? picked : null;
   },

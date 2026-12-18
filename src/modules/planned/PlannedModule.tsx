@@ -21,7 +21,7 @@ export function PlannedModule({ module: m }: { module: ModuleDef }) {
           <p className="mt-3 text-sm text-ink-muted">
             {m.status === "building"
               ? "Este módulo está sendo construído agora e chega na próxima atualização. Nada aqui funciona ainda, por isso ele não aparece como disponível."
-              : "Este módulo faz parte do plano do CreatorDoc e chegará em uma atualização futura."}
+              : "Este módulo faz parte do plano do IMUNIXX e chegará em uma atualização futura."}
           </p>
           <h3 className="mt-10 mb-3 text-xs text-ink-faint">O que ele vai fazer</h3>
           <ul className="space-y-2.5">

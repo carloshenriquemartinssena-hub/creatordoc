@@ -378,7 +378,7 @@ function GoalsSection() {
         list.length === 0 &&
         goals.isSuccess && (
           <p className="rounded-panel border border-line px-4 py-5 text-sm text-ink-faint">
-            Defina quanto quer publicar, produzir ou trabalhar por semana ou por mês. O progresso é contado pelo que você faz no CreatorDoc.
+            Defina quanto quer publicar, produzir ou trabalhar por semana ou por mês. O progresso é contado pelo que você faz no IMUNIXX.
           </p>
         )
       )}

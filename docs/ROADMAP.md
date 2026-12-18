@@ -59,8 +59,11 @@ Legenda: [x] concluído e testado · [ ] pendente
 - [x] Pacote MSIX + teste de instalação no CI; dados em `LocalState`; atualizador
       interno desligado na cópia da Loja; log de falhas (panic) no arquivo de log
 - [x] Guia de envio (`docs/STORE.md`), textos e capturas da listagem, política de privacidade
-- [ ] Conta de desenvolvedor no Partner Center e identidade em `src-tauri/store/identity.json`
+- [x] Conta de desenvolvedor no Partner Center (editor `CN=8664ED58-…`)
+- [ ] `Package/Identity/Name` em `src-tauri/store/identity.json`
 - [ ] Primeiro envio à Microsoft Store e certificação
+- [x] Nome IMUNIXX e identificador `app.imunixx.desktop`, com cópia dos dados do
+      CreatorDoc na primeira abertura (ADR 0008)
 - [ ] Revisão dos 12 critérios de aceite (spec §22)
 
 ## Expansão — inteligência, produtividade e IA do usuário

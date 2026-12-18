@@ -4,13 +4,13 @@ Copie cada bloco para o campo de mesmo nome no Partner Center. Só descreve o qu
 o app já faz; módulos planejados não entram na lista de recursos.
 
 ## Nome
-CreatorDoc
+IMUNIXX
 
 ## Descrição curta
 Organize ideias, produção e calendário dos seus conteúdos. Seus dados ficam no seu computador.
 
 ## Descrição
-O CreatorDoc é o lugar para organizar todo o seu trabalho de criador de conteúdo: das ideias soltas até o que já foi publicado.
+O IMUNIXX é o lugar para organizar todo o seu trabalho de criador de conteúdo: das ideias soltas até o que já foi publicado.
 
 Ele funciona sem internet e sem conta. Tudo o que você escreve fica no seu computador, com backups automáticos e exportação completa dos seus dados quando você quiser.
 
@@ -54,7 +54,7 @@ Envie os arquivos de `docs/store/screenshots/` nesta ordem, com as legendas:
 5. `5-productivity.png` — Metas e tempo de cada etapa
 
 ## Justificativa de funcionalidade restrita (runFullTrust)
-CreatorDoc is a desktop (Win32) application built with Tauri and packaged as MSIX. runFullTrust is required for every packaged desktop application. The app stores the user's data in a local SQLite database inside its package LocalState folder, creates local backups, and opens files the user explicitly links to their content items. It does not install drivers or services, does not update itself (updates come only from the Store) and does not collect data.
+IMUNIXX is a desktop (Win32) application built with Tauri and packaged as MSIX. runFullTrust is required for every packaged desktop application. The app stores the user's data in a local SQLite database inside its package LocalState folder, creates local backups, and opens files the user explicitly links to their content items. It does not install drivers or services, does not update itself (updates come only from the Store) and does not collect data.
 
 ## Notas para certificação
 No account or sign-in is needed. On first launch, the Overview screen suggests filling in an optional creator profile; the app is fully usable offline. Modules marked "Planejado" (planned) are shown as upcoming and are not yet functional by design.

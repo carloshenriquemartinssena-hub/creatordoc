@@ -32,7 +32,7 @@ describe("availability (§15.7)", () => {
     const def = { ...feature("productivity"), released: false };
     expect(availability(def, desktop, false)).toEqual({
       state: "disabled",
-      reason: "Ainda não liberado nesta versão do CreatorDoc.",
+      reason: "Ainda não liberado nesta versão do IMUNIXX.",
     });
     // Development builds resolve it for real.
     expect(availability(def, desktop, true).state).toBe("available");

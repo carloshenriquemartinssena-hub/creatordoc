@@ -29,7 +29,7 @@ export function migrate(db: Database) {
   const current = Number(db.exec("SELECT COALESCE(MAX(version), 0) FROM app_migrations")[0]?.values[0]?.[0] ?? 0);
   const latest = MIGRATIONS.at(-1)?.version ?? 0;
   if (current > latest) {
-    throw new DbError("database_unavailable", "Banco criado por uma versão mais nova do CreatorDoc.");
+    throw new DbError("database_unavailable", "Banco criado por uma versão mais nova do IMUNIXX.");
   }
   for (const m of MIGRATIONS.filter((m) => m.version > current)) {
     db.exec("BEGIN");

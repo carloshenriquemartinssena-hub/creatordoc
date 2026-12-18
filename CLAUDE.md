@@ -1,4 +1,4 @@
-# CreatorDoc — memória do projeto
+# IMUNIXX (antigo CreatorDoc) — memória do projeto
 
 > Leia isto antes de qualquer trabalho. Depois: `docs/SPEC.md` (especificação mestre,
 > fonte da verdade), `docs/SPEC-EXPANSION.md` (expansão + custo zero; vence em custos,
@@ -8,7 +8,8 @@
 > `docs/RELEASING.md` (publicar versões) e `docs/STORE.md` (Microsoft Store).
 
 ## O produto
-App desktop (Windows 10/11 primeiro, mobile depois) para criadores de conteúdo
+**IMUNIXX** (nome oficial desde 18/12/2026; ADR 0008 — o código e os repositórios
+ainda usam "creatordoc" internamente). App desktop (Windows 10/11 primeiro, mobile depois) para criadores de conteúdo
 organizarem ideias, planejarem, produzirem e, no futuro, publicarem. **Local-first**,
 pagamento único, sem conta obrigatória. Idioma da interface: pt-BR.
 

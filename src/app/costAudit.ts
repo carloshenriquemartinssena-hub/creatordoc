@@ -24,7 +24,7 @@ export function buildCostAudit(features: readonly FeatureDef[], deps: Dependenci
   const disabled = features.filter((f) => !f.released);
   const releasedDev = developer.filter((f) => f.released);
 
-  return `# Auditoria de custo — CreatorDoc ${appVersion}
+  return `# Auditoria de custo — IMUNIXX ${appVersion}
 
 > Gerado por \`pnpm audit:cost\` a partir de \`src/app/features.ts\`, \`package.json\` e
 > \`src-tauri/Cargo.toml\`. Não edite à mão: um teste falha se este arquivo

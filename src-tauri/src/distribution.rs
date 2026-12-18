@@ -76,17 +76,17 @@ mod tests {
 
     #[test]
     fn reads_the_family_name_of_a_store_install() {
-        let exe = p(r"C:\Program Files\WindowsApps\12345CarlosSena.CreatorDoc_0.2.0.0_x64__8wekyb3d8bbwe\CreatorDoc.exe");
-        assert_eq!(package_family_name(&exe).as_deref(), Some("12345CarlosSena.CreatorDoc_8wekyb3d8bbwe"));
+        let exe = p(r"C:\Program Files\WindowsApps\12345CarlosSena.IMUNIXX_0.2.0.0_x64__8wekyb3d8bbwe\IMUNIXX.exe");
+        assert_eq!(package_family_name(&exe).as_deref(), Some("12345CarlosSena.IMUNIXX_8wekyb3d8bbwe"));
     }
 
     #[test]
     fn ordinary_installs_are_not_packaged() {
         for s in [
-            r"C:\Users\ana\AppData\Local\CreatorDoc\CreatorDoc.exe",
-            r"C:\Program Files\CreatorDoc\CreatorDoc.exe",
-            r"C:\Program Files\WindowsApps\CreatorDoc.exe",
-            r"C:\Program Files\WindowsApps\not_a_package\CreatorDoc.exe",
+            r"C:\Users\ana\AppData\Local\IMUNIXX\IMUNIXX.exe",
+            r"C:\Program Files\IMUNIXX\IMUNIXX.exe",
+            r"C:\Program Files\WindowsApps\IMUNIXX.exe",
+            r"C:\Program Files\WindowsApps\not_a_package\IMUNIXX.exe",
         ] {
             assert_eq!(package_family_name(&p(s)), None, "{s}");
         }
@@ -95,9 +95,9 @@ mod tests {
     #[test]
     fn uses_local_state_only_when_windows_created_it() {
         let tmp = tempfile::tempdir().unwrap();
-        let exe = p(r"C:\Program Files\WindowsApps\Pub.CreatorDoc_0.2.0.0_x64__abc123\CreatorDoc.exe");
+        let exe = p(r"C:\Program Files\WindowsApps\Pub.IMUNIXX_0.2.0.0_x64__abc123\IMUNIXX.exe");
         assert_eq!(store_data_dir(&exe, tmp.path()), None);
-        let state = tmp.path().join("Packages").join("Pub.CreatorDoc_abc123").join("LocalState");
+        let state = tmp.path().join("Packages").join("Pub.IMUNIXX_abc123").join("LocalState");
         std::fs::create_dir_all(&state).unwrap();
         assert_eq!(store_data_dir(&exe, tmp.path()), Some(state));
     }

@@ -57,7 +57,7 @@ export function LogActivityDialog({
       open={open}
       onClose={onClose}
       title="Registrar atividade"
-      description="Trabalho feito fora do CreatorDoc também conta para o seu heatmap."
+      description="Trabalho feito fora do IMUNIXX também conta para o seu heatmap."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

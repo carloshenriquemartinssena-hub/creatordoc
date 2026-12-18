@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/layouts/AppShell";
-import { errorMessage } from "@/components/ui/Toast";
+import { errorMessage, toast } from "@/components/ui/Toast";
 import { TauriDriver } from "@/services/db/tauri";
 import type { SqlDriver } from "@/services/db/types";
 import { isDesktop, native, type AppStatus } from "@/services/native";
@@ -50,6 +50,7 @@ export function App() {
     starting.current = true;
     try {
       let appVersion = "0.1.0 (navegador)";
+      let legacyImported = false;
       if (isDesktop) {
         const status = await native.appStatus();
         setUpdatesManagedByStore(status.distribution === "store");
@@ -58,9 +59,20 @@ export function App() {
           return;
         }
         appVersion = status.appVersion;
+        legacyImported = status.legacyDataImported;
       }
       const session = await createSession(await openDriver());
       setBoot({ state: "ready", session, appVersion });
+      if (legacyImported) {
+        setTimeout(
+          () =>
+            toast.ok("Seus dados do CreatorDoc vieram junto. A versão antiga pode ser desinstalada no Windows.", {
+              label: "Entendi",
+              run: () => {},
+            }),
+          1500,
+        );
+      }
     } catch (e) {
       setBoot({ state: "error", message: errorMessage(e) });
     } finally {
@@ -87,7 +99,7 @@ export function App() {
       {boot.state === "error" && (
         <div className="flex h-full items-center justify-center p-8">
           <div className="max-w-md">
-            <h1 className="condensed text-[22px] font-semibold">O CreatorDoc não conseguiu iniciar</h1>
+            <h1 className="condensed text-[22px] font-semibold">O IMUNIXX não conseguiu iniciar</h1>
             <p className="mt-2 text-sm text-ink-muted">{boot.message}</p>
             <button type="button" onClick={() => void start()} className="mt-5 text-sm text-tally hover:underline">
               Tentar novamente

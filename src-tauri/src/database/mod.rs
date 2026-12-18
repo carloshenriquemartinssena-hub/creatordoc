@@ -89,7 +89,7 @@ fn open_and_migrate(paths: &Paths) -> AppResult<Connection> {
     let damaged = |detail: String| {
         log::error!("database integrity problem: {detail}");
         AppError::DatabaseUnavailable(
-            "o arquivo de dados está danificado ou não é um banco do CreatorDoc".into(),
+            "o arquivo de dados está danificado ou não é um banco do IMUNIXX".into(),
         )
     };
     let mut conn = Connection::open(&paths.db_path)?;

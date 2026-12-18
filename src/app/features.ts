@@ -284,7 +284,7 @@ export interface Availability {
  */
 export function availability(def: FeatureDef, ctx: FeatureContext, devBuild = DEV_FEATURES_BUILD): Availability {
   if (!def.released && !devBuild) {
-    return { state: "disabled", reason: "Ainda não liberado nesta versão do CreatorDoc." };
+    return { state: "disabled", reason: "Ainda não liberado nesta versão do IMUNIXX." };
   }
   if (def.costClasses.includes("D") && !def.authorization) {
     return { state: "disabled", reason: "Depende de infraestrutura do desenvolvedor sem autorização." };

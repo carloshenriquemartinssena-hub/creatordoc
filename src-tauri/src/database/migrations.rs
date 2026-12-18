@@ -75,7 +75,7 @@ pub fn pending(conn: &Connection) -> AppResult<Vec<&'static Migration>> {
     let current = current_version(conn)?;
     if current > latest_version() {
         return Err(AppError::DatabaseUnavailable(format!(
-            "o banco de dados foi criado por uma versão mais nova do CreatorDoc (esquema {current}, \
+            "o banco de dados foi criado por uma versão mais nova do IMUNIXX (esquema {current}, \
              esta versão conhece até {}). Atualize o aplicativo para abrir seus dados.",
             latest_version()
         )));

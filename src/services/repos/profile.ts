@@ -148,7 +148,7 @@ export async function getProfile(s: Session): Promise<CreatorProfile> {
   };
 }
 
-/** True when the creator has told CreatorDoc enough for recommendations to use. */
+/** True when the creator has told IMUNIXX enough for recommendations to use. */
 export function profileIsFilled(p: CreatorProfile): boolean {
   return p.mainNiche.trim() !== "" && p.platforms.length > 0;
 }

@@ -176,7 +176,7 @@ pub fn verify(path: &Path) -> AppResult<VerifyReport> {
         conn.query_row("SELECT MAX(version) FROM app_migrations", [], |r| r.get(0));
     match schema_version {
         Ok(Some(v)) => Ok(VerifyReport { ok: true, schema_version: v, message: "ok".into() }),
-        _ => Ok(VerifyReport { ok: false, schema_version: 0, message: "o arquivo não é um banco do CreatorDoc".into() }),
+        _ => Ok(VerifyReport { ok: false, schema_version: 0, message: "o arquivo não é um banco do IMUNIXX".into() }),
     }
 }
 
@@ -210,7 +210,7 @@ fn check_restorable(src: &Path) -> AppResult<()> {
     }
     if report.schema_version > migrations::latest_version() {
         return Err(AppError::InvalidBackup(
-            "este backup foi criado por uma versão mais nova do CreatorDoc; atualize o aplicativo".into(),
+            "este backup foi criado por uma versão mais nova do IMUNIXX; atualize o aplicativo".into(),
         ));
     }
     Ok(())

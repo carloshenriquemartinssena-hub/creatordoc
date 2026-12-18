@@ -20,7 +20,7 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected version '$version'
 $msixVersion = "$version.0"
 
 if ($Test) {
-  $identity = @{ name = "CreatorDoc.Test"; publisher = "CN=CreatorDoc Test"; publisherDisplayName = "CreatorDoc (teste)" }
+  $identity = @{ name = "IMUNIXX.Test"; publisher = "CN=IMUNIXX Test"; publisherDisplayName = "IMUNIXX (teste)" }
 } else {
   $identity = Get-Content (Join-Path $tauri "store/identity.json") -Raw | ConvertFrom-Json
   foreach ($k in "name", "publisher", "publisherDisplayName") {
@@ -29,7 +29,7 @@ if ($Test) {
     }
   }
 }
-if (-not $Out) { $Out = Join-Path $root "CreatorDoc_${version}_x64.msix" }
+if (-not $Out) { $Out = Join-Path $root "IMUNIXX_${version}_x64.msix" }
 
 # Windows SDK tools (present on GitHub's Windows runners and with Visual Studio).
 $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
@@ -42,7 +42,7 @@ if (-not (Test-Path $exe)) { throw "Release executable not found at $exe. Run 'p
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("creatordoc-msix-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path (Join-Path $stage "Assets") | Out-Null
 try {
-  Copy-Item $exe (Join-Path $stage "CreatorDoc.exe")
+  Copy-Item $exe (Join-Path $stage "IMUNIXX.exe")
   foreach ($icon in "Square44x44Logo", "Square71x71Logo", "Square150x150Logo", "StoreLogo") {
     Copy-Item (Join-Path $tauri "icons/$icon.png") (Join-Path $stage "Assets/$icon.png")
   }

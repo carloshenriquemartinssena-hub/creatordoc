@@ -101,7 +101,7 @@ jobs:
           # The tag is created in the public repository, on its own main branch
           # (this repository's commits do not exist there).
           releaseCommitish: main
-          releaseName: CreatorDoc v__VERSION__
+          releaseName: IMUNIXX v__VERSION__
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
@@ -123,6 +123,6 @@ jobs:
           pwsh scripts/build-msix.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: creatordoc-microsoft-store
+          name: imunixx-microsoft-store
           path: "*.msix"
           if-no-files-found: ignore

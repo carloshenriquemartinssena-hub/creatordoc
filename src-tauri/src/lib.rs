@@ -1,4 +1,4 @@
-//! CreatorDoc desktop core.
+//! IMUNIXX desktop core.
 //!
 //! Module map (spec §19): `database` (connection, migrations, backups, SQL
 //! bridge), `commands` (IPC surface). `security`, `integrations`, `sync`,
@@ -8,6 +8,7 @@ mod commands;
 mod database;
 mod distribution;
 mod error;
+mod legacy;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -48,11 +49,27 @@ pub fn run() {
             log_panics();
             let (data_dir, distribution) = distribution::detect(app.path().app_data_dir()?);
             log::info!(
-                "CreatorDoc {} starting ({} install)",
+                "IMUNIXX {} starting ({} install)",
                 app.package_info().version,
                 distribution.as_str()
             );
             app.manage(distribution);
+
+            // Data of the same installation under its old name (ADR 0008).
+            let mut imported = false;
+            if distribution == distribution::Distribution::Direct {
+                if let Some(parent) = data_dir.parent() {
+                    match legacy::import(&data_dir, &parent.join(legacy::LEGACY_IDENTIFIER)) {
+                        Ok(true) => {
+                            log::info!("data of the CreatorDoc installation imported");
+                            imported = true;
+                        }
+                        Ok(false) => {}
+                        Err(e) => log::error!("could not import the CreatorDoc data: {e}"),
+                    }
+                }
+            }
+            app.manage(legacy::Imported(imported));
             let db = Arc::new(Database::open(Paths::new(data_dir)));
             app.manage(db.clone());
 
@@ -80,5 +97,5 @@ pub fn run() {
             commands::backup::backup_restore,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running CreatorDoc");
+        .expect("error while running IMUNIXX");
 }

@@ -7,7 +7,7 @@ import { PLATFORMS, STAGE_LABEL, type Platform, type Stage } from "./content";
 
 /**
  * Creator Productivity (docs/SPEC-EXPANSION.md §7, ADR 0005). Every number is
- * counted from what the creator did inside CreatorDoc: activities, stage moves
+ * counted from what the creator did inside IMUNIXX: activities, stage moves
  * in the content history and work sessions recorded by hand. Nothing is
  * estimated and nothing outside the app is watched.
  */
