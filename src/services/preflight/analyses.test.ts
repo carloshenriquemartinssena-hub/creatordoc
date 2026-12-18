@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { measurePixels, runCover, type CoverInput } from "./cover";
 import { HOOK_WORDS, runHook } from "./hook";
-import { qualityRules, runQuality } from "./quality";
+import { cutAtWord, qualityRules, runQuality } from "./quality";
 import { hashtags, utf8Bytes } from "./text";
 import type { PreflightInputs } from "./types";
 
@@ -42,6 +42,15 @@ describe("Publication Quality Lab", () => {
     expect(rules({ title: "Antes <depois>" })).toContain("yt.title.angle");
     expect(rules({ description: "é".repeat(2501) })).toContain("yt.description.bytes");
     expect(rules({ description: "é".repeat(2500) })).not.toContain("yt.description.bytes");
+  });
+
+  it("suggests a shorter title that ends on a whole word", () => {
+    const title = "PÃO DE FERMENTAÇÃO NATURAL: O GUIA DEFINITIVO PARA QUEM NUNCA FEZ LEVAIN EM CASA E QUER ACERTAR DE PRIMEIRA";
+    const cut = cutAtWord(title, 100);
+    expect(cut).toBe("PÃO DE FERMENTAÇÃO NATURAL: O GUIA DEFINITIVO PARA QUEM NUNCA FEZ LEVAIN EM CASA E QUER ACERTAR");
+    expect(cutAtWord("Receita: parte um", 9)).toBe("Receita");
+    expect(cutAtWord("um " + "b".repeat(20), 10)).toBe("um bbbbbbb");
+    expect(cutAtWord("curto", 10)).toBe("curto");
   });
 
   it("knows Instagram's 5 hashtags and offers a caption that keeps the first five", () => {

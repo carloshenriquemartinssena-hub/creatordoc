@@ -53,6 +53,28 @@ export const REFERENCES = {
   speech: "Estimativa do IMUNIXX: 150 palavras por minuto, ritmo de fala natural em português.",
 } as const;
 
+/** The first `max` characters, ending on a whole word when one is near. */
+export function cutAtWord(text: string, max: number): string {
+  const chars = [...text];
+  if (chars.length <= max) return text;
+  const head = chars.slice(0, max).join("");
+  const next = chars[max]!;
+  const space = head.search(/\s\S*$/);
+  const whole = /\s/.test(next) || space < max / 2 ? head : head.slice(0, space);
+  let out = whole.replace(/[\s:;,.\-–—|/]+$/u, "");
+  // A cut that ends on "de", "e", "para"… reads as broken; drop those words.
+  for (;;) {
+    const m = /\s(\S+)$/u.exec(out);
+    if (!m || !DANGLING.has(m[1]!.toLocaleLowerCase("pt-BR"))) break;
+    out = out.slice(0, m.index).replace(/[\s:;,.\-–—|/]+$/u, "");
+  }
+  return out;
+}
+
+const DANGLING = new Set(
+  "a o as os e de da do das dos em na no nas nos para pra com sem por que ou um uma ao à the and of to for with in on or".split(" "),
+);
+
 interface Rule {
   id: string;
   label: string;
@@ -74,7 +96,7 @@ const RULES: Rule[] = [
     check(i) {
       const n = charCount(i.title);
       if (n <= LIMITS.youtube.titleMax) return null;
-      const cut = [...i.title].slice(0, LIMITS.youtube.titleMax).join("");
+      const cut = cutAtWord(i.title, LIMITS.youtube.titleMax);
       return draft("yt.title.max", {
         kind: "objective",
         field: "title",
@@ -83,7 +105,7 @@ const RULES: Rule[] = [
         why: "O YouTube não aceita salvar um título maior que isso.",
         action: `Encurte em pelo menos ${n - LIMITS.youtube.titleMax} caracteres.`,
         reference: REFERENCES.ytTitle,
-        suggestion: cut.trimEnd(),
+        suggestion: cut,
       });
     },
   },
