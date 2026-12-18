@@ -94,9 +94,12 @@ pub fn code_from_request(request: &str, nonce: &str) -> Option<String> {
 const PAGE_OK: &str = "<!doctype html><meta charset=utf-8><title>IMUNIXX</title><body style=\"font:16px system-ui;background:#16171a;color:#e8e6e1;display:grid;place-items:center;height:100vh;margin:0\"><div><h1 style=\"font-size:20px\">Conectado.</h1><p>Pode fechar esta aba e voltar ao IMUNIXX.</p></div>";
 const PAGE_BAD: &str = "<!doctype html><meta charset=utf-8><title>IMUNIXX</title><body style=\"font:16px system-ui;background:#16171a;color:#e8e6e1;display:grid;place-items:center;height:100vh;margin:0\"><div><h1 style=\"font-size:20px\">Não deu certo.</h1><p>Volte ao IMUNIXX e tente conectar de novo.</p></div>";
 
-/// A listener on 127.0.0.1 with a random port and path.
+/// A listener on 127.0.0.1 with a random port and path. The browser opens
+/// `localhost`, which can resolve to ::1 first, so the same port is also
+/// listened on over IPv6 when the system allows it.
 pub struct Callback {
     listener: TcpListener,
+    v6: Option<TcpListener>,
     pub url: String,
     nonce: String,
 }
@@ -105,8 +108,19 @@ impl Callback {
     pub async fn bind() -> Result<Self, String> {
         let listener = TcpListener::bind("127.0.0.1:0").await.map_err(|e| format!("não foi possível abrir a porta local: {e}"))?;
         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+        let v6 = TcpListener::bind(("::1", port)).await.ok();
         let nonce = random_token(16)?;
-        Ok(Self { url: format!("http://localhost:{port}/callback/{nonce}"), listener, nonce })
+        Ok(Self { url: format!("http://localhost:{port}/callback/{nonce}"), listener, v6, nonce })
+    }
+
+    async fn accept(&self) -> std::io::Result<(tokio::net::TcpStream, std::net::SocketAddr)> {
+        match &self.v6 {
+            Some(v6) => tokio::select! {
+                r = self.listener.accept() => r,
+                r = v6.accept() => r,
+            },
+            None => self.listener.accept().await,
+        }
     }
 
     /// Waits for the browser to come back, up to `wait`, or until `cancel` is set.
@@ -116,7 +130,7 @@ impl Callback {
             if cancel.load(Ordering::SeqCst) {
                 return Err("Conexão cancelada.".into());
             }
-            let accept = tokio::time::timeout(Duration::from_millis(500), self.listener.accept()).await;
+            let accept = tokio::time::timeout(Duration::from_millis(500), self.accept()).await;
             if tokio::time::Instant::now() > deadline {
                 return Err("O tempo para concluir o login acabou. Tente de novo.".into());
             }
@@ -187,6 +201,22 @@ mod tests {
         s.read_to_string(&mut body).await.unwrap();
         assert!(body.contains("Conectado"));
         assert_eq!(waiter.await.unwrap().unwrap(), "OK123");
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn callback_over_ipv6_when_available() {
+        let cb = Callback::bind().await.unwrap();
+        if cb.v6.is_none() {
+            return; // no IPv6 loopback on this machine
+        }
+        let url = cb.url.clone();
+        let waiter = tokio::spawn(cb.code(Duration::from_secs(10), Arc::new(AtomicBool::new(false))));
+        let (port, path) = url.strip_prefix("http://localhost:").unwrap().split_once('/').unwrap();
+        let mut s = tokio::net::TcpStream::connect(format!("[::1]:{port}")).await.unwrap();
+        s.write_all(format!("GET /{path}?code=V6 HTTP/1.1\r\n\r\n").as_bytes()).await.unwrap();
+        let mut body = String::new();
+        s.read_to_string(&mut body).await.unwrap();
+        assert_eq!(waiter.await.unwrap().unwrap(), "V6");
     }
 
     #[tokio::test(flavor = "current_thread")]
