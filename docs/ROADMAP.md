@@ -106,12 +106,35 @@ B Produtividade (absorve "Goals" da Fase 2) → AI Provider Manager → Repurpos
 - [x] Testes: 19 Rust + 78 TypeScript; validação no navegador e no app desktop
       real (migração v3→v4 com backup prévio, sessão gravada pela ponte nativa)
 
+### Atualização 0.2.0 — Preflight, Strategy, Experiments e IA do usuário (18/12/2026)
+Plano `IMUNIX_Plano_Completo_Nova_Atualizacao.pdf`, aprovado; decisões no ADR 0009.
+- [x] Migração 0005 (só acréscimos): roteiro e duração no conteúdo, séries com
+      plano, revisões, avaliações, achados, capas, personas, experimentos
+- [x] Aviso de uso na primeira abertura (Configurações → Avisos e uso)
+- [x] **Creator Preflight**: Quality Lab (16 regras), Hook & Retention (7), Capas
+      (6, análise local), relatório com transparência, decisões que continuam
+      valendo entre avaliações, aprovação — metodologia em
+      `docs/PREFLIGHT-METHODOLOGY.md`
+- [x] **Content Strategy**: séries com plano, episódios em ordem, observações de
+      continuidade; lacunas do catálogo com evidência e "dispensar" por 90 dias
+- [x] **Experiments**: hipótese, uma variável, métricas decididas antes,
+      resultados à mão, leitura cautelosa, aprendizados
+- [x] **Conexões de IA** (opcionais): OpenRouter com login no navegador (OAuth
+      PKCE), Ollama local, chaves da OpenAI, Anthropic e Gemini no cofre do
+      Windows; consentimento por provedor e linha "vai enviar"; perfil como contexto
+- [x] IA no Preflight: aberturas para o roteiro, títulos e descrição checados
+      pelas regras, simulação de personas
+- [x] Percurso de primeiro uso no Windows cobre os módulos novos e o cofre
+- [ ] "Entrar com ChatGPT": depende de inscrição e aprovação da OpenAI (texto da
+      inscrição preparado para o responsável pelo produto)
+- [ ] Publisher e Creator Analytics (lerão a aprovação e os experimentos)
+
 ## Fase 2 — Workflow
 Asset Manager · Templates · Notificações locais ·
 Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge) · tema claro
 
 ## Fase 3 — Social Publisher
-OAuth + Windows Credential Manager (crate `keyring`) · adaptadores YouTube, TikTok,
+OAuth + Windows Credential Manager (crate `keyring`, já usado pelas Conexões de IA) · adaptadores YouTube, TikTok,
 Instagram · filas independentes · agendamento por plataforma
 
 ## Fase 4 — Carousel Studio
@@ -125,5 +148,5 @@ Instagram · filas independentes · agendamento por plataforma
 
 ## Decisões em aberto (para o responsável pelo produto)
 1. Certificado de assinatura de código para Windows (evita o alerta do SmartScreen).
-2. Nome e domínio oficiais para o identificador `app.creatordoc.desktop` — adiado
-   de propósito para a reta final; até lá o identificador provisório continua.
+2. ~~Nome e identificador oficiais~~ — resolvido em 18/12/2026: IMUNIXX,
+   `app.imunixx.desktop` (ADR 0008).

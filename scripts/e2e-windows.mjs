@@ -1,7 +1,8 @@
 // Drives the real IMUNIXX window on Windows through WebView2's DevTools
 // port and walks the first-use path where a beta tester saw the app close:
-// filling the creator profile, then visiting every module and creating an idea
-// and a content item. scripts/e2e-windows.ps1 starts the app and checks that it
+// filling the creator profile, then visiting every module, creating an idea,
+// a content item and a series, reviewing it in Creator Preflight and keeping an
+// AI key in the Windows vault. scripts/e2e-windows.ps1 starts the app and checks that it
 // is still running afterwards. Also runs against the browser preview:
 //   node scripts/e2e-windows.mjs http://localhost:1420/
 import { createRequire } from "node:module";
@@ -30,6 +31,17 @@ const step = async (name, fn) => {
   console.log("ok");
 };
 
+// First start shows the usage policy (0.2.0); a second run already accepted it.
+const acceptPolicy = async () => {
+  const agree = page.getByRole("button", { name: "Entendi e concordo" });
+  try {
+    await agree.waitFor({ timeout: 8_000 });
+    await agree.click();
+  } catch {
+    /* already accepted */
+  }
+};
+
 // Second run (ADR 0008): the data folder was renamed to the old CreatorDoc one
 // before starting, so IMUNIXX has to bring the profile and the idea back.
 if (process.argv[3] === "check-import") {
@@ -51,6 +63,8 @@ if (process.argv[3] === "check-import") {
   process.exit(status.legacyDataImported && !problems.some((p) => p.startsWith("page error")) ? 0 : 1);
 }
 
+await page.getByText("Overview").first().waitFor({ timeout: 30_000 });
+await step("accept the usage policy", acceptPolicy);
 await page.getByText("Preencher perfil").waitFor({ timeout: 30_000 });
 
 await step("open the profile from the Overview banner", () => page.getByRole("button", { name: "Preencher perfil" }).click());
@@ -103,7 +117,7 @@ await step("communication style", async () => {
   await page.keyboard.press("Tab");
 });
 
-for (const module of ["overview", "ideavault", "calendar", "production", "productivity", "settings"]) {
+for (const module of ["overview", "ideavault", "strategy", "strategy/gaps", "calendar", "production", "preflight", "experiments", "productivity", "settings", "settings/ai"]) {
   await step(`open ${module}`, async () => {
     await page.evaluate((m) => (window.location.hash = `#/${m}`), module);
     await page.waitForTimeout(800);
@@ -123,6 +137,38 @@ await step("create a content item", async () => {
   await page.keyboard.press("Enter");
   await page.getByText("Bolo de cenoura da vovó").first().waitFor({ state: "attached" });
 });
+await step("review the content item in Creator Preflight", async () => {
+  await page.evaluate(() => (window.location.hash = "#/preflight"));
+  await page.getByRole("button", { name: "Nova revisão" }).first().click();
+  await page.getByRole("list", { name: "Conteúdos e ideias" }).getByRole("button", { name: /Bolo de cenoura/ }).click();
+  await page.getByRole("button", { name: "Avaliar", exact: true }).click();
+  await page.getByText("Abertura analisada").or(page.getByText(/Avaliação 1/)).first().waitFor({ timeout: 15_000 });
+});
+await step("create a series", async () => {
+  await page.evaluate(() => (window.location.hash = "#/strategy"));
+  await page.getByRole("button", { name: /Nova série/ }).first().click();
+  await page.getByPlaceholder("Ex.: Pão em 5 dias").fill("Pães da semana");
+  await page.getByRole("button", { name: "Criar série" }).click();
+  await page.getByText("Pães da semana").first().waitFor({ state: "attached" });
+});
+if (!preview) {
+  // AI connections (0.2.0): the Windows credential vault keeps a key and
+  // forgets it again; nothing is sent anywhere.
+  await step("AI key round trip in the Windows vault", async () => {
+    const result = await page.evaluate(async () => {
+      const call = window.__TAURI_INTERNALS__.invoke;
+      const before = await call("ai_status");
+      await call("ai_save_key", { provider: "openai", key: "sk-e2e-" + "x".repeat(40) });
+      const saved = await call("ai_status");
+      await call("ai_remove_key", { provider: "openai" });
+      const after = await call("ai_status");
+      const ollama = await call("ai_ollama_status");
+      return { before, saved, after, ollama };
+    });
+    console.log(JSON.stringify(result));
+    if (result.before.vaultError || !result.saved.connected.openai || result.after.connected.openai) throw new Error("vault round trip failed");
+  });
+}
 await page.waitForTimeout(2000);
 
 console.log(problems.length ? `\nProblems seen in the page:\n${problems.join("\n")}` : "\nNo page errors.");

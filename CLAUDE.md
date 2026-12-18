@@ -5,7 +5,8 @@
 > credenciais e liberação), `docs/EXPANSION-PLAN.md` (plano da expansão),
 > `docs/ROADMAP.md` (o que está pronto e o que vem a seguir),
 > `docs/DESIGN.md` (design system), `docs/adr/` (decisões de arquitetura),
-> `docs/RELEASING.md` (publicar versões) e `docs/STORE.md` (Microsoft Store).
+> `docs/RELEASING.md` (publicar versões), `docs/STORE.md` (Microsoft Store) e
+> `docs/PREFLIGHT-METHODOLOGY.md` (critérios do Creator Preflight).
 
 ## O produto
 **IMUNIXX** (nome oficial desde 18/12/2026; ADR 0008 — o código e os repositórios
@@ -86,6 +87,13 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   histórico de etapas, sessões registradas à mão). Nunca monitorar o computador.
   Observações exigem dados mínimos e mostram a evidência; feedback em
   `recommendation_feedback`.
+- Preflight, Strategy, Experiments e IA (ADR 0009): achados sempre com evidência,
+  tipo (objetivo/oportunidade/subjetivo) e ação; mudar regra exige subir
+  `METHODOLOGY` e registrar em `docs/PREFLIGHT-METHODOLOGY.md`. Rede e segredos de
+  IA só no Rust (`src-tauri/src/ai/`); o frontend usa `ai()` de
+  `src/services/ai/client.ts` e toda ação de IA passa por `AiAction` (linha "vai
+  enviar" + consentimento na primeira vez por provedor). Tarefas de IA em
+  `src/services/ai/tasks.ts`, com o perfil como contexto e saída validada.
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
 
 ## Como trabalhar (spec §23)
