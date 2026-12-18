@@ -44,7 +44,7 @@ Em **Envios → Iniciar envio**, cada seção:
 
 | Seção | O que colocar |
 |---|---|
-| **Preços e disponibilidade** | Mercados: todos (ou só Brasil). Preço: **Gratuito** durante a beta. |
+| **Preços e disponibilidade** | Mercados: todos (ou só Brasil). A partir do pacote 0.3.0: preço **R$ 78,90** e **avaliação gratuita de 15 dias** (o app bloqueia sozinho no fim; ADR 0010). Pacotes anteriores: Gratuito. |
 | **Propriedades** | Categoria **Produtividade**. Política de privacidade: `https://github.com/carloshenriquemartinssena-hub/creatordoc-releases/blob/main/PRIVACY.md`. Site: `https://github.com/carloshenriquemartinssena-hub/creatordoc-releases`. |
 | **Classificações etárias** | Responda o questionário: o app não tem conteúdo gerado por outras pessoas, nem chat, nem compras, nem localização. O resultado esperado é "Livre". |
 | **Pacotes** | Arraste o arquivo `.msix` do passo 3. |

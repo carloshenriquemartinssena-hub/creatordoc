@@ -22,6 +22,12 @@ o instalador à mão uma vez.
 Os tokens *fine-grained* expiram. Ao renovar o token, atualize o secret
 `RELEASES_TOKEN`.
 
+A partir da 0.3.0, o release também exige a **chave pública de licença** do
+vendedor em `src-tauri/license/public-key.txt` (ADR 0010, `docs/LICENCAS.md`).
+O job `verify` falha se o arquivo estiver vazio ou tiver a chave de teste. Antes
+do primeiro release pago, os links de compra precisam estar na seção "Comprar"
+do README do `creatordoc-releases`, que é a página aberta pelo botão **Comprar**.
+
 ## A cada versão
 1. Suba a versão nos três lugares: `package.json`, `src-tauri/Cargo.toml` e
    `src-tauri/tauri.conf.json`.

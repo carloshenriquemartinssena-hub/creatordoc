@@ -26,7 +26,7 @@ O que você encontra:
 • Perfil do criador: seu nicho, público e preferências em um só lugar.
 • IA opcional: conecte OpenRouter, Ollama ou a sua própria chave da OpenAI, Anthropic ou Google para receber sugestões de abertura, títulos e simulações de público. Você vê o que é enviado antes de enviar.
 
-Versão beta: novas funções chegam em atualizações gratuitas. Sugestões são bem-vindas pela página do projeto.
+Teste grátis por 15 dias. Depois, acesso vitalício com pagamento único, com todas as atualizações e módulos futuros inclusos. Sugestões são bem-vindas pela página do projeto.
 
 ## Recursos do produto (um por linha, até 20)
 Organize ideias por tema e etapa
