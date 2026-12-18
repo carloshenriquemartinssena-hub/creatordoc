@@ -190,8 +190,14 @@ pub fn status(
             s.trial_ends_at = Some(ends);
             s.state = if now < ends { "trial" } else { "expired" };
         }
-        Some(_) => s.state = "expired",
-        None => {
+        // A Store trial that ended.
+        Some(l) if l.trial => {
+            s.trial_ends_at = l.trial_ends_at;
+            s.state = "expired";
+        }
+        // No Store license at all (a package installed outside the Store, or
+        // Windows lost it) and no answer: the local trial counts.
+        Some(_) | None => {
             let ends = clock.start + TRIAL_MS;
             s.trial_ends_at = Some(ends);
             s.state = if now < ends { "trial" } else { "expired" };
@@ -256,7 +262,13 @@ mod tests {
         assert_eq!((st.state, st.trial_ends_at), ("trial", Some(101 * DAY)));
         let over = StoreLicense { trial_ends_at: Some(99 * DAY), ..trial };
         assert_eq!(status("store", None, clock, false, Some(over)).state, "expired");
+        let ended = StoreLicense { active: false, ..over };
+        assert_eq!(status("store", None, clock, false, Some(ended)).state, "expired");
+        // Sideloaded package: no Store license, the local 15 days count.
         let none = StoreLicense { active: false, trial: false, trial_ends_at: None, checked_at: 0 };
         assert_eq!(status("store", None, clock, false, Some(none)).state, "expired");
+        let fresh = TrialClock { start: 0, seen: DAY };
+        let st = status("store", None, fresh, false, Some(none));
+        assert_eq!((st.state, st.trial_ends_at), ("trial", Some(TRIAL_MS)));
     }
 }

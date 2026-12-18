@@ -80,7 +80,8 @@ Ver `tools/licenca/apps-script.gs` e `docs/LICENCAS.md`.
 - O Windows informa a licença por `StoreContext.GetAppLicenseAsync`
   (`src-tauri/src/license/store.rs`): ativa, em teste e fim do teste.
 - A última resposta fica guardada, para quando o Windows não puder responder.
-- Sem resposta nenhuma, vale o teste local de 15 dias.
+- Sem resposta nenhuma, ou sem licença da Store (pacote instalado fora da
+  Store), vale o teste local de 15 dias.
 - A compra é feita na página do app na Store (`ms-windows-store://pdp/`).
 - **Já comprei, verificar** pergunta de novo.
 - Uma chave comprada fora também libera a cópia da Store.
