@@ -15,13 +15,15 @@ export const qk = {
   experiments: ["experiments"] as const,
   ai: ["ai"] as const,
   license: ["license"] as const,
+  assets: ["assets"] as const,
+  templates: ["templates"] as const,
 };
 
 type Domain = keyof typeof qk;
 
 /** Views built on top of cards and ideas: they go stale with them. */
 const DEPENDENTS: Partial<Record<Domain, Domain[]>> = {
-  content: ["strategy", "preflight", "experiments"],
+  content: ["strategy", "preflight", "experiments", "assets"],
   ideas: ["strategy", "preflight"],
   profile: ["strategy", "preflight"],
 };

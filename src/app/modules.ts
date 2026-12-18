@@ -175,7 +175,7 @@ export const MODULES: ModuleDef[] = [
     id: "assets",
     name: "Asset Manager",
     icon: FolderOpen,
-    status: "planned",
+    status: "available",
     group: "library",
     phase: 2,
     summary: "Uma biblioteca dos seus vídeos, imagens, áudios e documentos.",

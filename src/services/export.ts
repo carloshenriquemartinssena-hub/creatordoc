@@ -4,7 +4,7 @@ import { isDesktop, native } from "./native";
 
 // Tables exported for the user. Local plumbing (sync log, device registry) is
 // not user data and stays out; soft-deleted rows are excluded.
-const EXPORT_TABLES = [
+export const EXPORT_TABLES = [
   "ideas",
   "tags",
   "idea_tags",
@@ -27,6 +27,10 @@ const EXPORT_TABLES = [
   "personas",
   "experiments",
   "experiment_results",
+  "assets",
+  "asset_tags",
+  "content_assets",
+  "content_templates",
 ] as const;
 
 export async function buildJsonExport(s: Session, appVersion: string): Promise<string> {

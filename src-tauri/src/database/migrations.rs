@@ -45,6 +45,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "preflight_strategy",
         sql: include_str!("../../migrations/0005_preflight_strategy.sql"),
     },
+    Migration {
+        version: 6,
+        name: "workflow",
+        sql: include_str!("../../migrations/0006_workflow.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {
@@ -237,7 +242,7 @@ mod tests {
             [],
         )
         .unwrap();
-        assert_eq!(apply_pending(&mut c).unwrap(), 1);
+        assert_eq!(apply_pending(&mut c).unwrap() as i64, latest_version() - 4);
         let (script, series, status): (String, String, String) = c
             .query_row(
                 "SELECT c.script, c.series_id, s.status FROM content_items c JOIN series s ON s.id = c.series_id",
@@ -314,5 +319,42 @@ mod tests {
         let empty_title =
             c.execute("INSERT INTO ideas (id, title, created_at, updated_at) VALUES ('y', '   ', 1, 1)", []);
         assert!(empty_title.is_err());
+    }
+
+    #[test]
+    fn workflow_update_adds_assets_and_templates_without_touching_content() {
+        let mut c = mem();
+        ensure_table(&c).unwrap();
+        for m in MIGRATIONS.iter().filter(|m| m.version < 6) {
+            c.execute_batch(m.sql).unwrap();
+            c.execute(
+                "INSERT INTO app_migrations (version, name, checksum, applied_at) VALUES (?1, ?2, ?3, 0)",
+                params![m.version, m.name, checksum(m.sql)],
+            )
+            .unwrap();
+        }
+        c.execute("INSERT INTO content_items (id, title, created_at, updated_at) VALUES ('c1', 'Pão', 1, 1)", [])
+            .unwrap();
+        assert_eq!(apply_pending(&mut c).unwrap(), 1);
+        let title: String = c.query_row("SELECT title FROM content_items WHERE id = 'c1'", [], |r| r.get(0)).unwrap();
+        assert_eq!(title, "Pão");
+        c.execute(
+            "INSERT INTO assets (id, name, path, created_at, updated_at) VALUES ('a1', 'v.mp4', 'C:\\V\\v.mp4', 1, 1)",
+            [],
+        )
+        .unwrap();
+        let dup = c.execute(
+            "INSERT INTO assets (id, name, path, created_at, updated_at) VALUES ('a2', 'v.mp4', 'c:\\v\\V.MP4', 1, 1)",
+            [],
+        );
+        assert!(dup.is_err(), "the same file is listed once, whatever the case");
+        c.execute("INSERT INTO content_assets (id, content_item_id, asset_id, created_at, updated_at) VALUES ('l1', 'c1', 'a1', 1, 1)", [])
+            .unwrap();
+        c.execute("INSERT INTO content_templates (id, name, created_at, updated_at) VALUES ('t1', 'Receita curta', 1, 1)", [])
+            .unwrap();
+        let logged: i64 = c
+            .query_row("SELECT COUNT(*) FROM sync_changes WHERE entity IN ('assets', 'content_assets', 'content_templates')", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(logged, 3);
     }
 }

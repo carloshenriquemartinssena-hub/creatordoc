@@ -21,6 +21,7 @@ import { Button, IconButton } from "@/components/ui/Button";
 import { AutoTextarea } from "@/components/ui/Field";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { useAutosave } from "@/hooks/useAutosave";
+import { ContentAssetsProp } from "@/modules/assets/ContentAssetsProp";
 import { cn } from "@/lib/cn";
 import { fmt, localDate } from "@/lib/time";
 import { formatDuration, parseDurationInput } from "@/lib/parse";
@@ -259,6 +260,7 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
           <Prop label="Arquivo">
             <FileProp item={item} onChange={(filePath) => void patch({ filePath })} />
           </Prop>
+          <ContentAssetsProp contentId={item.id} />
           <ExperimentsProp contentId={item.id} />
           {item.ideaId && (
             <Prop label="Origem">

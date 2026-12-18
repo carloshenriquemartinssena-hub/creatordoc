@@ -56,6 +56,9 @@ export type FeatureId =
   | "productivity"
   | "creator_preflight"
   | "viral_web"
+  | "asset_manager"
+  | "content_templates"
+  | "local_notifications"
   | "content_strategy"
   | "creator_experiments"
   | "ai_assist"
@@ -139,6 +142,16 @@ export const FEATURES: readonly FeatureDef[] = [
     id: "viral_web",
     name: "The Viral Web (como as pessoas consomem conteúdo)",
     stage: "P",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "asset_manager",
+    name: "Asset Manager (biblioteca de arquivos)",
+    stage: "W",
     costClasses: ["A"],
     released: true,
     requires: [],

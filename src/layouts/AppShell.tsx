@@ -15,6 +15,7 @@ import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
 import { Productivity } from "@/modules/productivity/Productivity";
 import { Preflight } from "@/modules/preflight/Preflight";
 import { Experiments } from "@/modules/experiments/Experiments";
+import { AssetManager } from "@/modules/assets/AssetManager";
 import { Settings } from "@/modules/settings/Settings";
 import { Strategy } from "@/modules/strategy/Strategy";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
@@ -45,6 +46,8 @@ function ModuleView() {
       return <Preflight />;
     case "experiments":
       return <Experiments />;
+    case "assets":
+      return <AssetManager />;
     case "settings":
       return <Settings />;
     default:
