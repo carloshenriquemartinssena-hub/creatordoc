@@ -169,6 +169,16 @@ export const FEATURES: readonly FeatureDef[] = [
     releaseRequirements: [],
   },
   {
+    id: "local_notifications",
+    name: "Notificações locais",
+    stage: "W",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
     id: "content_strategy",
     name: "Séries e lacunas do catálogo",
     stage: "P",

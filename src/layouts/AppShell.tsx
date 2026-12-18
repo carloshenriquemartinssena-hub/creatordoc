@@ -23,6 +23,7 @@ import { PolicyNotice } from "@/modules/policy/PolicyNotice";
 import { Tour } from "@/modules/tour/Tour";
 import { useApp } from "@/app/session-context";
 import { checkForUpdates } from "@/services/updates";
+import { useNotifier } from "@/services/useNotifier";
 import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
 
@@ -63,6 +64,7 @@ export function AppShell() {
   const close = () => openDialog(null);
   const { settings } = useApp();
   const autoCheck = settings["updates.autoCheck"];
+  useNotifier();
 
   // One quiet check a little after start, only if the user allows it.
   useEffect(() => {

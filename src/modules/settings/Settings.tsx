@@ -20,6 +20,7 @@ import { saveSetting } from "@/services/repos/settings";
 import { applyTheme } from "@/services/theme";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
 import { ProfileSection } from "./ProfileSection";
+import { NotificationsSection } from "./NotificationsSection";
 import { AiSection } from "@/modules/ai/AiSection";
 import { ai } from "@/services/ai/client";
 import { PolicySection } from "@/modules/policy/PolicyNotice";
@@ -536,6 +537,7 @@ function FeaturesSection() {
 const NAV = [
   { id: "general", label: "Geral" },
   { id: "profile", label: "Perfil do criador" },
+  { id: "notifications", label: "Notificações" },
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
   { id: "ai", label: "Conexões de IA" },
@@ -555,7 +557,12 @@ export function Settings() {
   const [current, setCurrent] = useState(route.item ?? "general");
 
   useEffect(() => {
-    if (route.item) document.getElementById(route.item)?.scrollIntoView({ block: "start" });
+    if (!route.item) return;
+    const go = () => document.getElementById(route.item!)?.scrollIntoView({ block: "start" });
+    go();
+    // Sections above may still be loading their data; land again once they have.
+    const t = setTimeout(go, 400);
+    return () => clearTimeout(t);
   }, [route.item]);
 
   return (
@@ -617,6 +624,13 @@ export function Settings() {
               description="Conte sobre o seu conteúdo uma vez. Os próximos recursos (metas, sugestões, análises) usam este perfil em vez de perguntar de novo."
             >
               <ProfileSection />
+            </Section>
+            <Section
+              id="notifications"
+              title="Notificações"
+              description="Avisos discretos do que precisa da sua atenção. Escolha quais quer receber."
+            >
+              <NotificationsSection />
             </Section>
             <Section
               id="backup"

@@ -12,6 +12,7 @@
     "dialog:allow-ask",
     "opener:allow-reveal-item-in-dir",
     "opener:allow-open-url",
+    "notification:default",
     "log:default",
     "updater:default",
     "process:allow-restart"

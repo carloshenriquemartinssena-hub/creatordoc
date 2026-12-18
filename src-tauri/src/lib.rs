@@ -43,6 +43,7 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         // Updates come signed from the public installers repository; the app
         // checks only when the user allows it (Settings → Sobre).
         .plugin(tauri_plugin_updater::Builder::new().build())
