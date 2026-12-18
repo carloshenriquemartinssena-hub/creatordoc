@@ -45,6 +45,7 @@ import {
   type ContentItem,
   type ContentPatch,
 } from "@/services/repos/content";
+import { ARM_LABEL, experimentsFor } from "@/services/repos/experiments";
 import { addReference, listReferences, removeReference } from "@/services/repos/ideas";
 import { DateField, TimeField } from "./fields";
 import {
@@ -258,6 +259,7 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
           <Prop label="Arquivo">
             <FileProp item={item} onChange={(filePath) => void patch({ filePath })} />
           </Prop>
+          <ExperimentsProp contentId={item.id} />
           {item.ideaId && (
             <Prop label="Origem">
               <button
@@ -577,5 +579,29 @@ function History({ contentId }: { contentId: string }) {
         </button>
       )}
     </section>
+  );
+}
+
+/** Tests this card takes part in; shown only when there are any. */
+function ExperimentsProp({ contentId }: { contentId: string }) {
+  const session = useSession();
+  const q = useQuery({ queryKey: [...qk.experiments, "for", contentId], queryFn: () => experimentsFor(session, contentId) });
+  if (!q.data?.length) return null;
+  return (
+    <Prop label="Experimentos">
+      <div className="-ml-2 flex flex-col">
+        {q.data.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => navigate({ module: "experiments", item: x.id })}
+            className="flex h-[28px] items-center gap-2 truncate rounded-ctl px-2 text-left text-sm text-ink-muted hover:bg-hover hover:text-ink"
+          >
+            <span className="truncate">{x.title}</span>
+            <span className="shrink-0 text-xs text-ink-faint">{ARM_LABEL[x.arm].toLowerCase()}</span>
+          </button>
+        ))}
+      </div>
+    </Prop>
   );
 }

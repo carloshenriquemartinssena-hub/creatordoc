@@ -121,7 +121,7 @@ export const MODULES: ModuleDef[] = [
     id: "experiments",
     name: "Experiments",
     icon: FlaskConical,
-    status: "building",
+    status: "available",
     group: "improve",
     phase: 5,
     summary: "Hipóteses testadas com cuidado: o que mudou, o que medir e o que aconteceu.",
