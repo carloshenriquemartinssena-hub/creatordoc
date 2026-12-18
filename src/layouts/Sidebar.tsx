@@ -22,6 +22,7 @@ function NavItem({ m, active }: { m: ModuleDef; active: boolean }) {
     <button
       type="button"
       onClick={() => navigate({ module: m.id })}
+      data-tour={`nav-${m.id}`}
       aria-current={active ? "page" : undefined}
       title={muted ? `${m.name} · ${STATUS_LABEL[m.status]}` : m.name}
       className={cn(
@@ -94,6 +95,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
         <button
           type="button"
           onClick={onOpenPalette}
+          data-tour="search"
           className="flex h-[30px] w-full items-center gap-2 rounded-ctl border border-line bg-canvas/60 px-2 text-[13px] text-ink-faint transition-colors hover:border-line-strong hover:text-ink-muted"
         >
           <Search size={14} />

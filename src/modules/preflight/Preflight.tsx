@@ -209,7 +209,7 @@ export function Preflight() {
       ) : !item || subject ? (
         <>
           <PageHeader title="Creator Preflight" meta="Revisão antes de publicar">
-            <Button variant="ghost" icon={<Network size={14} />} onClick={() => navigate({ module: "preflight", item: VIRAL_WEB })}>
+            <Button variant="ghost" data-tour="viral-web" icon={<Network size={14} />} onClick={() => navigate({ module: "preflight", item: VIRAL_WEB })}>
               The Viral Web
             </Button>
             <Button variant="primary" icon={<Plus size={14} />} onClick={() => setPreset({})}>

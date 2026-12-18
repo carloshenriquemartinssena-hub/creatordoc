@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarPlus, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, Network, UserRound } from "lucide-react";
+import { Activity, CalendarPlus, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, Network, UserRound, Compass } from "lucide-react";
 import { FEEDBACK_URL } from "@/app/links";
 import { checkForUpdates, updatesManagedByStore } from "@/services/updates";
 import { openDialog } from "@/app/actions";
 import { MODULES, STATUS_LABEL } from "@/app/modules";
 import { qk } from "@/app/queries";
 import { navigate } from "@/app/router";
+import { tour } from "@/modules/tour/tour";
 import { useSession } from "@/app/session-context";
 import { ContentStatusGlyph, IdeaStatusGlyph } from "@/components/ui/Glyph";
 import { errorMessage, toast } from "@/components/ui/Toast";
@@ -153,6 +154,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               >
                 <Network size={15} strokeWidth={1.75} />
                 <span className="flex-1">The Viral Web</span>
+              </Command.Item>
+              <Command.Item
+                value="tour guiado ajuda tutorial primeiros passos como usar"
+                className={itemClass}
+                onSelect={() => run(() => tour.start(0))}
+              >
+                <Compass size={15} strokeWidth={1.75} />
+                <span className="flex-1">Fazer o tour guiado</span>
               </Command.Item>
             </Command.Group>
             {search.trim().length > 0 && contents.length > 0 && (

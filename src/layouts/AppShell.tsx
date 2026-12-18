@@ -18,6 +18,7 @@ import { Experiments } from "@/modules/experiments/Experiments";
 import { Settings } from "@/modules/settings/Settings";
 import { Strategy } from "@/modules/strategy/Strategy";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
+import { Tour } from "@/modules/tour/Tour";
 import { useApp } from "@/app/session-context";
 import { checkForUpdates } from "@/services/updates";
 import { CommandPalette } from "./CommandPalette";
@@ -99,6 +100,7 @@ export function AppShell() {
       <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={preset.date} />
       <LogSessionDialog open={dialog === "log-session"} onClose={close} initialDate={preset.date} initialContentId={preset.contentId} />
       <PolicyNotice />
+      <Tour />
       <Toaster />
     </div>
   );

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
+import { Compass, FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { useRoute } from "@/app/router";
 import { useApp } from "@/app/session-context";
 import { Button } from "@/components/ui/Button";
 import { BetaBadge } from "@/components/ui/BetaBadge";
 import { Dialog } from "@/components/ui/Dialog";
+import { Kbd, MOD } from "@/components/ui/Kbd";
+import { TOUR_STEPS, tour } from "@/modules/tour/tour";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
@@ -385,6 +387,52 @@ function FeedbackBlock() {
   );
 }
 
+const SHORTCUTS: [string, string][] = [
+  [`${MOD} K`, "Buscar ou executar"],
+  ["N", "Nova ideia"],
+  ["C", "Novo conteúdo"],
+  ["Alt + setas", "Mover um cartão no Production Board"],
+  ["Esc", "Fechar janelas e o tour"],
+];
+
+function HelpSection() {
+  const { settings } = useApp();
+  const rec = settings["onboarding.tour"];
+  const hint =
+    rec?.status === "done"
+      ? `Você concluiu o tour em ${fmt.date(rec.at)}.`
+      : rec?.status === "closed"
+        ? `Você parou no passo ${rec.step + 1} de ${TOUR_STEPS.length}.`
+        : "Sete passos curtos sobre onde fica cada coisa. Feche quando quiser.";
+  return (
+    <div>
+      <Row label="Tour guiado" hint={hint}>
+        <div className="flex gap-2">
+          {rec?.status === "closed" && rec.step > 0 && (
+            <Button variant="ghost" onClick={() => tour.start(rec.step)}>
+              Continuar de onde parei
+            </Button>
+          )}
+          <Button icon={<Compass size={14} />} onClick={() => tour.start(0)}>
+            Fazer o tour
+          </Button>
+        </div>
+      </Row>
+      <h3 className="mt-5 text-sm font-medium">Atalhos de teclado</h3>
+      <dl className="mt-2 divide-y divide-line border-y border-line">
+        {SHORTCUTS.map(([k, label]) => (
+          <div key={k} className="flex items-center gap-4 py-2 text-sm">
+            <dt className="w-[120px] shrink-0">
+              <Kbd>{k}</Kbd>
+            </dt>
+            <dd className="text-ink-muted">{label}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function AboutSection() {
   const { session, appVersion } = useApp();
   const status = useQuery({ queryKey: ["app-status"], queryFn: native.appStatus, enabled: isDesktop });
@@ -494,6 +542,7 @@ const NAV = [
   { id: "license", label: "Licença" },
   { id: "updates", label: "Atualizações" },
   { id: "policy", label: "Avisos e uso" },
+  { id: "help", label: "Ajuda" },
   { id: "about", label: "Sobre" },
 ];
 
@@ -592,6 +641,9 @@ export function Settings() {
               description="O que o IMUNIXX faz e não faz, o que é sua responsabilidade e como seus dados são tratados."
             >
               <PolicySection />
+            </Section>
+            <Section id="help" title="Ajuda" description="Um passeio pelas telas principais e os atalhos que poupam cliques.">
+              <HelpSection />
             </Section>
             <Section id="about" title="Sobre o IMUNIXX">
               <AboutSection />

@@ -11,6 +11,8 @@ export interface Settings {
   "backup.autoIntervalHours": number;
   /** The Overview's "tell us about your content" prompt was dismissed. */
   "onboarding.profileDismissed": boolean;
+  /** How the optional tour ended: done, closed at a step, or declined. Null: never offered. */
+  "onboarding.tour": { status: "done" | "closed" | "declined"; step: number; at: number } | null;
   /** Look for a new version when the app starts (desktop only). */
   "updates.autoCheck": boolean;
   /** Version and date of the usage notice the person read and accepted. */
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "general.weekStartsOn": 0,
   "backup.autoIntervalHours": 24,
   "onboarding.profileDismissed": false,
+  "onboarding.tour": null,
   "updates.autoCheck": true,
   "policy.accepted": null,
   "ai.active": null,

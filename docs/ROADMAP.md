@@ -149,6 +149,9 @@ Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
 - [x] **The Viral Web** no Creator Preflight (ADR 0011): teia com 8 dimensões,
       intenção criativa e biblioteca de 15 formatos com desenho próprio; sem
       notas nem promessas
+- [x] **Tour guiado opcional** (ADR 0012): convite único, 7 passos em elementos
+      reais, nunca bloqueia; refazer em Settings → Ajuda ou `Ctrl K`
+- [x] Settings → Ajuda: tour e atalhos de teclado
 - [ ] Vídeos reais de referência (últimos 6 meses, conferidos por uma pessoa)
 
 ## Fase 2 — Workflow
