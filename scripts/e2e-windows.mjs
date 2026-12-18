@@ -126,15 +126,18 @@ for (const module of ["overview", "ideavault", "strategy", "strategy/gaps", "cal
 await step("create an idea", async () => {
   await page.evaluate(() => (window.location.hash = "#/ideavault"));
   await page.getByRole("button", { name: /Nova ideia/ }).first().click();
-  await page.keyboard.type("Pão de fermentação natural sem segredo");
-  await page.keyboard.press("Enter");
+  const title = page.getByLabel("Título da ideia");
+  await title.fill("Pão de fermentação natural sem segredo");
+  await title.press("Enter");
   await page.getByText("Pão de fermentação natural sem segredo").first().waitFor({ state: "attached" });
 });
 await step("create a content item", async () => {
   await page.evaluate(() => (window.location.hash = "#/production"));
   await page.getByRole("button", { name: /Novo conteúdo/ }).first().click();
-  await page.keyboard.type("Bolo de cenoura da vovó");
-  await page.keyboard.press("Enter");
+  // Typing waits for the field: the dialog can take a moment on a slow runner.
+  const title = page.getByLabel("Título do conteúdo");
+  await title.fill("Bolo de cenoura da vovó");
+  await title.press("Enter");
   await page.getByText("Bolo de cenoura da vovó").first().waitFor({ state: "attached" });
 });
 await step("review the content item in Creator Preflight", async () => {
