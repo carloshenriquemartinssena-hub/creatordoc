@@ -106,7 +106,7 @@ B Produtividade (absorve "Goals" da Fase 2) → AI Provider Manager → Repurpos
 - [x] Testes: 19 Rust + 78 TypeScript; validação no navegador e no app desktop
       real (migração v3→v4 com backup prévio, sessão gravada pela ponte nativa)
 
-### Atualização 0.2.0 — Preflight, Strategy, Experiments e IA do usuário (18/12/2026)
+### Atualização 0.2.0 — Preflight, Strategy, Experiments e IA do usuário ✅ (publicada em 18/12/2026)
 Plano `IMUNIX_Plano_Completo_Nova_Atualizacao.pdf`, aprovado; decisões no ADR 0009.
 - [x] Migração 0005 (só acréscimos): roteiro e duração no conteúdo, séries com
       plano, revisões, avaliações, achados, capas, personas, experimentos
