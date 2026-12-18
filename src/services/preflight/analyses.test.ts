@@ -146,18 +146,18 @@ describe("Thumbnail & Cover Inspector", () => {
   });
 
   it("checks ratio, size and contrast against the platform, without predicting clicks", () => {
-    const cover: CoverInput = { id: "1", label: "Versão A", width: 600, height: 600, bytes: 3_000_000, metrics: { luma: 0.1, contrast: 0.05, edges: 0.3, colorfulness: 0 } };
+    const cover: CoverInput = { id: "1", label: "Versão A", width: 600, height: 600, bytes: 3_000_000, metrics: { luma: 0.1, contrast: 0.05, range: 0.1, edges: 0.3, colorfulness: 0 } };
     const r = runCover([cover], "youtube", "video");
     const ids = r.findings.map((f) => f.rule);
     expect(ids).toEqual(expect.arrayContaining(["cover.ratio", "cover.size", "cover.bytes", "cover.contrast", "cover.brightness", "cover.busy"]));
     expect(r.findings.find((f) => f.rule === "cover.size")?.kind).toBe("objective");
     expect(r.limitations.join(" ")).toMatch(/não prevê cliques|Nada aqui prevê cliques/);
-    const vertical = runCover([{ ...cover, width: 1080, height: 1920, metrics: { luma: 0.5, contrast: 0.3, edges: 0.1, colorfulness: 0.2 } }], "instagram", "reel");
+    const vertical = runCover([{ ...cover, width: 1080, height: 1920, metrics: { luma: 0.5, contrast: 0.3, range: 0.7, edges: 0.1, colorfulness: 0.2 } }], "instagram", "reel");
     expect(vertical.findings).toEqual([]);
   });
 
   it("names the version in each finding when comparing", () => {
-    const a: CoverInput = { id: "1", label: "Versão A", width: 1280, height: 720, bytes: 100, metrics: { luma: 0.5, contrast: 0.05, edges: 0.1, colorfulness: 0 } };
+    const a: CoverInput = { id: "1", label: "Versão A", width: 1280, height: 720, bytes: 100, metrics: { luma: 0.5, contrast: 0.05, range: 0.1, edges: 0.1, colorfulness: 0 } };
     const b: CoverInput = { ...a, id: "2", label: "Versão B" };
     expect(runCover([a, b], "youtube", "video").findings.map((f) => f.title)).toEqual(["Versão A: Pouco contraste", "Versão B: Pouco contraste"]);
   });

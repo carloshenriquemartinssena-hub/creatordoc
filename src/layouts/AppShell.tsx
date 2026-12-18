@@ -13,6 +13,7 @@ import { PlannedModule } from "@/modules/planned/PlannedModule";
 import { ProductionBoard } from "@/modules/production/ProductionBoard";
 import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
 import { Productivity } from "@/modules/productivity/Productivity";
+import { Preflight } from "@/modules/preflight/Preflight";
 import { Settings } from "@/modules/settings/Settings";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
 import { useApp } from "@/app/session-context";
@@ -35,6 +36,8 @@ function ModuleView() {
       return <ProductionBoard />;
     case "productivity":
       return <Productivity />;
+    case "preflight":
+      return <Preflight />;
     case "settings":
       return <Settings />;
     default:

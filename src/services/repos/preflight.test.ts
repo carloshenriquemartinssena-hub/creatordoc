@@ -22,7 +22,7 @@ import {
 } from "./preflight";
 
 const preview = "data:image/jpeg;base64,AAAA";
-const metrics = { luma: 0.5, contrast: 0.3, edges: 0.1, colorfulness: 0.2 };
+const metrics = { luma: 0.5, contrast: 0.3, range: 0.7, edges: 0.1, colorfulness: 0.2 };
 
 describe("Creator Preflight reviews", () => {
   it("reuses the review of the same content and platform", async () => {

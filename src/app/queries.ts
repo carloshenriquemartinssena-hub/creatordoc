@@ -10,6 +10,10 @@ export const qk = {
   backups: ["backups"] as const,
   profile: ["profile"] as const,
   productivity: ["productivity"] as const,
+  preflight: ["preflight"] as const,
+  strategy: ["strategy"] as const,
+  experiments: ["experiments"] as const,
+  ai: ["ai"] as const,
 };
 
 export function useInvalidate() {

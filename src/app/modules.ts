@@ -107,7 +107,7 @@ export const MODULES: ModuleDef[] = [
     id: "preflight",
     name: "Creator Preflight",
     icon: ScanSearch,
-    status: "building",
+    status: "available",
     group: "improve",
     phase: 5,
     summary: "Revise título, descrição, roteiro, gancho e capa antes de publicar.",

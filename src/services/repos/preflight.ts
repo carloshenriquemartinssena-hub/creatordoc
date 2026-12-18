@@ -685,7 +685,7 @@ export async function listCovers(s: Session, reviewId: string): Promise<Cover[]>
     height: r.height,
     bytes: r.bytes,
     preview: r.preview,
-    metrics: parseJson(r.metrics, { luma: 0, contrast: 0, edges: 0, colorfulness: 0 }),
+    metrics: parseJson(r.metrics, { luma: 0, contrast: 0, range: 0, edges: 0, colorfulness: 0 }),
     createdAt: r.created_at,
   }));
 }

@@ -14,6 +14,8 @@ export interface CoverMetrics {
   luma: number;
   /** Spread of brightness (RMS contrast), 0 to ~0.5. */
   contrast: number;
+  /** Distance between the darkest and lightest tones (2nd to 98th percentile), 0 to 1. */
+  range: number;
   /** Share of pixels on a strong edge: a proxy for how many details compete. */
   edges: number;
   /** Colourfulness (Hasler & Süsstrunk), 0 = grey. */
@@ -31,7 +33,7 @@ export interface CoverInput {
 
 export function measurePixels(data: Uint8ClampedArray, width: number, height: number): CoverMetrics {
   const n = width * height;
-  if (n === 0) return { luma: 0, contrast: 0, edges: 0, colorfulness: 0 };
+  if (n === 0) return { luma: 0, contrast: 0, range: 0, edges: 0, colorfulness: 0 };
   const y = new Float32Array(n);
   let sum = 0;
   let rgSum = 0;
@@ -56,6 +58,17 @@ export function measurePixels(data: Uint8ClampedArray, width: number, height: nu
   let varSum = 0;
   for (let p = 0; p < n; p++) varSum += (y[p]! - mean) ** 2;
   const contrast = Math.sqrt(varSum / n);
+  const hist = new Uint32Array(256);
+  for (let p = 0; p < n; p++) hist[Math.min(255, Math.round(y[p]! * 255))]!++;
+  const percentile = (q: number) => {
+    let acc = 0;
+    for (let b = 0; b < 256; b++) {
+      acc += hist[b]!;
+      if (acc >= q * n) return b / 255;
+    }
+    return 1;
+  };
+  const range = percentile(0.98) - percentile(0.02);
 
   let strong = 0;
   let inner = 0;
@@ -76,6 +89,7 @@ export function measurePixels(data: Uint8ClampedArray, width: number, height: nu
   return {
     luma: round(mean),
     contrast: round(contrast),
+    range: round(range),
     edges: round(inner ? strong / inner : 0),
     colorfulness: round(colorfulness),
   };
@@ -199,12 +213,14 @@ export function runCover(covers: CoverInput[], platform: Platform, format: strin
         action: "Exporte em JPG com qualidade um pouco menor.",
       });
     }
-    if (c.metrics.contrast < 0.15) {
+    // Older previews have no range: fall back to RMS contrast.
+    const range = c.metrics.range ?? c.metrics.contrast * 3;
+    if (range < 0.3) {
       add(c, {
         rule: "cover.contrast",
         kind: "opportunity",
         title: "Pouco contraste",
-        evidence: `Contraste medido: ${c.metrics.contrast.toLocaleString("pt-BR")} (abaixo de 0,15 os tons ficam muito próximos).`,
+        evidence: `Os tons mais escuros e mais claros estão a ${Math.round(range * 100)}% de distância (abaixo de 30% eles ficam muito próximos).`,
         why: "Em tamanho pequeno, elementos de tons parecidos se misturam.",
         action: "Separe o assunto do fundo: fundo mais escuro ou mais claro, contorno ou cor oposta.",
       });
