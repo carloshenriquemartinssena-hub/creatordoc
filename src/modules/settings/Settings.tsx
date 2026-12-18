@@ -17,6 +17,7 @@ import { LicenseSection } from "@/modules/license/parts";
 import { buildActivitiesCsv, buildContentCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
 import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
+import { applyTheme } from "@/services/theme";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
 import { ProfileSection } from "./ProfileSection";
 import { AiSection } from "@/modules/ai/AiSection";
@@ -579,6 +580,22 @@ export function Settings() {
         <div ref={scroller} className="flex-1 overflow-y-auto">
           <div className="max-w-[760px] px-10 py-6">
             <Section id="general" title="Geral">
+              <Row label="Aparência" hint="Sistema acompanha o modo claro ou escuro do Windows.">
+                <Segmented
+                  label="Tema da interface"
+                  value={settings["appearance.theme"]}
+                  onChange={async (v) => {
+                    applyTheme(v);
+                    await saveSetting(session, "appearance.theme", v);
+                    await invalidate("settings");
+                  }}
+                  options={[
+                    { value: "dark", label: "Escuro" },
+                    { value: "light", label: "Claro" },
+                    { value: "system", label: "Sistema" },
+                  ]}
+                />
+              </Row>
               <Row label="Semana começa em" hint="Usado no heatmap, nas comparações semanais e no calendário.">
                 <Segmented
                   label="Primeiro dia da semana"

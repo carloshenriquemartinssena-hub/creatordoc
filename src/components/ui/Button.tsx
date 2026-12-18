@@ -6,7 +6,7 @@ type Size = "sm" | "md";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-tally text-tally-ink font-semibold hover:brightness-110 active:brightness-95",
-  secondary: "bg-raised text-ink border border-line-strong hover:bg-hover hover:border-[#45464e]",
+  secondary: "bg-raised text-ink border border-line-strong hover:bg-hover hover:border-line-hover",
   ghost: "text-ink-muted hover:text-ink hover:bg-hover",
   danger: "text-danger hover:bg-danger/10",
 };

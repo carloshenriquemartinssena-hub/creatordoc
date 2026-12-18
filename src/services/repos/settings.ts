@@ -1,6 +1,7 @@
 import type { PolicyAcceptance } from "@/modules/policy/policy";
 import type { AiProvider } from "../ai/providers";
 import type { Session } from "../session";
+import type { ThemePref } from "../theme";
 
 /**
  * Typed user settings. Values are stored as JSON text in user_settings.
@@ -8,6 +9,8 @@ import type { Session } from "../session";
  */
 export interface Settings {
   "general.weekStartsOn": 0 | 1;
+  /** Dark (default), light, or whatever Windows uses. */
+  "appearance.theme": ThemePref;
   "backup.autoIntervalHours": number;
   /** The Overview's "tell us about your content" prompt was dismissed. */
   "onboarding.profileDismissed": boolean;
@@ -25,6 +28,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   "general.weekStartsOn": 0,
+  "appearance.theme": "dark",
   "backup.autoIntervalHours": 24,
   "onboarding.profileDismissed": false,
   "onboarding.tour": null,

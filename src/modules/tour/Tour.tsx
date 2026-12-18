@@ -123,7 +123,7 @@ function TourLayer({ index }: { index: number }) {
         aria-modal="false"
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
-        className="fixed z-50 rounded-panel border border-line-strong bg-raised p-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+        className="fixed z-50 rounded-panel border border-line-strong bg-raised p-4 shadow-float"
         style={{ left: pos.left, top: pos.top, width: CARD_WIDTH }}
       >
         <div className="flex items-start gap-2">
@@ -172,7 +172,7 @@ function TourOffer() {
   return (
     <aside
       aria-labelledby="tour-offer-title"
-      className="fixed right-6 bottom-6 z-40 w-[320px] rounded-panel border border-line-strong bg-raised p-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+      className="fixed right-6 bottom-6 z-40 w-[320px] rounded-panel border border-line-strong bg-raised p-4 shadow-float"
     >
       <div className="flex items-center gap-2">
         <Compass size={16} className="text-tally" aria-hidden />

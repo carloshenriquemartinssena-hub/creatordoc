@@ -82,10 +82,10 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
     <nav aria-label="Módulos" className="flex w-[232px] shrink-0 flex-col border-r border-line bg-chrome">
       <div className="flex h-12 items-center gap-2.5 px-4">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
-          <path d="M4 1.5h7l3.5 3.5v10.5a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z" fill="#E9EAEC" />
+          <path d="M4 1.5h7l3.5 3.5v10.5a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z" fill="var(--color-ink)" />
           <circle cx="6.6" cy="5.6" r="1.7" fill="var(--color-tally)" />
-          <rect x="5" y="9.4" width="7" height="1.3" rx=".65" fill="#9C9EA6" />
-          <rect x="5" y="12" width="5" height="1.3" rx=".65" fill="#9C9EA6" />
+          <rect x="5" y="9.4" width="7" height="1.3" rx=".65" fill="var(--color-ink-muted)" />
+          <rect x="5" y="12" width="5" height="1.3" rx=".65" fill="var(--color-ink-muted)" />
         </svg>
         <span className="condensed text-[15px] font-semibold tracking-[-0.01em]">IMUNIXX</span>
         {BETA && <BetaBadge />}

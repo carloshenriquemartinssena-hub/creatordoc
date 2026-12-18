@@ -13,6 +13,11 @@
   --color-active: #2b2c33;
   --color-line: #2a2b31;
   --color-line-strong: #383940;
+  --color-line-hover: #45464e;
+  --color-lane: #1b1c20;
+  --color-lane-target: #1f2025;
+  --color-dim: #16171a;
+  --color-tally-tint: #2a2618;
 
   --color-ink: #e9eaec;
   --color-ink-muted: #9c9ea6;
@@ -63,8 +68,11 @@
     height: 100%;
   }
   :root {
-    /* Native controls (scrollbars, checkboxes) follow the dark interface. */
+    /* Native controls (scrollbars, checkboxes) follow the interface. */
     color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
   }
 
   body {
@@ -150,4 +158,51 @@
   .vw-blink {
     animation: none !important;
   }
+}
+
+/*
+ * Light theme (Settings → Aparência). Same roles, light values; the amber tally
+ * stays the only accent. Text in tally uses a darker amber to stay readable on
+ * white. Unlayered on purpose: it must win over the utilities.
+ */
+:root[data-theme="light"] {
+  --color-canvas: #f7f7f5;
+  --color-chrome: #efefec;
+  --color-raised: #ffffff;
+  --color-hover: #ebebe7;
+  --color-active: #e3e3de;
+  --color-line: #e2e2dd;
+  --color-line-strong: #cfcfc9;
+  --color-line-hover: #b9b9b2;
+  --color-lane: #f0f0ec;
+  --color-lane-target: #e8e8e2;
+  --color-dim: #f0f0ed;
+  --color-tally-tint: #fbefd2;
+
+  --color-ink: #1b1c1f;
+  --color-ink-muted: #5c5e66;
+  --color-ink-faint: #8a8c94;
+
+  --color-tally: #eaa82a;
+  --color-tally-ink: #1c1606;
+  --color-tally-soft: rgb(234 168 42 / 0.16);
+  --color-danger: #c9392f;
+  --color-ok: #2e8a5f;
+
+  --color-exp-0: #e8e8e3;
+  --color-exp-1: #f5dda3;
+  --color-exp-2: #eec064;
+  --color-exp-3: #df9f26;
+  --color-exp-4: #b87808;
+
+  --color-st-new: #7a7c84;
+  --color-st-review: #3f6bd1;
+  --color-st-approved: #2e8a5f;
+  --color-st-converted: #8456d1;
+  --color-st-archived: #a3a5ac;
+
+  --shadow-float: 0 12px 32px -8px rgb(20 20 15 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+:root[data-theme="light"] .text-tally {
+  color: #94620a;
 }

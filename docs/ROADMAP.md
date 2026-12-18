@@ -152,6 +152,7 @@ Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
 - [x] **Tour guiado opcional** (ADR 0012): convite único, 7 passos em elementos
       reais, nunca bloqueia; refazer em Settings → Ajuda ou `Ctrl K`
 - [x] Settings → Ajuda: tour e atalhos de teclado
+- [x] **Tema claro** (Fase 2): Escuro, Claro ou Sistema em Settings → Geral
 - [ ] Vídeos reais de referência (últimos 6 meses, conferidos por uma pessoa)
 
 ## Fase 2 — Workflow

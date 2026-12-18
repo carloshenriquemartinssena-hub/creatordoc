@@ -134,7 +134,7 @@ export function MonthView({
                 "group @container relative flex min-h-0 flex-col gap-px overflow-hidden border-line px-1 pt-1 pb-1",
                 i % 7 !== 6 && "border-r",
                 i < days.length - 7 && "border-b",
-                outside && "bg-[#16171a]",
+                outside && "bg-dim",
                 isTarget && "bg-tally-soft",
               )}
             >
@@ -377,7 +377,7 @@ function DayColumn({
             title={`${minutesLabel(m)} · ${it.title}`}
             className={cn(
               "absolute z-[1] flex touch-none flex-col overflow-hidden rounded-[5px] border px-1.5 py-[3px] text-left transition-colors",
-              it.id === selectedId ? "border-tally/60 bg-[#2a2618]" : "border-line-strong bg-raised hover:bg-hover",
+              it.id === selectedId ? "border-tally/60 bg-tally-tint" : "border-line-strong bg-raised hover:bg-hover",
               it.id === draggingId && "opacity-35",
             )}
             style={{

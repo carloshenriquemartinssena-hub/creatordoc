@@ -207,7 +207,7 @@ export function ProductionBoard() {
                 aria-label={STAGE_LABEL[stage]}
                 className={cn(
                   "flex w-[272px] shrink-0 flex-col rounded-panel transition-colors",
-                  isTarget ? "bg-[#1f2025]" : "bg-[#1b1c20]",
+                  isTarget ? "bg-lane-target" : "bg-lane",
                 )}
               >
                 <header className="group flex h-10 shrink-0 items-center gap-2 px-3">
