@@ -142,7 +142,7 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] Ferramentas do vendedor: `tools/licenca/licencas.html` (par de chaves e
       licença à mão) e `apps-script.gs` (Hotmart, Kiwify e Ticto, e-mail na hora)
 - [x] Release recusa publicar sem a chave pública do vendedor
-- [ ] Responsável pelo produto: criar o par de chaves e mandar a chave pública
+- [x] Responsável pelo produto: criar o par de chaves e mandar a chave pública (19/12/2026)
 - [ ] Responsável pelo produto: planilha + Apps Script + webhooks (docs/LICENCAS.md)
 - [ ] Links de compra (Hotmart, Kiwify, Ticto) na seção "Comprar" do README de instaladores
 - [ ] Partner Center: preço R$ 78,90 e avaliação de 15 dias junto com o pacote 0.4.0

@@ -149,6 +149,17 @@ pub fn verify(text: &str, public_key: &[u8]) -> Result<LicenseKey, String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn builtin_key_when_present_is_readable() {
+        // An empty file is allowed in development builds; a key that is there
+        // must decode, or no bought license could ever be activated.
+        if PUBLIC_KEY_SPKI_B64.trim().is_empty() {
+            return;
+        }
+        let key = builtin_public_key().expect("src-tauri/license/public-key.txt is not a readable SPKI key");
+        assert!(key.len() > 256, "the built-in key is shorter than RSA-2048");
+    }
+
     // Test key pair and keys made by tools/licenca (see fixtures/README.md).
     // The private half exists only to make these fixtures; it signs nothing real.
     const TEST_SPKI: &str = include_str!("fixtures/test-public-key.txt");
