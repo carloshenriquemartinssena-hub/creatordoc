@@ -114,8 +114,11 @@ jobs:
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           scripts/build-android.sh "$RUNNER_TEMP/IMUNIXX-android.apk"
-      - name: Enable KVM for the emulator
+      - name: Enable KVM and make room for the emulator
         run: |
+          # Three Rust builds leave ~2 GB free; the emulator's data disk needs more.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h "$HOME" | tail -1
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -126,6 +129,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          disk-size: 3000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash scripts/android-smoke.sh "$RUNNER_TEMP/IMUNIXX-android.apk"
       - uses: actions/upload-artifact@v4

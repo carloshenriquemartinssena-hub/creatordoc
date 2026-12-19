@@ -166,5 +166,8 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           version="${GITHUB_REF_NAME#release/v}"
-          gh release upload "v$version" "$RUNNER_TEMP/IMUNIXX_${version}_android.apk" \
+          # Two names for the same file: one with the version, and a fixed one so
+          # releases/latest/download/IMUNIXX-android.apk always gives the newest.
+          cp "$RUNNER_TEMP/IMUNIXX_${version}_android.apk" "$RUNNER_TEMP/IMUNIXX-android.apk"
+          gh release upload "v$version" "$RUNNER_TEMP/IMUNIXX_${version}_android.apk" "$RUNNER_TEMP/IMUNIXX-android.apk" \
             --repo carloshenriquemartinssena-hub/creatordoc-releases --clobber
