@@ -47,7 +47,7 @@ function RailItem({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex h-[28px] w-full items-center gap-2 rounded-ctl px-2 text-left text-[13px] transition-colors",
+        "flex h-[28px] w-full items-center gap-2 rounded-ctl px-2 text-left text-[13px] transition-colors max-md:w-auto max-md:shrink-0",
         active ? "bg-active text-ink" : "text-ink-muted hover:bg-hover hover:text-ink",
       )}
     >
@@ -59,7 +59,7 @@ function RailItem({
 }
 
 function RailHeading({ children }: { children: string }) {
-  return <div className="mt-4 mb-1 px-2 text-[11.5px] font-medium text-ink-faint">{children}</div>;
+  return <div className="mt-4 mb-1 px-2 text-[11.5px] font-medium text-ink-faint max-md:hidden">{children}</div>;
 }
 
 function IdeaRow({ idea, selected, onSelect }: { idea: Idea; selected: boolean; onSelect: () => void }) {
@@ -183,7 +183,7 @@ export function IdeaVault() {
             }}
             placeholder="Buscar ideias"
             aria-label="Buscar ideias"
-            className="h-[30px] w-[260px] rounded-ctl border border-line bg-transparent pr-8 pl-8 text-sm outline-none placeholder:text-ink-faint focus:border-line-strong"
+            className="h-[30px] w-[260px] max-w-full rounded-ctl border border-line bg-transparent pr-8 pl-8 text-sm outline-none placeholder:text-ink-faint focus:border-line-strong"
           />
           {search ? (
             <IconButton label="Limpar busca" onClick={() => setSearch("")} className="absolute top-1/2 right-0.5 size-[24px] -translate-y-1/2">
@@ -198,8 +198,11 @@ export function IdeaVault() {
         </Button>
       </PageHeader>
 
-      <div className="flex min-h-0 flex-1">
-        <nav aria-label="Filtros" className="w-[212px] shrink-0 overflow-y-auto border-r border-line px-3 py-3">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <nav
+          aria-label="Filtros"
+          className="w-[212px] shrink-0 overflow-y-auto border-r border-line px-3 py-3 max-md:flex max-md:w-full max-md:gap-1 max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-2"
+        >
           <RailItem active={view === "all" && !facet} onClick={() => (setView("all"), setFacet(null))} label="Todas" count={c?.all} />
           <RailItem
             active={view === "favorites"}
@@ -319,7 +322,7 @@ export function IdeaVault() {
 
         {selectedId && selected.data && <IdeaInspector idea={selected.data} onClose={() => select(null)} />}
         {selectedId && selected.isSuccess && !selected.data && (
-          <aside className="flex w-[440px] shrink-0 items-center justify-center border-l border-line p-8 text-center text-sm text-ink-muted">
+          <aside className="flex w-[440px] shrink-0 items-center justify-center border-l border-line p-8 text-center text-sm text-ink-muted max-md:hidden">
             Esta ideia não existe mais.
           </aside>
         )}

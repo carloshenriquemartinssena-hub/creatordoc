@@ -90,7 +90,7 @@ function Editor({ t, onClose }: { t: Template; onClose: () => void }) {
   const field = "-ml-2 h-[28px] w-full rounded-ctl bg-transparent px-2 text-sm text-ink outline-none placeholder:text-ink-faint hover:bg-hover focus:bg-hover";
 
   return (
-    <aside aria-label="Editar template" className="flex w-[480px] shrink-0 flex-col border-l border-line bg-canvas">
+    <aside aria-label="Editar template" className="flex w-[480px] shrink-0 flex-col border-l border-line bg-canvas max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-20 max-md:w-full max-md:border-l-0">
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
         <span className="pl-1 text-xs text-ink-faint">
           {t.usedCount ? `Usado ${fmt.count(t.usedCount, "vez", "vezes")}` : "Ainda não usado"}

@@ -268,7 +268,7 @@ function AssetInspector({ asset, onClose }: { asset: Asset; onClose: () => void 
   const browser = inBrowser(asset);
 
   return (
-    <aside aria-label="Detalhes do arquivo" className="flex w-[420px] shrink-0 flex-col border-l border-line bg-canvas">
+    <aside aria-label="Detalhes do arquivo" className="flex w-[420px] shrink-0 flex-col border-l border-line bg-canvas max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-20 max-md:w-full max-md:border-l-0">
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
         <span className="pl-1 text-xs text-ink-faint">Adicionado {fmt.relative(asset.createdAt)}</span>
         <div className="ml-auto flex items-center gap-0.5">

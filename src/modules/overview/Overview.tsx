@@ -55,7 +55,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 function Figure({ value, label, hint }: { value: string | number; label: string; hint?: string }) {
   return (
-    <div className="min-w-0 px-5 first:pl-0" title={hint}>
+    <div className="min-w-0 px-5 first:pl-0 max-md:px-0" title={hint}>
       <div className="condensed text-[26px] leading-none font-semibold tabular tracking-[-0.02em]">{value}</div>
       <div className="mt-1.5 text-xs text-ink-muted">{label}</div>
     </div>
@@ -120,14 +120,14 @@ function ProfilePrompt() {
   const profile = useProfile();
   if (!profile.data || profile.data.updatedAt !== null || settings["onboarding.profileDismissed"]) return null;
   return (
-    <div className="mt-6 flex items-center gap-4 rounded-panel border border-line px-5 py-4">
-      <div className="min-w-0">
+    <div className="mt-6 flex flex-wrap items-center gap-4 rounded-panel border border-line px-5 py-4">
+      <div className="min-w-[220px] flex-1">
         <p className="text-sm">Conte sobre o seu conteúdo</p>
         <p className="mt-0.5 text-xs text-ink-muted">
           Nicho, público e plataformas, uma vez só. Metas e sugestões futuras partem daí.
         </p>
       </div>
-      <div className="ml-auto flex shrink-0 gap-2">
+      <div className="ml-auto flex shrink-0 flex-wrap gap-2">
         <Button
           onClick={async () => {
             await saveSetting(session, "onboarding.profileDismissed", true);
@@ -226,7 +226,7 @@ export function Overview() {
       </PageHeader>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1080px] px-8 pt-8 pb-12">
+        <div className="mx-auto max-w-[1080px] px-8 pt-8 pb-12 max-md:px-4 max-md:pt-5">
           {/* Contributions — the one bold element of the app */}
           <section aria-labelledby="contrib-title">
             <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -239,7 +239,7 @@ export function Overview() {
                   {filter !== "all" && <span className="text-ink-faint"> · {FILTERS.find((f) => f.id === filter)!.label.toLowerCase()}</span>}
                 </span>
               </h2>
-              <div role="radiogroup" aria-label="Tipo de contribuição" className="ml-auto flex rounded-ctl border border-line p-0.5">
+              <div role="radiogroup" aria-label="Tipo de contribuição" className="ml-auto flex max-w-full overflow-x-auto rounded-ctl border border-line p-0.5 max-md:ml-0 max-md:[&>button]:shrink-0">
                 {FILTERS.map((f) => (
                   <button
                     key={f.id}
@@ -258,11 +258,11 @@ export function Overview() {
               </div>
             </div>
 
-            <div className="pb-1">
+            <div className="pb-1 max-md:overflow-x-auto">
               <HeatmapView heatmap={heatmap} weekStartsOn={weekStartsOn} selected={selected} onSelect={setSelected} />
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 pl-7 text-xs text-ink-muted">
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 pl-7 text-xs text-ink-muted max-md:pl-0">
               <span>
                 Semana: <Delta now={period.thisWeek} before={period.lastWeek} unit="" />
               </span>
@@ -281,11 +281,11 @@ export function Overview() {
             </div>
 
             {isEmpty && (
-              <div className="mt-6 flex items-center gap-4 rounded-panel border border-dashed border-line-strong px-5 py-4">
-                <p className="text-sm text-ink-muted">
+              <div className="mt-6 flex flex-wrap items-center gap-4 rounded-panel border border-dashed border-line-strong px-5 py-4">
+                <p className="min-w-[220px] flex-1 text-sm text-ink-muted">
                   Seu ano começa aqui. Cada ideia criada e cada atividade registrada acende um dia.
                 </p>
-                <div className="ml-auto flex gap-2">
+                <div className="ml-auto flex flex-wrap gap-2">
                   <Button onClick={() => openDialog("log-activity")}>Registrar atividade</Button>
                   <Button variant="primary" onClick={() => openDialog("new-idea")}>
                     Criar primeira ideia
@@ -298,7 +298,7 @@ export function Overview() {
           <ProfilePrompt />
 
           {/* Statistics */}
-          <section aria-label="Estatísticas" className="mt-9 flex divide-x divide-line border-y border-line py-5">
+          <section aria-label="Estatísticas" className="mt-9 flex divide-x divide-line border-y border-line py-5 max-md:grid max-md:grid-cols-2 max-md:gap-y-4 max-md:divide-x-0">
             <Figure value={totals.data?.ideas ?? "–"} label="Ideias registradas" />
             <Figure value={totals.data?.contentProduced ?? "–"} label="Conteúdos produzidos" />
             <Figure value={totals.data?.contentPublished ?? "–"} label="Conteúdos publicados" />

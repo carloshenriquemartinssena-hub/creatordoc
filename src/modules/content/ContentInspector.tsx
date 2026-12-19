@@ -86,7 +86,7 @@ export function ContentInspector({ id, origin, onClose }: { id: string; origin: 
 
   if (item.isSuccess && !item.data) {
     return (
-      <aside className="flex w-[440px] shrink-0 flex-col items-center justify-center gap-3 border-l border-line p-8 text-center text-sm text-ink-muted">
+      <aside className="flex w-[440px] shrink-0 flex-col items-center justify-center gap-3 border-l border-line p-8 text-center text-sm text-ink-muted max-md:hidden">
         Este conteúdo não existe mais.
         <Button size="sm" onClick={onClose}>
           Fechar
@@ -94,7 +94,7 @@ export function ContentInspector({ id, origin, onClose }: { id: string; origin: 
       </aside>
     );
   }
-  if (!item.data) return <aside className="w-[440px] shrink-0 border-l border-line" />;
+  if (!item.data) return <aside className="w-[440px] shrink-0 border-l border-line max-md:hidden" />;
   return <Inspector key={id} item={item.data} origin={origin} onClose={onClose} />;
 }
 
@@ -137,7 +137,7 @@ function Inspector({ item, origin, onClose }: { item: ContentItem; origin: Origi
   const overdue = isOverdue(item, today);
 
   return (
-    <aside aria-label="Detalhes do conteúdo" className="flex w-[440px] shrink-0 flex-col border-l border-line bg-canvas">
+    <aside aria-label="Detalhes do conteúdo" className="flex w-[440px] shrink-0 flex-col border-l border-line bg-canvas max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-20 max-md:w-full max-md:border-l-0">
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
         <span className="truncate pl-1 text-xs text-ink-faint">Modificado {fmt.relative(item.updatedAt, session.now())}</span>
         <div className="ml-auto flex items-center gap-0.5">

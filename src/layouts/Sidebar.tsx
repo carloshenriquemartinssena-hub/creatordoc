@@ -1,6 +1,6 @@
 import { BrandLockup } from "@/components/ui/Brand";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { GROUP_LABEL, MODULES, STATUS_LABEL, type ModuleDef } from "@/app/modules";
 import { navigate, useRoute } from "@/app/router";
 import { qk } from "@/app/queries";
@@ -72,7 +72,7 @@ function BackupStatus() {
   );
 }
 
-export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
+export function Sidebar({ onOpenPalette, open = false, onClose }: { onOpenPalette: () => void; open?: boolean; onClose?: () => void }) {
   const route = useRoute();
   const groups = (["create", "improve", "distribute", "library"] as const).map((g) => ({
     g,
@@ -80,10 +80,24 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
   }));
   const settings = MODULES.find((m) => m.id === "settings")!;
   return (
-    <nav aria-label="Módulos" className="flex w-[232px] shrink-0 flex-col border-r border-line bg-chrome">
+    <nav
+      id="app-nav"
+      aria-label="Módulos"
+      className={cn(
+        "flex w-[232px] shrink-0 flex-col border-r border-line bg-chrome",
+        // Phones and narrow windows: a drawer over the content (see AppShell).
+        "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-[272px] max-md:shadow-float max-md:transition-transform max-md:duration-200 motion-reduce:transition-none",
+        !open && "max-md:-translate-x-full max-md:invisible",
+      )}
+    >
       <div className="flex h-12 items-center gap-2.5 px-4">
         <BrandLockup size={22} nameClassName="condensed text-[15px]" />
         {BETA && <BetaBadge />}
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Fechar menu" className="-mr-2 ml-auto grid size-10 place-items-center rounded-ctl text-ink-muted hover:bg-hover hover:text-ink md:hidden">
+            <X size={18} />
+          </button>
+        )}
       </div>
 
       <div className="px-3 pb-2">

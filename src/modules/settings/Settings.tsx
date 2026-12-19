@@ -43,7 +43,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-6 py-2.5">
+    <div className="flex items-center gap-6 py-2.5 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-2">
       <div className="min-w-0 flex-1">
         <div className="text-sm">{label}</div>
         {hint && <div className="mt-0.5 text-xs text-ink-faint">{hint}</div>}
@@ -470,7 +470,7 @@ function AboutSection() {
   return (
     <>
       <BrandLockup size={40} nameClassName="condensed text-[22px]" className="mb-5 gap-3" />
-      <dl className="grid grid-cols-[180px_1fr] gap-y-2.5 text-sm">
+      <dl className="grid grid-cols-[180px_1fr] gap-y-2.5 text-sm max-md:grid-cols-[120px_1fr] max-md:gap-x-3">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-ink-faint">{k}</dt>
@@ -570,8 +570,11 @@ export function Settings() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Settings" />
-      <div className="flex min-h-0 flex-1">
-        <nav aria-label="Seções" className="w-[212px] shrink-0 border-r border-line px-3 py-3">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <nav
+          aria-label="Seções"
+          className="w-[212px] shrink-0 border-r border-line px-3 py-3 max-md:flex max-md:w-full max-md:gap-1 max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-2 max-md:[&>a]:shrink-0"
+        >
           {NAV.map((n) => (
             <a
               key={n.id}
@@ -587,7 +590,7 @@ export function Settings() {
           ))}
         </nav>
         <div ref={scroller} className="flex-1 overflow-y-auto">
-          <div className="max-w-[760px] px-10 py-6">
+          <div className="max-w-[760px] px-10 py-6 max-md:px-4">
             <Section id="general" title="Geral">
               <Row label="Aparência" hint="Sistema acompanha o modo claro ou escuro do Windows.">
                 <Segmented

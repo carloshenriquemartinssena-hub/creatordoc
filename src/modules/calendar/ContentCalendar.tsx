@@ -86,7 +86,8 @@ export function ContentCalendar() {
   const [anchor, setAnchor] = useState(today);
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [direction, setDirection] = useState<"upcoming" | "past">("upcoming");
-  const [railOpen, setRailOpen] = useState(true);
+  // Phones start with the "Sem data" rail closed: it would take most of the screen.
+  const [railOpen, setRailOpen] = useState(() => !window.matchMedia("(max-width: 767px)").matches);
   const [pending, setPending] = useState<{ id: string; schedule: Schedule | null } | null>(null);
   const wide = useMedia("(min-width: 1480px)");
 
@@ -237,7 +238,7 @@ export function ContentCalendar() {
         </Button>
       </PageHeader>
 
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
+      <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 max-md:py-2">
         {view !== "list" ? (
           <>
             <Button size="sm" onClick={() => setAnchor(today)} title="Ir para hoje (T)">
@@ -249,7 +250,7 @@ export function ContentCalendar() {
             <IconButton label="Próximo período" onClick={() => setAnchor(step(view, anchor, 1))}>
               <ChevronRight size={16} />
             </IconButton>
-            <h2 className="condensed ml-1 text-[19px] font-semibold tracking-[-0.01em]">{periodLabel(view, anchor, weekStartsOn)}</h2>
+            <h2 className="condensed ml-1 text-[19px] font-semibold tracking-[-0.01em] whitespace-nowrap max-md:text-[17px]">{periodLabel(view, anchor, weekStartsOn)}</h2>
           </>
         ) : (
           <div role="radiogroup" aria-label="Período" className="flex rounded-ctl border border-line p-0.5">
@@ -270,7 +271,7 @@ export function ContentCalendar() {
             ))}
           </div>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {view !== "list" && (
             <button
               type="button"
@@ -306,13 +307,13 @@ export function ContentCalendar() {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         {showRail && (
           <aside
             data-drop-unscheduled
             aria-label="Conteúdos sem data"
             className={cn(
-              "flex w-[248px] shrink-0 flex-col border-r border-line transition-colors",
+              "flex w-[248px] shrink-0 flex-col border-r border-line transition-colors max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-10 max-md:bg-canvas max-md:shadow-float",
               drag?.target?.kind === "unscheduled" && "bg-tally-soft",
             )}
           >

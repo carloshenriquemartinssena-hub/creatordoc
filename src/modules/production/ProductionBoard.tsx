@@ -171,7 +171,7 @@ export function ProductionBoard() {
             onKeyDown={(e) => e.key === "Escape" && (setSearch(""), (e.target as HTMLElement).blur())}
             placeholder="Filtrar cartões"
             aria-label="Filtrar cartões"
-            className="h-[30px] w-[200px] rounded-ctl border border-line bg-transparent pr-7 pl-8 text-sm outline-none placeholder:text-ink-faint focus:border-line-strong"
+            className="h-[30px] w-[200px] max-w-full rounded-ctl border border-line bg-transparent pr-7 pl-8 text-sm outline-none placeholder:text-ink-faint focus:border-line-strong"
           />
           {search && (
             <IconButton label="Limpar filtro" onClick={() => setSearch("")} className="absolute top-1/2 right-0.5 size-[24px] -translate-y-1/2">
@@ -258,8 +258,8 @@ export function ProductionBoard() {
       </div>
 
       {board.isSuccess && total === 0 && !filtered && !showCancelled && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-10 flex justify-center pl-[232px]">
-          <div className="pointer-events-auto flex items-center gap-4 rounded-panel border border-line-strong bg-raised px-5 py-3 shadow-float">
+        <div className="pointer-events-none fixed inset-x-0 bottom-10 flex justify-center pl-[232px] max-md:px-4">
+          <div className="pointer-events-auto flex items-center gap-4 rounded-panel border border-line-strong bg-raised px-5 py-3 shadow-float max-md:flex-wrap">
             <p className="text-sm text-ink-muted">
               Crie um conteúdo ou transforme uma ideia aprovada do IdeaVault em conteúdo.
             </p>

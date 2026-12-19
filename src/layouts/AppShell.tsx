@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Menu } from "lucide-react";
+import { BrandLockup } from "@/components/ui/Brand";
 import { openDialog, useDialogState } from "@/app/actions";
 import { moduleById } from "@/app/modules";
 import { useRoute } from "@/app/router";
@@ -65,6 +67,16 @@ export function AppShell() {
   const { settings } = useApp();
   const autoCheck = settings["updates.autoCheck"];
   useNotifier();
+  const route = useRoute();
+  const [navOpen, setNavOpen] = useState(false);
+  // The drawer (phones and narrow windows) closes when a module is chosen.
+  useEffect(() => setNavOpen(false), [route.module, route.item]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setNavOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
 
   // One quiet check a little after start, only if the user allows it.
   useEffect(() => {
@@ -97,9 +109,23 @@ export function AppShell() {
   }, [dialog]);
 
   return (
-    <div className="flex h-full">
-      <Sidebar onOpenPalette={() => openDialog("palette")} />
-      <main className="min-w-0 flex-1">
+    <div className="flex h-full max-md:flex-col">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-chrome px-2 md:hidden">
+        <button
+          type="button"
+          onClick={() => setNavOpen(true)}
+          aria-label="Abrir menu"
+          aria-expanded={navOpen}
+          aria-controls="app-nav"
+          className="grid size-10 place-items-center rounded-ctl text-ink-muted hover:bg-hover hover:text-ink"
+        >
+          <Menu size={20} />
+        </button>
+        <BrandLockup size={22} nameClassName="condensed text-[15px]" />
+      </div>
+      {navOpen && <div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
+      <Sidebar onOpenPalette={() => openDialog("palette")} open={navOpen} onClose={() => setNavOpen(false)} />
+      <main className="min-h-0 min-w-0 flex-1 max-md:overflow-x-auto">
         <ModuleView />
       </main>
       <CommandPalette open={dialog === "palette"} onClose={close} />
