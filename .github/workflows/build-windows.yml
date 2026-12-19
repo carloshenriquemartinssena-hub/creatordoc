@@ -85,3 +85,54 @@ jobs:
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
+
+  # Android APK (ADR 0014, docs/ANDROID.md), opened on an emulator to prove it
+  # starts. Signed with the release key when its secrets exist; otherwise with
+  # a throwaway key, good only for testing.
+  android:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri, key: android }
+      - run: pnpm install --frozen-lockfile
+      - name: Build and sign the APK
+        shell: bash
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          ANDROID_SIGNING_CERT: ${{ secrets.ANDROID_SIGNING_CERT }}
+          ANDROID_THROWAWAY_KEY: "1"
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          scripts/build-android.sh "$RUNNER_TEMP/IMUNIXX-android.apk"
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the APK on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/android-smoke.sh "$RUNNER_TEMP/IMUNIXX-android.apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imunixx-android
+          path: |
+            ${{ runner.temp }}/IMUNIXX-android.apk
+            android-first-screen.png
+          if-no-files-found: ignore
