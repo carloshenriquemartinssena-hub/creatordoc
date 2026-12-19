@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/ui/Brand";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Compass, FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
@@ -468,6 +469,7 @@ function AboutSection() {
   ];
   return (
     <>
+      <BrandLockup size={40} nameClassName="condensed text-[22px]" className="mb-5 gap-3" />
       <dl className="grid grid-cols-[180px_1fr] gap-y-2.5 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">

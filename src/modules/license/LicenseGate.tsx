@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/ui/Brand";
 import {
   useEffect,
   useLayoutEffect,
@@ -122,6 +123,7 @@ export function LockScreen({ status }: { status: LicenseStatus }) {
     >
       <div className="h-full overflow-y-auto">
         <div className="mx-auto w-full max-w-[600px] px-8 py-14">
+          <BrandLockup size={28} nameClassName="condensed text-[17px]" className="mb-8" />
           <h1
             id="lock-title"
             className="condensed text-[26px] leading-tight font-semibold"

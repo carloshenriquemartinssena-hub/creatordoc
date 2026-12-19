@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
+import { readFileSync } from "node:fs";
 
 // Tauri expects a fixed port and must see Rust compiler errors in the terminal.
 const host = process.env.TAURI_DEV_HOST;
@@ -11,10 +12,11 @@ const host = process.env.TAURI_DEV_HOST;
 // with CREATORDOC_DEV_FEATURES=1. Installers are built without it, so their
 // code paths are compiled out (ADR 0004).
 const devFeatures = process.env.CREATORDOC_DEV_FEATURES === "1";
+const appVersion = (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: { __DEV_FEATURES__: JSON.stringify(devFeatures) },
+  define: { __DEV_FEATURES__: JSON.stringify(devFeatures), __APP_VERSION__: JSON.stringify(appVersion) },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
