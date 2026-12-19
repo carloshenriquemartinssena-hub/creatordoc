@@ -127,7 +127,7 @@ Plano `IMUNIX_Plano_Completo_Nova_Atualizacao.pdf`, aprovado; decisões no ADR 0
 - [x] Percurso de primeiro uso no Windows cobre os módulos novos e o cofre
 - [ ] "Entrar com ChatGPT": depende de inscrição e aprovação da OpenAI (texto da
       inscrição preparado para o responsável pelo produto)
-- [ ] Publisher e Creator Analytics (lerão a aprovação e os experimentos)
+- [x] Publisher e Creator Analytics, primeira etapa sem API (ADR 0015)
 
 ### Licença vitalícia e teste grátis (sai na 0.4.0)
 A 0.3.0 não foi lançada sozinha: a licença sai junto com a 0.4.0, por decisão
@@ -177,12 +177,26 @@ do vendedor em `docs/LICENCAS.md`.
       Depende de o responsável criar os apps de desenvolvedor no Google Cloud e
       no Microsoft Entra (gratuitos) para o OAuth
 
-## Fase 3 — Social Publisher
-OAuth + Windows Credential Manager (crate `keyring`, já usado pelas Conexões de IA) · adaptadores YouTube, TikTok,
-Instagram · filas independentes · agendamento por plataforma
+## Fase 3 — Social Publisher e Creator Analytics
+Primeira etapa pronta (ADR 0015, migração 0007), sem depender de aprovação das plataformas:
+- [x] **Publisher**: preparar uma vez, um destino por rede com formato, texto,
+      data e status independentes; conferência pelos limites do Preflight;
+      "Concluir no app oficial" (copia o texto, abre o envio da rede, mostra o
+      arquivo); "Já publiquei" com link; nada é publicado em nome do usuário
+- [x] **Creator Analytics**: importar os CSV do YouTube Studio, TikTok Studio
+      e Meta; colunas reconhecidas e editáveis; painel com totais, visualizações
+      por semana, por rede e melhores publicações (engajamento)
+- [ ] Envio direto e leitura das contas pelas APIs oficiais (OAuth, tokens no
+      cofre do sistema): depende de o responsável criar e aprovar os apps de
+      desenvolvedor no Google Cloud, TikTok for Developers e Meta
 
 ## Fase 4 — Carousel Studio
+- [x] Slides (capa, texto, lista, imagem, chamada), temas e cores, numeração e
+      assinatura, reordenar e duplicar; exporta PNG em 1080×1350, 1080×1080 ou
+      1080×1920; "Preparar publicação" leva ao Publisher (ADR 0015)
+
 ## Fase 5 — Mobile (Android/iOS via Tauri mobile)
+- [x] Android: APK assinado direto pelo GitHub (ADR 0014)
 
 ## Decisões tomadas pelo responsável pelo produto
 - **Licenciamento (17/12/2026):** quem compra tem acesso vitalício a todas as

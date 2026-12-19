@@ -11,6 +11,7 @@ import {
   ImagePlus,
   MoreHorizontal,
   Plus,
+  Send,
   Trash2,
   X,
 } from "lucide-react";
@@ -53,6 +54,7 @@ import {
   type Slide,
   type Theme,
 } from "@/services/repos/carousels";
+import { createPublication } from "@/services/repos/publisher";
 import { paintPreview, slidePng, type DrawInput } from "./render";
 
 /** Images come from the person's own files, which only the computer app can read. */
@@ -461,7 +463,7 @@ function Editor({ id }: { id: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const k = q.data;
-  const title = useAutosave(id, k?.title ?? "", async (v) => {
+  const title = useAutosave(k ? id : "", k?.title ?? "", async (v) => {
     if (!v.trim()) return;
     await updateCarousel(session, id, { title: v });
     await invalidate("carousels");
@@ -558,6 +560,19 @@ function Editor({ id }: { id: string }) {
         >
           {(close) => (
             <div className="p-1">
+              <MenuItem
+                icon={<Send size={14} />}
+                onSelect={() => {
+                  close();
+                  void run(async () => {
+                    const pub = await createPublication(session, { carouselId: id });
+                    await invalidate("publisher");
+                    navigate({ module: "publisher", item: pub });
+                  });
+                }}
+              >
+                Preparar publicação
+              </MenuItem>
               <MenuItem
                 icon={<Copy size={14} />}
                 onSelect={() => {
