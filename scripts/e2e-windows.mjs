@@ -65,9 +65,10 @@ if (process.argv[3] === "check-import") {
 
 await page.getByText("Overview").first().waitFor({ timeout: 30_000 });
 await step("accept the usage policy", acceptPolicy);
-await page.getByText("Preencher perfil").waitFor({ timeout: 30_000 });
+const profileStep = page.getByRole("button", { name: /^Preencher o perfil/ });
+await profileStep.waitFor({ timeout: 30_000 });
 
-await step("open the profile from the Overview banner", () => page.getByRole("button", { name: "Preencher perfil" }).click());
+await step("open the profile from the first steps", () => profileStep.click());
 await step("main niche", async () => {
   await page.getByPlaceholder("Ex.: tecnologia acessível, culinária vegana").fill("Culinária caseira");
   await page.keyboard.press("Tab");
