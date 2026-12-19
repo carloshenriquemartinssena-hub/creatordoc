@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 23 (15 liberados, 8 desativados).
+- Recursos registrados: 26 (18 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -21,6 +21,9 @@
 | The Viral Web (como as pessoas consomem conteúdo) | P | A (Totalmente local) | liberado | — |
 | Asset Manager (biblioteca de arquivos) | W | A (Totalmente local) | liberado | — |
 | Templates de conteúdo | W | A (Totalmente local) | liberado | — |
+| Carousel Studio (slides e exportação PNG) | D | A (Totalmente local) | liberado | — |
+| Publisher: preparar, validar e concluir no app oficial | D | A (Totalmente local) | liberado | — |
+| Creator Analytics por relatórios importados | D | A (Totalmente local) | liberado | — |
 | Notificações locais | W | A (Totalmente local) | liberado | — |
 | Séries e lacunas do catálogo | P | A (Totalmente local) | liberado | — |
 | Experimentos de conteúdo | P | A (Totalmente local) | liberado | — |
