@@ -163,7 +163,7 @@ export const MODULES: ModuleDef[] = [
     id: "carousel",
     name: "Carousel Studio",
     icon: GalleryHorizontal,
-    status: "planned",
+    status: "available",
     group: "distribute",
     phase: 4,
     summary: "Monte carrosséis para Instagram e TikTok com pré-visualização ao vivo.",
