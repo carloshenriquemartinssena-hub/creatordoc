@@ -24,24 +24,42 @@ if ! adb install -r "$apk"; then
   exit 1
 fi
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+# Android kills an app when a system process it uses dies (on a freshly booted
+# emulator, Google Play services sometimes restarts and takes the WebView's font
+# provider with it). That is the system, not IMUNIXX: say so and open it again,
+# once. Any other exit is reported as the app closing.
+killed_by_system() {
+  adb logcat -d 2>/dev/null | grep -qE "Killing [0-9]+:$pkg/.*(dying proc|depends on provider)"
+}
+
+check_open() { # $1: what to say if it is gone
+  adb shell pidof "$pkg" >/dev/null && return 0
+  if [ "$relaunched" = 0 ] && killed_by_system; then
+    echo "::warning title=Android smoke test::Android closed IMUNIXX because a system process it uses was restarting; opening it again."
+    relaunched=1
+    adb logcat -c || true
+    adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null
+    return 2
+  fi
+  annotate_log "$1"
+  exit 1
+}
+
+relaunched=0
 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null
 
 # The first start creates the database and runs every migration.
-for i in $(seq 1 45); do
+i=0
+while [ "$i" -lt 45 ]; do
+  i=$((i + 1))
   sleep 2
-  if ! adb shell pidof "$pkg" >/dev/null; then
-    annotate_log "IMUNIXX closed by itself $((i * 2)) s after opening."
-    exit 1
-  fi
+  check_open "IMUNIXX closed by itself $((i * 2)) s after opening." || { i=0; continue; }
   if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 \
     && adb shell cat /sdcard/ui.xml | grep -qE "Entendi e concordo|IMUNIXX|Visão geral"; then
     echo "First screen shown after $((i * 2)) s."
     adb exec-out screencap -p > android-first-screen.png || true
     sleep 10
-    if ! adb shell pidof "$pkg" >/dev/null; then
-      annotate_log "IMUNIXX closed by itself after showing its first screen."
-      exit 1
-    fi
+    check_open "IMUNIXX closed by itself after showing its first screen." || { i=0; continue; }
     echo "IMUNIXX is still open 10 s later."
     exit 0
   fi
