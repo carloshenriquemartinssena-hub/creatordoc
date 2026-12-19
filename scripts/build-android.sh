@@ -72,5 +72,9 @@ fi
 "$build_tools/zipalign" -f -p 4 "$unsigned" "$work/aligned.apk"
 mkdir -p "$(dirname "$out")"
 "$build_tools/apksigner" sign --key "$work/key.pk8" --cert "$work/cert.der" --out "$out" "$work/aligned.apk"
-"$build_tools/apksigner" verify --print-certs "$out" | grep -E "Signer #1 certificate (DN|SHA-256)"
+echo "Signed with build-tools $(basename "$build_tools"):"
+"$build_tools/apksigner" verify --verbose --print-certs "$out" 2>&1 | grep -vE "^WARNING: META-INF/" || {
+  echo "::error::apksigner could not verify the signed APK." >&2
+  exit 1
+}
 ls -l "$out"
