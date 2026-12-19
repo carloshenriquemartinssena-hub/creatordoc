@@ -5,13 +5,15 @@ Os instaladores e o manifesto de atualização (`latest.json`) ficam no reposit�
 privado. O workflow `.github/workflows/release.yml` compila, assina e publica.
 
 ## Configuração (uma vez)
-No repositório **creatordoc** (privado), crie dois *secrets* de Actions em
+No repositório **creatordoc** (privado), crie estes *secrets* de Actions em
 Settings → Secrets and variables → Actions → New repository secret:
 
 | Nome | Valor |
 |---|---|
 | `TAURI_SIGNING_PRIVATE_KEY` | O conteúdo inteiro do arquivo `creatordoc-updater.key` |
 | `RELEASES_TOKEN` | Um token *fine-grained* com acesso só ao repositório `creatordoc-releases` e a permissão **Contents: Read and write** |
+| `ANDROID_SIGNING_KEY` | O primeiro campo de `tools/android/assinatura.html` (a partir da 0.5.0; ver `docs/ANDROID.md`) |
+| `ANDROID_SIGNING_CERT` | O segundo campo da mesma página, da mesma geração |
 
 Guarde uma cópia da chave privada fora do GitHub, por exemplo num gerenciador de
 senhas. A chave pública correspondente está em `src-tauri/tauri.conf.json`

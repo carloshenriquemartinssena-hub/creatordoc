@@ -1,12 +1,14 @@
 name: Release
 
-# Publishes signed Windows installers and the updater manifest (latest.json) to
-# the public installers repository. Started by pushing a branch named after the
-# version, such as release/v0.1.0; the tag is created in the public repository.
-# Needs two repository secrets (see docs/RELEASING.md):
+# Publishes signed Windows installers, the updater manifest (latest.json) and
+# the Android APK to the public installers repository. Started by pushing a
+# branch named after the version, such as release/v0.1.0; the tag is created in
+# the public repository. Needs these repository secrets (see docs/RELEASING.md):
 #   TAURI_SIGNING_PRIVATE_KEY  signs the update packages
 #   RELEASES_TOKEN             fine-grained token with "Contents: read and write"
 #                              on carloshenriquemartinssena-hub/creatordoc-releases
+#   ANDROID_SIGNING_KEY        signs the APK (docs/ANDROID.md)
+#   ANDROID_SIGNING_CERT
 on:
   push:
     branches: ["release/v*"]
@@ -129,3 +131,40 @@ jobs:
           name: imunixx-microsoft-store
           path: "*.msix"
           if-no-files-found: ignore
+
+  # Android APK (ADR 0014), attached to the same release. Needs the signing
+  # secrets ANDROID_SIGNING_KEY and ANDROID_SIGNING_CERT (docs/ANDROID.md):
+  # every version must be signed with the same key, or phones can't update.
+  publish-android:
+    needs: publish-windows
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri, key: android }
+      - run: pnpm install --frozen-lockfile
+      - name: Build and sign the APK
+        shell: bash
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          ANDROID_SIGNING_CERT: ${{ secrets.ANDROID_SIGNING_CERT }}
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          version="${GITHUB_REF_NAME#release/v}"
+          scripts/build-android.sh "$RUNNER_TEMP/IMUNIXX_${version}_android.apk"
+      - name: Attach the APK to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#release/v}"
+          gh release upload "v$version" "$RUNNER_TEMP/IMUNIXX_${version}_android.apk" \
+            --repo carloshenriquemartinssena-hub/creatordoc-releases --clobber
