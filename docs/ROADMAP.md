@@ -153,9 +153,11 @@ Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
       reais, nunca bloqueia; refazer em Settings → Ajuda ou `Ctrl K`
 - [x] Settings → Ajuda: tour e atalhos de teclado
 - [x] **Tema claro** (Fase 2): Escuro, Claro ou Sistema em Settings → Geral
-- [x] Vídeos reais de referência: 14 vídeos do YouTube publicados nos últimos
-      6 meses, com data conferida nos dados do YouTube (via vidIQ, 18/12/2026);
-      cada um some sozinho da tela 6 meses depois da publicação
+- [x] Vídeos reais de referência: 27 vídeos do YouTube publicados nos últimos
+      6 meses, em 14 dos 15 formatos, com data conferida nos dados do YouTube
+      (via vidIQ, 18 e 19/12/2026); cada um some sozinho da tela 6 meses depois
+      da publicação. Green screen ainda sem exemplo: a busca não achou um vídeo
+      recente que mostrasse o formato com clareza
 - [x] **Asset Manager** (ADR 0013, migração 0006): biblioteca de arquivos com
       tipo, tags, vínculo com conteúdos e aviso de arquivo não encontrado
 - [x] **Templates de conteúdo** (ADR 0013): modelos com roteiro, checklist e
