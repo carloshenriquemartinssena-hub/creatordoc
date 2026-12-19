@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the main window. Kept to the minimum the app uses.",
+  "description": "Permissions for the main window, on every platform. Kept to the minimum the app uses.",
   "windows": [
     "main"
   ],
@@ -13,8 +13,6 @@
     "opener:allow-reveal-item-in-dir",
     "opener:allow-open-url",
     "notification:default",
-    "log:default",
-    "updater:default",
-    "process:allow-restart"
+    "log:default"
   ]
 }

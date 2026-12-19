@@ -1,6 +1,6 @@
 import { localDate } from "@/lib/time";
 import type { Session } from "./session";
-import { isDesktop, native } from "./native";
+import { isDesktop, native, isAndroidApp } from "./native";
 
 // Tables exported for the user. Local plumbing (sync log, device registry) is
 // not user data and stays out; soft-deleted rows are excluded.
@@ -153,9 +153,13 @@ export async function buildContentCsv(s: Session): Promise<string> {
   );
 }
 
-/** Saves through the native dialog on desktop, or as a download in the browser. */
-export async function saveExport(name: string, ext: "json" | "csv", contents: string): Promise<boolean> {
+/**
+ * Saves through the native dialog on desktop, to Downloads/IMUNIXX on Android
+ * (returns where), or as a download in the browser. False when cancelled.
+ */
+export async function saveExport(name: string, ext: "json" | "csv", contents: string): Promise<boolean | string> {
   const fileName = `${name}-${localDate()}.${ext}`;
+  if (isAndroidApp) return native.exportToDownloads(fileName, contents);
   if (isDesktop) {
     const path = await native.pickSavePath(fileName, ext);
     if (!path) return false;

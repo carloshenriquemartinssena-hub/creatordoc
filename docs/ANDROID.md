@@ -1,0 +1,67 @@
+# IMUNIXX no Android
+
+O IMUNIXX roda no Android como um APK instalado direto, baixado da página de
+versões no GitHub (ou pela landing page). Ainda não está na Google Play.
+Decisão registrada no ADR 0014.
+
+## O que funciona igual ao computador
+- Todos os módulos locais: ideias, quadro, calendário, produtividade, Preflight
+  sem IA, Gancho e Capa, Séries, Experimentos, templates, The Viral Web.
+- Banco SQLite local, migrações, backups automáticos e manuais, restaurar um
+  backup da lista, recuperação de arquivo danificado.
+- Licença e teste grátis de 15 dias (a mesma chave `IMX1` do Windows).
+- Notificações locais (o Android pede permissão na primeira vez).
+- Exportar dados: o arquivo vai para `Download/IMUNIXX/` do celular. Nada é
+  sobrescrito: um nome repetido ganha " (2)", " (3)"...
+
+## O que ainda não funciona no celular (e por quê)
+| Recurso | Motivo | O que a tela mostra |
+|---|---|---|
+| Conexões de IA | O Android não tem um cofre de senhas do sistema que o app use com segurança hoje (a biblioteca existente se declara experimental). Chave de IA nunca vai para o banco. | Aviso em Ajustes → Conexões de IA e nas ações de IA |
+| Atualização automática | O atualizador assinado é do Windows. No Android a versão nova é baixada do GitHub e instalada por cima (os dados ficam). | Ajustes → Atualizações abre a página de versões |
+| Adicionar arquivos ao Asset Manager / vincular arquivo a um conteúdo | O seletor do Android devolve links `content://` que o núcleo ainda não lê nem vigia. | Mensagem "use no computador" |
+| Restaurar de um arquivo escolhido / abrir pasta | Mesmo motivo (seletor e gerenciador de arquivos). | Botões escondidos |
+
+## Onde ficam os dados
+Na pasta privada do app (só o IMUNIXX lê). **Desinstalar o app apaga essa
+pasta** — por isso, antes de desinstalar, exporte os dados (Ajustes → Exportar).
+Instalar uma versão nova por cima não apaga nada.
+
+O relógio do teste grátis também fica nessa pasta. Reinstalar do zero começa
+um teste novo; a chave de licença continua valendo.
+
+## Como a versão é montada (CI)
+O job `android` do `build-windows.yml` (em PRs e na `main`) e o job
+`publish-android` do `release.yml` rodam em Ubuntu:
+
+1. Java 17, Android SDK e NDK do runner, alvos Rust do Android.
+2. `pnpm tauri android init --ci` (o projeto Android é gerado na hora, não fica
+   no repositório) e `pnpm tauri icon` com o ícone oficial.
+3. `pnpm tauri android build --apk --ci` (um APK universal).
+4. `zipalign` e `apksigner` com a chave de assinatura.
+
+### A chave de assinatura
+O Android só instala por cima uma versão assinada **com a mesma chave**. Perder
+a chave obriga todos a desinstalar (e perder dados não exportados), então:
+
+1. Abra `tools/android/assinatura.html` no seu navegador (baixe o arquivo do
+   GitHub com "Download raw file" e abra com duplo clique). Tudo é gerado no
+   seu computador; nada é enviado.
+2. Clique em **Gerar chave**, depois em **Baixar cópia de segurança** e guarde
+   o `.txt` em dois lugares seguros (por exemplo um pendrive e um cofre de
+   senhas). Não mande essa chave para ninguém, nem para o Claude.
+3. No repositório `creatordoc`: Settings → Secrets and variables → Actions →
+   New repository secret. Crie `ANDROID_SIGNING_KEY` com o primeiro campo e
+   `ANDROID_SIGNING_CERT` com o segundo.
+
+Sem esses segredos, o CI de PR assina com uma chave descartável (o APK serve
+só para teste) e o `release.yml` não publica APK nenhum.
+
+A impressão digital SHA-256 do certificado aparece na página; ela identifica
+o app e pode ser publicada (por exemplo para conferência do download).
+
+## Instalar (usuário)
+1. No celular, abra a página de versões e toque em `IMUNIXX_x.y.z_android.apk`.
+2. O Android pergunta se o navegador pode instalar apps de fontes
+   desconhecidas: permita só para esse download.
+3. Abra o IMUNIXX. Para atualizar, repita com a versão nova (os dados ficam).

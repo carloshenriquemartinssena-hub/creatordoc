@@ -16,15 +16,34 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, p: Provider) -> Result<(), String>;
 }
 
-/// The real store, backed by the `keyring` crate.
+/// The real store, backed by the `keyring` crate. On Android there is no
+/// vault the app trusts yet, so AI connections are not offered there.
 pub struct OsVault;
 
+#[cfg(mobile)]
+const NO_VAULT: &str = "As conexões de IA ainda não estão disponíveis no celular. Use o IMUNIXX no computador para conectar uma IA.";
+
+#[cfg(mobile)]
+impl SecretStore for OsVault {
+    fn get(&self, _: Provider) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+    fn set(&self, _: Provider, _: &str) -> Result<(), String> {
+        Err(NO_VAULT.into())
+    }
+    fn delete(&self, _: Provider) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[cfg(desktop)]
 impl OsVault {
     fn entry(p: Provider) -> Result<keyring::Entry, String> {
         keyring::Entry::new(SERVICE, &account(p)).map_err(|e| format!("cofre do sistema indisponível: {e}"))
     }
 }
 
+#[cfg(desktop)]
 impl SecretStore for OsVault {
     fn get(&self, p: Provider) -> Result<Option<String>, String> {
         match Self::entry(p)?.get_password() {

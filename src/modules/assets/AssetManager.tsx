@@ -29,7 +29,11 @@ import { useAutosave } from "@/hooks/useAutosave";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
-import { isDesktop, native } from "@/services/native";
+import { isAndroidApp, isDesktop, native } from "@/services/native";
+
+// Android hands out content:// links the core can't read or watch yet (docs/ANDROID.md).
+const nativeFiles = isDesktop && !isAndroidApp;
+const ANDROID_FILES = "No celular ainda não dá para adicionar arquivos à biblioteca. Use o IMUNIXX no computador para isso.";
 import {
   ASSET_KIND_LABEL,
   ASSET_KINDS,
@@ -111,6 +115,7 @@ function useAddFiles() {
   }
 
   async function pick() {
+    if (isAndroidApp) return toast.error(ANDROID_FILES);
     if (!isDesktop) return input.current?.click();
     try {
       const paths = await native.pickFiles();
@@ -272,7 +277,7 @@ function AssetInspector({ asset, onClose }: { asset: Asset; onClose: () => void 
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
         <span className="pl-1 text-xs text-ink-faint">Adicionado {fmt.relative(asset.createdAt)}</span>
         <div className="ml-auto flex items-center gap-0.5">
-          {isDesktop && !browser && (
+          {nativeFiles && !browser && (
             <IconButton label="Mostrar na pasta" onClick={() => void native.revealInFolder(asset.path).catch((e) => toast.error(errorMessage(e)))}>
               <FolderSearch size={14} />
             </IconButton>
@@ -306,7 +311,7 @@ function AssetInspector({ asset, onClose }: { asset: Asset; onClose: () => void 
             <p className="mt-1 text-ink-muted">
               Ele foi movido, renomeado ou está num disco desconectado. Nada foi apagado: aponte para o novo lugar.
             </p>
-            {isDesktop && (
+            {nativeFiles && (
               <Button size="sm" className="mt-2" onClick={() => void relocate()}>
                 Localizar arquivo
               </Button>
@@ -485,7 +490,7 @@ export function AssetManager() {
   const select = (id: string | null) => navigate({ module: "assets", item: id ?? undefined });
 
   async function check(quiet = false) {
-    if (!isDesktop) return;
+    if (!nativeFiles) return;
     setChecking(true);
     try {
       const all = await listAssets(session);
@@ -522,7 +527,7 @@ export function AssetManager() {
             className="h-[30px] w-[240px] rounded-ctl border border-line bg-transparent pr-3 pl-8 text-sm outline-none placeholder:text-ink-faint focus:border-line-strong"
           />
         </div>
-        {isDesktop && (
+        {nativeFiles && (
           <Button variant="ghost" icon={<RefreshCw size={14} className={cn(checking && "animate-spin")} />} disabled={checking} onClick={() => void check()}>
             Conferir arquivos
           </Button>

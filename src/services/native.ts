@@ -3,6 +3,12 @@ import { DbError } from "./db/types";
 
 /** True inside the desktop app; false in the browser preview and tests. */
 export const isDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+/**
+ * True in the Android app (also counts as `isDesktop`, which means "the native
+ * app"). There: no updater (new APKs come from GitHub), no AI connections yet,
+ * no file picker paths, and exports go to Downloads/IMUNIXX (docs/ANDROID.md).
+ */
+export const isAndroidApp = isDesktop && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
 export type BackupKind = "manual" | "auto" | "pre_migration" | "pre_restore";
 
@@ -85,6 +91,8 @@ export const native = {
   backupVerify: (path: string) => call<VerifyReport>("backup_verify", { path }),
   backupRestore: (path: string) => call<RestoreReport>("backup_restore", { path }),
   exportWriteFile: (path: string, contents: string) => call<void>("export_write_file", { path, contents }),
+  /** Android: writes to Downloads/IMUNIXX and returns the full path. */
+  exportToDownloads: (fileName: string, contents: string) => call<string>("export_to_downloads", { fileName, contents }),
   fileInfo: (path: string) => call<FileInfo>("file_info", { path }),
   /** Any file the user wants to link to a content item; only its path is stored. */
   async pickAnyFile(): Promise<string | null> {

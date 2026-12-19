@@ -1,5 +1,5 @@
 import { DbError } from "../db/types";
-import { isDesktop, native } from "../native";
+import { isAndroidApp, isDesktop, native } from "../native";
 import type { AiProvider } from "./providers";
 
 export interface AiMessage {
@@ -76,20 +76,22 @@ const none: AiTransport = {
   complete: unavailable,
 };
 
-let transport: AiTransport = isDesktop ? desktop : none;
+// Android has no OS vault the app trusts yet (docs/ANDROID.md): no AI there.
+const nativeAi = isDesktop && !isAndroidApp;
+let transport: AiTransport = nativeAi ? desktop : none;
 
 export function ai(): AiTransport {
   return transport;
 }
 
-/** True when this runtime can talk to an AI at all (desktop app). */
+/** True when this runtime can talk to an AI at all (computer app). */
 export function aiSupported(): boolean {
   return transport !== none;
 }
 
 /** Tests only. */
 export function setAiTransport(t: AiTransport | null) {
-  transport = t ?? (isDesktop ? desktop : none);
+  transport = t ?? (nativeAi ? desktop : none);
 }
 
 export function aiErrorMessage(e: unknown): string {

@@ -12,7 +12,7 @@ import { tour } from "@/modules/tour/tour";
 import { useSession } from "@/app/session-context";
 import { ContentStatusGlyph, IdeaStatusGlyph } from "@/components/ui/Glyph";
 import { errorMessage, toast } from "@/components/ui/Toast";
-import { isDesktop, native, openExternal } from "@/services/native";
+import { isAndroidApp, isDesktop, native, openExternal } from "@/services/native";
 import { listIdeas } from "@/services/repos/ideas";
 import { STAGE_LABEL, searchContent } from "@/services/repos/content";
 
@@ -94,7 +94,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <Command.Item className={itemClass} onSelect={() => run(() => openExternal(FEEDBACK_URL))}>
                 <MessageSquarePlus size={15} /> Enviar sugestão
               </Command.Item>
-              {isDesktop && !updatesManagedByStore() && (
+              {isDesktop && !isAndroidApp && !updatesManagedByStore() && (
                 <Command.Item
                   className={itemClass}
                   onSelect={() =>

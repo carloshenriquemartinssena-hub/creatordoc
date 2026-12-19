@@ -34,6 +34,18 @@ pub trait Slots: Send + Sync {
 /// The OS vault (`keyring`), account `license.<name>` of service IMUNIXX.
 pub struct VaultSlots;
 
+/// On Android the files in the app's private storage are the only copy.
+#[cfg(mobile)]
+impl Slots for VaultSlots {
+    fn get(&self, _: &str) -> Option<String> {
+        None
+    }
+    fn set(&self, _: &str, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[cfg(desktop)]
 impl Slots for VaultSlots {
     fn get(&self, name: &str) -> Option<String> {
         keyring::Entry::new(crate::ai::vault::SERVICE, &format!("license.{name}")).ok()?.get_password().ok()

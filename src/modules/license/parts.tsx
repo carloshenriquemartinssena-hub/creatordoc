@@ -228,7 +228,7 @@ export function LicenseSection() {
   if (data === null) {
     return (
       <p className="text-sm text-ink-muted">
-        A licença vale para o aplicativo para Windows. A pré-visualização no
+        A licença vale para o aplicativo instalado (Windows ou Android). A pré-visualização no
         navegador não precisa dela.
       </p>
     );
@@ -310,8 +310,8 @@ export function LicenseSection() {
 export function ClockNote() {
   return (
     <p className="mt-2 text-sm text-ink-muted">
-      O relógio do computador está antes da última vez que o IMUNIXX abriu.
-      Confira a data e a hora do Windows. Se elas já estiverem certas, o IMUNIXX
+      O relógio do aparelho está antes da última vez que o IMUNIXX abriu.
+      Confira a data e a hora do sistema. Se elas já estiverem certas, o IMUNIXX
       volta a confiar no relógio em até 24 horas.
     </p>
   );

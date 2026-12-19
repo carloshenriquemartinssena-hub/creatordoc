@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
 import { LicenseSection } from "@/modules/license/parts";
 import { buildActivitiesCsv, buildContentCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
-import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo } from "@/services/native";
+import { BACKUP_KIND_LABEL, describeBackup, isAndroidApp, isDesktop, native, type BackupInfo } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
 import { applyTheme } from "@/services/theme";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
@@ -25,7 +25,7 @@ import { NotificationsSection } from "./NotificationsSection";
 import { AiSection } from "@/modules/ai/AiSection";
 import { ai } from "@/services/ai/client";
 import { PolicySection } from "@/modules/policy/PolicyNotice";
-import { BETA, FEEDBACK_URL, RELEASE_NOTES_URL } from "@/app/links";
+import { BETA, FEEDBACK_URL, LATEST_RELEASE_URL, RELEASE_NOTES_URL } from "@/app/links";
 import { openExternal } from "@/services/native";
 import { checkForUpdates, installUpdate, updatesManagedByStore, useUpdateState } from "@/services/updates";
 
@@ -157,10 +157,13 @@ function BackupSection() {
         <Button variant="primary" icon={<HardDrive size={14} />} onClick={() => create.mutate()} disabled={create.isPending}>
           Criar backup agora
         </Button>
-        <Button icon={<Upload size={14} />} onClick={() => void pickFile()}>
-          Restaurar de um arquivo…
-        </Button>
-        {status.data && (
+        {/* On Android the file picker returns content:// links the core can't open yet. */}
+        {!isAndroidApp && (
+          <Button icon={<Upload size={14} />} onClick={() => void pickFile()}>
+            Restaurar de um arquivo…
+          </Button>
+        )}
+        {status.data && !isAndroidApp && (
           <Button variant="ghost" icon={<FolderSearch size={14} />} onClick={() => void native.revealInFolder(status.data.database.backupsDir)}>
             Abrir pasta de backups
           </Button>
@@ -270,7 +273,8 @@ export function ExportSection() {
             : kind === "content"
               ? await saveExport("creatordoc-conteudos", "csv", await buildContentCsv(session))
               : await saveExport("creatordoc-atividades", "csv", await buildActivitiesCsv(session));
-      if (saved) toast.ok("Exportação salva");
+      if (typeof saved === "string") toast.ok(`Exportação salva em ${saved.replace(/^.*?(Download)/, "$1")}`);
+      else if (saved) toast.ok("Exportação salva");
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -309,6 +313,14 @@ function UpdatesBlock() {
   const u = useUpdateState();
   if (!isDesktop) {
     return <p className="text-sm text-ink-muted">Atualizações são instaladas pelo aplicativo desktop.</p>;
+  }
+  if (isAndroidApp) {
+    return (
+      <div className="space-y-2 text-sm text-ink-muted">
+        <p>No Android, as versões novas são baixadas do GitHub e instaladas por cima desta, sem perder os dados.</p>
+        <Button onClick={() => void openExternal(LATEST_RELEASE_URL)}>Ver a versão mais recente</Button>
+      </div>
+    );
   }
   if (updatesManagedByStore()) {
     return (
@@ -447,13 +459,18 @@ function AboutSection() {
         {BETA && <BetaBadge />}
       </span>,
     ],
-    ["Armazenamento", isDesktop ? "SQLite local neste computador" : "Pré-visualização no navegador (IndexedDB)"],
+    ["Armazenamento", isAndroidApp ? "SQLite local neste celular" : isDesktop ? "SQLite local neste computador" : "Pré-visualização no navegador (IndexedDB)"],
     ...(status.data
       ? ([
           ["Esquema do banco", `v${status.data.database.schemaVersion}`],
           ["SQLite", status.data.sqliteVersion],
           [
             "Pasta de dados",
+            isAndroidApp ? (
+              <span key="dir" className="truncate">
+                {status.data.database.dataDir}
+              </span>
+            ) : (
             <button
               key="dir"
               type="button"
@@ -461,7 +478,8 @@ function AboutSection() {
               className="truncate text-left hover:underline"
             >
               {status.data.database.dataDir}
-            </button>,
+            </button>
+            ),
           ],
         ] as [string, ReactNode][])
       : []),
@@ -592,7 +610,7 @@ export function Settings() {
         <div ref={scroller} className="flex-1 overflow-y-auto">
           <div className="max-w-[760px] px-10 py-6 max-md:px-4">
             <Section id="general" title="Geral">
-              <Row label="Aparência" hint="Sistema acompanha o modo claro ou escuro do Windows.">
+              <Row label="Aparência" hint="Sistema acompanha o modo claro ou escuro do aparelho.">
                 <Segmented
                   label="Tema da interface"
                   value={settings["appearance.theme"]}
