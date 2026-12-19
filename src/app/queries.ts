@@ -23,9 +23,10 @@ type Domain = keyof typeof qk;
 
 /** Views built on top of cards and ideas: they go stale with them. */
 const DEPENDENTS: Partial<Record<Domain, Domain[]>> = {
-  content: ["strategy", "preflight", "experiments", "assets"],
-  ideas: ["strategy", "preflight"],
-  profile: ["strategy", "preflight"],
+  content: ["strategy", "preflight", "experiments", "assets", "stats"],
+  ideas: ["strategy", "preflight", "stats"],
+  profile: ["strategy", "preflight", "stats"],
+  preflight: ["stats"],
 };
 
 export function useInvalidate() {

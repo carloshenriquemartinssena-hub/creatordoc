@@ -41,6 +41,11 @@
   --color-st-converted: #b48ef0;
   --color-st-archived: #5a5c64;
 
+  /* Overview charts: ideas, production, published (validated for CVD, docs/DESIGN.md). */
+  --color-chart-ideas: #c88a14;
+  --color-chart-production: #6489e3;
+  --color-chart-published: #43a074;
+
   --color-yt: #ff4e45;
   --color-tt: #3be1e6;
   --color-ig: #e1306c;
@@ -200,6 +205,10 @@
   --color-st-approved: #2e8a5f;
   --color-st-converted: #8456d1;
   --color-st-archived: #a3a5ac;
+
+  --color-chart-ideas: #b87808;
+  --color-chart-production: #3f6bd1;
+  --color-chart-published: #2e8a5f;
 
   --shadow-float: 0 12px 32px -8px rgb(20 20 15 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
 }
