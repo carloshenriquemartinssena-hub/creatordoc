@@ -61,7 +61,9 @@ A impressão digital SHA-256 do certificado aparece na página; ela identifica
 o app e pode ser publicada (por exemplo para conferência do download).
 
 ## Instalar (usuário)
-1. No celular, abra a página de versões e toque em `IMUNIXX_x.y.z_android.apk`.
+1. No celular, abra o link fixo
+   `https://github.com/carloshenriquemartinssena-hub/creatordoc-releases/releases/latest/download/IMUNIXX-android.apk`
+   (sempre a versão mais nova) ou, na página de versões, `IMUNIXX_x.y.z_android.apk`.
 2. O Android pergunta se o navegador pode instalar apps de fontes
    desconhecidas: permita só para esse download.
 3. Abra o IMUNIXX. Para atualizar, repita com a versão nova (os dados ficam).
