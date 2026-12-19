@@ -129,8 +129,10 @@ Plano `IMUNIX_Plano_Completo_Nova_Atualizacao.pdf`, aprovado; decisões no ADR 0
       inscrição preparado para o responsável pelo produto)
 - [ ] Publisher e Creator Analytics (lerão a aprovação e os experimentos)
 
-### Atualização 0.3.0 — Licença vitalícia e teste grátis (em preparação)
-Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
+### Licença vitalícia e teste grátis (sai na 0.4.0)
+A 0.3.0 não foi lançada sozinha: a licença sai junto com a 0.4.0, por decisão
+do responsável pelo produto (19/12/2026). Decisões no ADR 0010; passo a passo
+do vendedor em `docs/LICENCAS.md`.
 - [x] Chave de licença assinada (RSA-SHA256), conferida sem internet no Rust
 - [x] Teste grátis de 15 dias no cofre do Windows e em arquivo; relógio
       atrasado não dá dias extras; fim no instante exato
@@ -143,11 +145,37 @@ Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
 - [ ] Responsável pelo produto: criar o par de chaves e mandar a chave pública
 - [ ] Responsável pelo produto: planilha + Apps Script + webhooks (docs/LICENCAS.md)
 - [ ] Links de compra (Hotmart, Kiwify, Ticto) na seção "Comprar" do README de instaladores
-- [ ] Partner Center: preço R$ 78,90 e avaliação de 15 dias junto com o pacote 0.3.0
+- [ ] Partner Center: preço R$ 78,90 e avaliação de 15 dias junto com o pacote 0.4.0
+
+### Atualização 0.4.0 — Licença, The Viral Web, tour guiado e Workflow (em preparação)
+- [x] **The Viral Web** no Creator Preflight (ADR 0011): teia com 8 dimensões,
+      intenção criativa e biblioteca de 15 formatos com desenho próprio; sem
+      notas nem promessas
+- [x] **Tour guiado opcional** (ADR 0012): convite único, 7 passos em elementos
+      reais, nunca bloqueia; refazer em Settings → Ajuda ou `Ctrl K`
+- [x] Settings → Ajuda: tour e atalhos de teclado
+- [x] **Tema claro** (Fase 2): Escuro, Claro ou Sistema em Settings → Geral
+- [x] Vídeos reais de referência: 27 vídeos do YouTube publicados nos últimos
+      6 meses, em 14 dos 15 formatos, com data conferida nos dados do YouTube
+      (via vidIQ, 18 e 19/12/2026); cada um some sozinho da tela 6 meses depois
+      da publicação. Green screen ainda sem exemplo: a busca não achou um vídeo
+      recente que mostrasse o formato com clareza
+- [x] **Asset Manager** (ADR 0013, migração 0006): biblioteca de arquivos com
+      tipo, tags, vínculo com conteúdos e aviso de arquivo não encontrado
+- [x] **Templates de conteúdo** (ADR 0013): modelos com roteiro, checklist e
+      plataformas; "Salvar como template"; três modelos prontos opcionais
+- [x] **Marca**: logotipo do planeta no ícone do app e do instalador, no menu
+      lateral, na tela de bloqueio e em Settings → Sobre (`docs/store/logo/`)
+- [x] **Layout para celular** (pré-visualização no navegador): abaixo de 768px
+      o menu vira gaveta e as telas se ajustam à largura
+- [x] **Notificações locais** (ADR 0013): publicação próxima, atrasados,
+      backup antigo e versão nova; Settings → Notificações
 
 ## Fase 2 — Workflow
-Asset Manager · Templates · Notificações locais ·
-Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge) · tema claro
+- [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
+- [ ] Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge).
+      Depende de o responsável criar os apps de desenvolvedor no Google Cloud e
+      no Microsoft Entra (gratuitos) para o OAuth
 
 ## Fase 3 — Social Publisher
 OAuth + Windows Credential Manager (crate `keyring`, já usado pelas Conexões de IA) · adaptadores YouTube, TikTok,

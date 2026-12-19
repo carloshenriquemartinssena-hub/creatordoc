@@ -1,6 +1,8 @@
 import type { PolicyAcceptance } from "@/modules/policy/policy";
 import type { AiProvider } from "../ai/providers";
 import type { Session } from "../session";
+import type { ThemePref } from "../theme";
+import { DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from "../notifications";
 
 /**
  * Typed user settings. Values are stored as JSON text in user_settings.
@@ -8,9 +10,15 @@ import type { Session } from "../session";
  */
 export interface Settings {
   "general.weekStartsOn": 0 | 1;
+  /** Dark (default), light, or whatever Windows uses. */
+  "appearance.theme": ThemePref;
+  /** Which Windows notifications the app may show (Settings → Notificações). */
+  "notifications.prefs": NotificationPrefs;
   "backup.autoIntervalHours": number;
   /** The Overview's "tell us about your content" prompt was dismissed. */
   "onboarding.profileDismissed": boolean;
+  /** How the optional tour ended: done, closed at a step, or declined. Null: never offered. */
+  "onboarding.tour": { status: "done" | "closed" | "declined"; step: number; at: number } | null;
   /** Look for a new version when the app starts (desktop only). */
   "updates.autoCheck": boolean;
   /** Version and date of the usage notice the person read and accepted. */
@@ -23,8 +31,11 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   "general.weekStartsOn": 0,
+  "appearance.theme": "dark",
+  "notifications.prefs": DEFAULT_NOTIFICATION_PREFS,
   "backup.autoIntervalHours": 24,
   "onboarding.profileDismissed": false,
+  "onboarding.tour": null,
   "updates.autoCheck": true,
   "policy.accepted": null,
   "ai.active": null,

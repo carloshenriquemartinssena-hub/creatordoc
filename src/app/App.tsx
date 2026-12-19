@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/ui/Brand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/layouts/AppShell";
@@ -8,6 +9,7 @@ import { isDesktop, native, type AppStatus } from "@/services/native";
 import { createSession, type Session } from "@/services/session";
 import { loadSettings } from "@/services/repos/settings";
 import { setUpdatesManagedByStore } from "@/services/updates";
+import { applyTheme, followSystem } from "@/services/theme";
 import { qk } from "./queries";
 import { AppContext } from "./session-context";
 import { RecoveryScreen } from "./RecoveryScreen";
@@ -34,6 +36,12 @@ async function openDriver(): Promise<SqlDriver> {
 
 function Ready({ session, appVersion }: { session: Session; appVersion: string }) {
   const settings = useQuery({ queryKey: qk.settings, queryFn: () => loadSettings(session) });
+  const theme = settings.data?.["appearance.theme"];
+  useEffect(() => {
+    if (!theme) return;
+    applyTheme(theme);
+    return followSystem(theme);
+  }, [theme]);
   if (!settings.data) return null;
   return (
     <AppContext.Provider value={{ session, settings: settings.data, appVersion }}>
@@ -52,7 +60,7 @@ export function App() {
     if (starting.current) return;
     starting.current = true;
     try {
-      let appVersion = "0.1.0 (navegador)";
+      let appVersion = `${__APP_VERSION__} (navegador)`;
       let legacyImported = false;
       if (isDesktop) {
         const status = await native.appStatus();
@@ -102,6 +110,7 @@ export function App() {
       {boot.state === "error" && (
         <div className="flex h-full items-center justify-center p-8">
           <div className="max-w-md">
+            <BrandMark size={36} className="mb-4" />
             <h1 className="condensed text-[22px] font-semibold">O IMUNIXX não conseguiu iniciar</h1>
             <p className="mt-2 text-sm text-ink-muted">{boot.message}</p>
             <button type="button" onClick={() => void start()} className="mt-5 text-sm text-tally hover:underline">

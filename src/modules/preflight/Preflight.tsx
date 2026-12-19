@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, ScanSearch } from "lucide-react";
+import { Network, Plus, ScanSearch } from "lucide-react";
 import { qk } from "@/app/queries";
 import { navigate, useRoute } from "@/app/router";
 import { useApp } from "@/app/session-context";
@@ -13,6 +13,10 @@ import { formatLabel, STAGE_LABEL, type Stage } from "@/services/repos/content";
 import { awaitingReview, listReviews, REVIEW_STATE_LABEL, reviewsFor, type ReviewState, type ReviewSummary } from "@/services/repos/preflight";
 import { NewReviewDialog, type NewReviewPreset } from "./NewReviewDialog";
 import { ReviewView } from "./ReviewView";
+import { ViralWeb } from "@/modules/viralweb/ViralWeb";
+
+/** Route item of The Viral Web inside the Preflight (#/preflight/viral-web). */
+export const VIRAL_WEB = "viral-web";
 
 const live = { staleTime: 0 } as const;
 
@@ -200,9 +204,14 @@ export function Preflight() {
 
   return (
     <div className="flex h-full flex-col">
-      {!item || subject ? (
+      {item === VIRAL_WEB ? (
+        <ViralWeb />
+      ) : !item || subject ? (
         <>
           <PageHeader title="Creator Preflight" meta="Revisão antes de publicar">
+            <Button variant="ghost" data-tour="viral-web" icon={<Network size={14} />} onClick={() => navigate({ module: "preflight", item: VIRAL_WEB })}>
+              The Viral Web
+            </Button>
             <Button variant="primary" icon={<Plus size={14} />} onClick={() => setPreset({})}>
               Nova revisão
             </Button>

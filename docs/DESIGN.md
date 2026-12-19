@@ -106,3 +106,14 @@ sombras genéricas em cards, terracota/creme, verde ácido.
 - Popovers são `fixed` e viram para cima quando falta espaço; campos que devem
   receber foco ao abrir usam `data-autofocus` (diálogos e popovers).
 - Arrastar e soltar sempre tem alternativa por teclado ou pelo painel.
+
+## Tema claro (0.4.0)
+- Settings → Geral → Aparência: **Escuro** (padrão), **Claro** ou **Sistema**
+  (acompanha o Windows). A escolha fica em `appearance.theme` e uma cópia em
+  `localStorage` pinta a cor certa antes do banco abrir.
+- Os mesmos papéis de cor, com valores claros em `:root[data-theme="light"]`
+  (`src/styles/globals.css`). O âmbar continua o único acento; texto em âmbar usa
+  um tom mais escuro para ser legível no fundo branco.
+- Nada de cor fixa em componente: use os tokens (`bg-lane`, `bg-dim`,
+  `bg-tally-tint`, `border-line-hover`...). Um teste confere que toda cor do tema
+  escuro tem valor no claro.

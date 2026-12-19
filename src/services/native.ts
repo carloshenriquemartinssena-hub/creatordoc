@@ -92,6 +92,13 @@ export const native = {
     const picked = await open({ multiple: false, directory: false });
     return typeof picked === "string" ? picked : null;
   },
+  /** Files for the Asset Manager; only their paths are stored. */
+  async pickFiles(): Promise<string[]> {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({ multiple: true, directory: false });
+    if (!picked) return [];
+    return Array.isArray(picked) ? picked : [picked];
+  },
   async pickBackupFile(): Promise<string | null> {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const picked = await open({

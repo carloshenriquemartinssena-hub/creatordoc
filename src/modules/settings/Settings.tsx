@@ -1,12 +1,15 @@
+import { BrandLockup } from "@/components/ui/Brand";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
+import { Compass, FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { useRoute } from "@/app/router";
 import { useApp } from "@/app/session-context";
 import { Button } from "@/components/ui/Button";
 import { BetaBadge } from "@/components/ui/BetaBadge";
 import { Dialog } from "@/components/ui/Dialog";
+import { Kbd, MOD } from "@/components/ui/Kbd";
+import { TOUR_STEPS, tour } from "@/modules/tour/tour";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
@@ -15,8 +18,10 @@ import { LicenseSection } from "@/modules/license/parts";
 import { buildActivitiesCsv, buildContentCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
 import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
+import { applyTheme } from "@/services/theme";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
 import { ProfileSection } from "./ProfileSection";
+import { NotificationsSection } from "./NotificationsSection";
 import { AiSection } from "@/modules/ai/AiSection";
 import { ai } from "@/services/ai/client";
 import { PolicySection } from "@/modules/policy/PolicyNotice";
@@ -38,7 +43,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-6 py-2.5">
+    <div className="flex items-center gap-6 py-2.5 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-2">
       <div className="min-w-0 flex-1">
         <div className="text-sm">{label}</div>
         {hint && <div className="mt-0.5 text-xs text-ink-faint">{hint}</div>}
@@ -385,6 +390,52 @@ function FeedbackBlock() {
   );
 }
 
+const SHORTCUTS: [string, string][] = [
+  [`${MOD} K`, "Buscar ou executar"],
+  ["N", "Nova ideia"],
+  ["C", "Novo conteúdo"],
+  ["Alt + setas", "Mover um cartão no Production Board"],
+  ["Esc", "Fechar janelas e o tour"],
+];
+
+function HelpSection() {
+  const { settings } = useApp();
+  const rec = settings["onboarding.tour"];
+  const hint =
+    rec?.status === "done"
+      ? `Você concluiu o tour em ${fmt.date(rec.at)}.`
+      : rec?.status === "closed"
+        ? `Você parou no passo ${rec.step + 1} de ${TOUR_STEPS.length}.`
+        : "Sete passos curtos sobre onde fica cada coisa. Feche quando quiser.";
+  return (
+    <div>
+      <Row label="Tour guiado" hint={hint}>
+        <div className="flex gap-2">
+          {rec?.status === "closed" && rec.step > 0 && (
+            <Button variant="ghost" onClick={() => tour.start(rec.step)}>
+              Continuar de onde parei
+            </Button>
+          )}
+          <Button icon={<Compass size={14} />} onClick={() => tour.start(0)}>
+            Fazer o tour
+          </Button>
+        </div>
+      </Row>
+      <h3 className="mt-5 text-sm font-medium">Atalhos de teclado</h3>
+      <dl className="mt-2 divide-y divide-line border-y border-line">
+        {SHORTCUTS.map(([k, label]) => (
+          <div key={k} className="flex items-center gap-4 py-2 text-sm">
+            <dt className="w-[120px] shrink-0">
+              <Kbd>{k}</Kbd>
+            </dt>
+            <dd className="text-ink-muted">{label}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function AboutSection() {
   const { session, appVersion } = useApp();
   const status = useQuery({ queryKey: ["app-status"], queryFn: native.appStatus, enabled: isDesktop });
@@ -418,7 +469,8 @@ function AboutSection() {
   ];
   return (
     <>
-      <dl className="grid grid-cols-[180px_1fr] gap-y-2.5 text-sm">
+      <BrandLockup size={40} nameClassName="condensed text-[22px]" className="mb-5 gap-3" />
+      <dl className="grid grid-cols-[180px_1fr] gap-y-2.5 text-sm max-md:grid-cols-[120px_1fr] max-md:gap-x-3">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-ink-faint">{k}</dt>
@@ -487,6 +539,7 @@ function FeaturesSection() {
 const NAV = [
   { id: "general", label: "Geral" },
   { id: "profile", label: "Perfil do criador" },
+  { id: "notifications", label: "Notificações" },
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
   { id: "ai", label: "Conexões de IA" },
@@ -494,6 +547,7 @@ const NAV = [
   { id: "license", label: "Licença" },
   { id: "updates", label: "Atualizações" },
   { id: "policy", label: "Avisos e uso" },
+  { id: "help", label: "Ajuda" },
   { id: "about", label: "Sobre" },
 ];
 
@@ -505,14 +559,22 @@ export function Settings() {
   const [current, setCurrent] = useState(route.item ?? "general");
 
   useEffect(() => {
-    if (route.item) document.getElementById(route.item)?.scrollIntoView({ block: "start" });
+    if (!route.item) return;
+    const go = () => document.getElementById(route.item!)?.scrollIntoView({ block: "start" });
+    go();
+    // Sections above may still be loading their data; land again once they have.
+    const t = setTimeout(go, 400);
+    return () => clearTimeout(t);
   }, [route.item]);
 
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Settings" />
-      <div className="flex min-h-0 flex-1">
-        <nav aria-label="Seções" className="w-[212px] shrink-0 border-r border-line px-3 py-3">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <nav
+          aria-label="Seções"
+          className="w-[212px] shrink-0 border-r border-line px-3 py-3 max-md:flex max-md:w-full max-md:gap-1 max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-2 max-md:[&>a]:shrink-0"
+        >
           {NAV.map((n) => (
             <a
               key={n.id}
@@ -528,8 +590,24 @@ export function Settings() {
           ))}
         </nav>
         <div ref={scroller} className="flex-1 overflow-y-auto">
-          <div className="max-w-[760px] px-10 py-6">
+          <div className="max-w-[760px] px-10 py-6 max-md:px-4">
             <Section id="general" title="Geral">
+              <Row label="Aparência" hint="Sistema acompanha o modo claro ou escuro do Windows.">
+                <Segmented
+                  label="Tema da interface"
+                  value={settings["appearance.theme"]}
+                  onChange={async (v) => {
+                    applyTheme(v);
+                    await saveSetting(session, "appearance.theme", v);
+                    await invalidate("settings");
+                  }}
+                  options={[
+                    { value: "dark", label: "Escuro" },
+                    { value: "light", label: "Claro" },
+                    { value: "system", label: "Sistema" },
+                  ]}
+                />
+              </Row>
               <Row label="Semana começa em" hint="Usado no heatmap, nas comparações semanais e no calendário.">
                 <Segmented
                   label="Primeiro dia da semana"
@@ -551,6 +629,13 @@ export function Settings() {
               description="Conte sobre o seu conteúdo uma vez. Os próximos recursos (metas, sugestões, análises) usam este perfil em vez de perguntar de novo."
             >
               <ProfileSection />
+            </Section>
+            <Section
+              id="notifications"
+              title="Notificações"
+              description="Avisos discretos do que precisa da sua atenção. Escolha quais quer receber."
+            >
+              <NotificationsSection />
             </Section>
             <Section
               id="backup"
@@ -592,6 +677,9 @@ export function Settings() {
               description="O que o IMUNIXX faz e não faz, o que é sua responsabilidade e como seus dados são tratados."
             >
               <PolicySection />
+            </Section>
+            <Section id="help" title="Ajuda" description="Um passeio pelas telas principais e os atalhos que poupam cliques.">
+              <HelpSection />
             </Section>
             <Section id="about" title="Sobre o IMUNIXX">
               <AboutSection />
