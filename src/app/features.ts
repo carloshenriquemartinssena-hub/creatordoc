@@ -58,6 +58,9 @@ export type FeatureId =
   | "viral_web"
   | "asset_manager"
   | "content_templates"
+  | "carousel_studio"
+  | "publisher_prepare"
+  | "analytics_import"
   | "local_notifications"
   | "content_strategy"
   | "creator_experiments"
@@ -162,6 +165,36 @@ export const FEATURES: readonly FeatureDef[] = [
     id: "content_templates",
     name: "Templates de conteúdo",
     stage: "W",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "carousel_studio",
+    name: "Carousel Studio (slides e exportação PNG)",
+    stage: "D",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "publisher_prepare",
+    name: "Publisher: preparar, validar e concluir no app oficial",
+    stage: "D",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "analytics_import",
+    name: "Creator Analytics por relatórios importados",
+    stage: "D",
     costClasses: ["A"],
     released: true,
     requires: [],

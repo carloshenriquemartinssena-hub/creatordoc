@@ -97,6 +97,8 @@ pub fn run() {
             commands::system::app_status,
             commands::system::export_write_file,
             commands::system::export_to_downloads,
+            commands::system::export_images,
+            commands::system::read_image_data_url,
             commands::system::file_info,
             commands::db::db_select,
             commands::db::db_batch,

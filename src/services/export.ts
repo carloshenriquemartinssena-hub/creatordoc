@@ -31,6 +31,12 @@ export const EXPORT_TABLES = [
   "asset_tags",
   "content_assets",
   "content_templates",
+  "carousels",
+  "carousel_slides",
+  "publications",
+  "publication_targets",
+  "analytics_imports",
+  "analytics_rows",
 ] as const;
 
 export async function buildJsonExport(s: Session, appVersion: string): Promise<string> {
