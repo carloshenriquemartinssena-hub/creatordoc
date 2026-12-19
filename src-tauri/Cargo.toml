@@ -1,6 +1,6 @@
 [package]
 name = "creatordoc"
-version = "0.2.0"
+version = "0.3.0"
 description = "IMUNIXX — Your Personal Content Operating System"
 authors = ["IMUNIXX"]
 edition = "2021"
@@ -34,6 +34,12 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native"] }
 getrandom = "0.2"
 tokio = { version = "1", features = ["time", "net", "io-util", "macros", "rt"] }
+# License keys: RSA signature checked offline (docs/adr/0010).
+ring = "0.17"
+
+[target.'cfg(windows)'.dependencies]
+# Microsoft Store license of Store copies (src/license/store.rs).
+windows = { version = "0.62", features = ["Services_Store", "Foundation"] }
 
 [dev-dependencies]
 tempfile = "3"

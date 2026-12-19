@@ -5,7 +5,8 @@
 > credenciais e liberação), `docs/EXPANSION-PLAN.md` (plano da expansão),
 > `docs/ROADMAP.md` (o que está pronto e o que vem a seguir),
 > `docs/DESIGN.md` (design system), `docs/adr/` (decisões de arquitetura),
-> `docs/RELEASING.md` (publicar versões), `docs/STORE.md` (Microsoft Store) e
+> `docs/RELEASING.md` (publicar versões), `docs/STORE.md` (Microsoft Store),
+> `docs/LICENCAS.md` (venda e entrega de licenças) e
 > `docs/PREFLIGHT-METHODOLOGY.md` (critérios do Creator Preflight).
 
 ## O produto
@@ -94,6 +95,11 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   `src/services/ai/client.ts` e toda ação de IA passa por `AiAction` (linha "vai
   enviar" + consentimento na primeira vez por provedor). Tarefas de IA em
   `src/services/ai/tasks.ts`, com o perfil como contexto e saída validada.
+- Licença (ADR 0010): teste de 15 dias e chave `IMX1` conferidas só no Rust
+  (`src-tauri/src/license/`); a interface lê `license` de `src/services/license.ts`
+  e o bloqueio fica em `src/modules/license/`. A chave privada do vendedor nunca
+  entra no repositório nem no chat; só a pública (`src-tauri/license/public-key.txt`).
+  O bloqueio nunca apaga nem esconde a exportação dos dados.
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
 
 ## Como trabalhar (spec §23)

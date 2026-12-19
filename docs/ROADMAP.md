@@ -129,6 +129,22 @@ Plano `IMUNIX_Plano_Completo_Nova_Atualizacao.pdf`, aprovado; decisões no ADR 0
       inscrição preparado para o responsável pelo produto)
 - [ ] Publisher e Creator Analytics (lerão a aprovação e os experimentos)
 
+### Atualização 0.3.0 — Licença vitalícia e teste grátis (em preparação)
+Decisões no ADR 0010; passo a passo do vendedor em `docs/LICENCAS.md`.
+- [x] Chave de licença assinada (RSA-SHA256), conferida sem internet no Rust
+- [x] Teste grátis de 15 dias no cofre do Windows e em arquivo; relógio
+      atrasado não dá dias extras; fim no instante exato
+- [x] Licença da Microsoft Store (`StoreAppLicense`) nas cópias da Store
+- [x] Tela de bloqueio com preço, como funciona, compra, chave, "Já comprei"
+      (Store) e exportação dos dados; contador na barra lateral; seção Licença
+- [x] Ferramentas do vendedor: `tools/licenca/licencas.html` (par de chaves e
+      licença à mão) e `apps-script.gs` (Hotmart, Kiwify e Ticto, e-mail na hora)
+- [x] Release recusa publicar sem a chave pública do vendedor
+- [ ] Responsável pelo produto: criar o par de chaves e mandar a chave pública
+- [ ] Responsável pelo produto: planilha + Apps Script + webhooks (docs/LICENCAS.md)
+- [ ] Links de compra (Hotmart, Kiwify, Ticto) na seção "Comprar" do README de instaladores
+- [ ] Partner Center: preço R$ 78,90 e avaliação de 15 dias junto com o pacote 0.3.0
+
 ## Fase 2 — Workflow
 Asset Manager · Templates · Notificações locais ·
 Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge) · tema claro
@@ -145,6 +161,10 @@ Instagram · filas independentes · agendamento por plataforma
   atualizações e a todos os módulos futuros (Publisher, Carousel Studio, mobile e o
   que vier). Sem cobrança recorrente e sem cobrança por funcionalidade nova: o
   usuário recebe tudo o que o produto anunciar.
+- **Venda (18/12/2026):** R$ 78,90, igual na Microsoft Store e na venda direta
+  (Hotmart, Kiwify e Ticto); teste grátis de 15 dias, que termina no instante
+  exato e bloqueia sugerindo a compra; chave gerada e enviada por e-mail
+  automaticamente; quem usou o beta grátis também compra depois do teste (ADR 0010).
 
 ## Decisões em aberto (para o responsável pelo produto)
 1. Certificado de assinatura de código para Windows (evita o alerta do SmartScreen).

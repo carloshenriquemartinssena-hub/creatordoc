@@ -22,6 +22,9 @@ $msixVersion = "$version.0"
 if ($Test) {
   $identity = @{ name = "IMUNIXX.Test"; publisher = "CN=IMUNIXX Test"; publisherDisplayName = "IMUNIXX (teste)" }
 } else {
+  # The Store package must carry the seller's license key (ADR 0010).
+  node (Join-Path $PSScriptRoot "check-license-key.mjs")
+  if ($LASTEXITCODE -ne 0) { throw "No seller license key: the Store package is not built (docs/LICENCAS.md)." }
   $identity = Get-Content (Join-Path $tauri "store/identity.json") -Raw | ConvertFrom-Json
   foreach ($k in "name", "publisher", "publisherDisplayName") {
     if ([string]::IsNullOrWhiteSpace($identity.$k)) {

@@ -45,6 +45,9 @@ jobs:
         run: |
           CREATORDOC_DEV_FEATURES=0 pnpm exec vite build --outDir /tmp/release-build --logLevel warn
           ! grep -rqF "recursos não liberados ativos" /tmp/release-build/assets
+          ! grep -rqF "preview@example.com" /tmp/release-build/assets
+      - name: License public key is the seller's (docs/LICENCAS.md)
+        run: node scripts/check-license-key.mjs
 
   publish-windows:
     needs: verify

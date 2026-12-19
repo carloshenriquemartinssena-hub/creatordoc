@@ -11,6 +11,7 @@ import { errorMessage, toast } from "@/components/ui/Toast";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
+import { LicenseSection } from "@/modules/license/parts";
 import { buildActivitiesCsv, buildContentCsv, buildIdeasCsv, buildJsonExport, saveExport } from "@/services/export";
 import { BACKUP_KIND_LABEL, describeBackup, isDesktop, native, type BackupInfo } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
@@ -250,7 +251,7 @@ function BackupSection() {
   );
 }
 
-function ExportSection() {
+export function ExportSection() {
   const { session, appVersion } = useApp();
   const [busy, setBusy] = useState(false);
   async function run(kind: "json" | "ideas" | "content" | "activities") {
@@ -490,6 +491,7 @@ const NAV = [
   { id: "export", label: "Exportar dados" },
   { id: "ai", label: "Conexões de IA" },
   { id: "features", label: "Recursos e custos" },
+  { id: "license", label: "Licença" },
   { id: "updates", label: "Atualizações" },
   { id: "policy", label: "Avisos e uso" },
   { id: "about", label: "Sobre" },
@@ -573,6 +575,9 @@ export function Settings() {
               description="O IMUNIXX não tem mensalidade nem custos escondidos. Cada recurso diz se funciona só no seu computador ou se fala com algum serviço externo, e quem pagaria por isso."
             >
               <FeaturesSection />
+            </Section>
+            <Section id="license" title="Licença">
+              <LicenseSection />
             </Section>
             <Section
               id="updates"

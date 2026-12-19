@@ -57,9 +57,19 @@ jobs:
       # The real Store package (identity from store/identity.json), from the
       # same executable, before the walkthrough rebuilds it with a DevTools port.
       # Its artifact is what gets uploaded in Partner Center (docs/STORE.md).
+      # Only with the seller's license key inside (ADR 0010): a package without
+      # it would lock at the end of the trial with no way to activate a key.
+      - name: Seller license key present?
+        id: license_key
+        shell: bash
+        run: |
+          if node scripts/check-license-key.mjs; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::No Microsoft Store package: the seller's license public key is not in src-tauri/license/public-key.txt yet (docs/LICENCAS.md)."; fi
       - name: Microsoft Store package (Partner Center identity)
+        if: steps.license_key.outputs.ok == 'true'
         run: pwsh scripts/build-msix.ps1
       - uses: actions/upload-artifact@v4
+        if: steps.license_key.outputs.ok == 'true'
         with:
           name: imunixx-microsoft-store
           path: "*.msix"

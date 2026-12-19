@@ -11,6 +11,7 @@ import { setUpdatesManagedByStore } from "@/services/updates";
 import { qk } from "./queries";
 import { AppContext } from "./session-context";
 import { RecoveryScreen } from "./RecoveryScreen";
+import { LicenseGate } from "@/modules/license/LicenseGate";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,7 +37,9 @@ function Ready({ session, appVersion }: { session: Session; appVersion: string }
   if (!settings.data) return null;
   return (
     <AppContext.Provider value={{ session, settings: settings.data, appVersion }}>
-      <AppShell />
+      <LicenseGate>
+        <AppShell />
+      </LicenseGate>
     </AppContext.Provider>
   );
 }

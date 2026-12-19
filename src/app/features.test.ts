@@ -97,10 +97,11 @@ describe("cost audit (§15.9)", () => {
     dependencies: Record<string, string>;
   };
   const cargoToml = readFileSync(new URL("src-tauri/Cargo.toml", root), "utf8");
-  const cargoDeps = /\[dependencies\]([\s\S]*?)(?:\n\[|$)/.exec(cargoToml)?.[1] ?? "";
+  // [dependencies] and the platform tables ([target.'cfg(windows)'.dependencies]).
+  const cargoDeps = [...cargoToml.matchAll(/^\[(?:target\.[^\]]+\.)?dependencies\]([\s\S]*?)(?=\n\[|(?![\s\S]))/gm)].map((m) => m[1]).join("\n");
   const deps = {
     npm: Object.keys(pkg.dependencies).sort(),
-    cargo: [...cargoDeps.matchAll(/^([\w-]+)\s*=/gm)].map((m) => m[1]!).sort(),
+    cargo: [...new Set([...cargoDeps.matchAll(/^([\w-]+)\s*=/gm)].map((m) => m[1]!))].sort(),
   };
   const report = buildCostAudit(FEATURES, deps, pkg.version);
   const file = new URL("docs/COST-AUDIT.md", root);

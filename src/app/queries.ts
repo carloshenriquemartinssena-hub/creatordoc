@@ -14,6 +14,7 @@ export const qk = {
   strategy: ["strategy"] as const,
   experiments: ["experiments"] as const,
   ai: ["ai"] as const,
+  license: ["license"] as const,
 };
 
 type Domain = keyof typeof qk;
