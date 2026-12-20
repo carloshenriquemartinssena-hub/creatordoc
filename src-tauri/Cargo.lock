@@ -609,7 +609,7 @@ dependencies = [
 
 [[package]]
 name = "creatordoc"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "base64 0.21.7",
  "chrono",
@@ -636,6 +636,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "unicode-normalization",
+ "webpki-root-certs",
  "windows",
 ]
 

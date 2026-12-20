@@ -73,7 +73,7 @@ export function NewIdeaDialog({ open, onClose }: { open: boolean; onClose: () =>
       width={540}
       footer={
         <>
-          <span className="mr-auto flex items-center gap-1.5 text-xs text-ink-faint">
+          <span className="mr-auto flex items-center gap-1.5 text-xs text-ink-faint max-md:hidden">
             <Kbd>{MOD}</Kbd>
             <Kbd>Enter</Kbd> para criar
           </span>

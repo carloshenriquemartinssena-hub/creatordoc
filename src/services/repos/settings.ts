@@ -29,6 +29,8 @@ export interface Settings {
   "ai.active": { provider: AiProvider; model: string } | null;
   /** When the person agreed to send content to each provider (first send). */
   "ai.consents": Partial<Record<AiProvider, number>>;
+  /** Suggestions the person set aside in Ideias sem fim (keys, newest last). */
+  "suggestions.dismissed": string[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "policy.accepted": null,
   "ai.active": null,
   "ai.consents": {},
+  "suggestions.dismissed": [],
 };
 
 export async function loadSettings(s: Session): Promise<Settings> {

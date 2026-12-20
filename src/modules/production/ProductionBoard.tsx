@@ -217,7 +217,7 @@ export function ProductionBoard() {
                   <IconButton
                     label={`Novo conteúdo em ${STAGE_LABEL[stage]}`}
                     onClick={() => openDialog("new-content", { stage })}
-                    className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    className="ml-auto opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
                   >
                     <Plus size={14} />
                   </IconButton>

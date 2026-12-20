@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarPlus, Clapperboard, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, Network, UserRound, Compass } from "lucide-react";
+import { Activity, CalendarPlus, Clapperboard, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, Network, UserRound, Compass, Infinity as InfinityIcon } from "lucide-react";
 import { FEEDBACK_URL } from "@/app/links";
 import { checkForUpdates, updatesManagedByStore } from "@/services/updates";
 import { openDialog } from "@/app/actions";
@@ -167,6 +167,18 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 <span className="flex-1">Fazer o tour guiado</span>
               </Command.Item>
             </Command.Group>
+            {search.trim().length > 1 && (
+              <Command.Group heading="Ideias sem fim">
+                <Command.Item
+                  value={`sugerir ideias de conteudo ${search}`}
+                  className={itemClass}
+                  onSelect={() => run(() => navigate({ module: "suggestions", item: search.trim().slice(0, 80) }))}
+                >
+                  <InfinityIcon size={15} strokeWidth={1.75} />
+                  <span className="flex-1 truncate">Ideias de conteúdo sobre “{search.trim()}”</span>
+                </Command.Item>
+              </Command.Group>
+            )}
             {search.trim().length > 0 && contents.length > 0 && (
               <Command.Group heading="Conteúdos">
                 {contents.map((c) => (

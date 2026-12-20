@@ -349,7 +349,7 @@ export function IdeaInspector({ idea, onClose }: { idea: Idea; onClose: () => vo
                 )}
                 <IconButton
                   label="Remover referência"
-                  className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  className="ml-auto opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
                   onClick={async () => {
                     await removeReference(session, idea.id, r.id);
                     await invalidate("ideas");

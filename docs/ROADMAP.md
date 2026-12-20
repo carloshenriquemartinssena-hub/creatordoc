@@ -185,6 +185,19 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] Sincronização pelo Google Drive incluída, ainda inativa até existirem as
       credenciais do Google
 
+### Atualização 0.7.0 — Ideias sem fim, atualização no Android, celular e sincronização (preparada)
+- [x] **Ideias sem fim** (`src/modules/suggestions/`, `src/services/suggestions.ts`):
+      sugestões montadas no aparelho a partir do perfil (nicho, público, formatos,
+      assuntos a evitar), com abertura e roteiro; busca por assunto, ideia do dia,
+      "Mais ideias" sem fim, guardar no IdeaVault, virar conteúdo, deixar de lado.
+      Também na paleta (Ctrl K), no Overview e numa notificação diária opcional
+- [x] Android procura versão nova e oferece baixar o APK (backup antes), como o Windows
+- [x] Celular: telas sem estrutura de computador (grades, listas em duas linhas,
+      cabeçalhos que quebram linha, botões visíveis na tela de toque)
+- [x] Sincronização: edições feitas nos dois aparelhos antes do primeiro envio
+      não apagam campos preenchidos (teste de dois aparelhos com conteúdo pronto)
+- [x] A versão só é lançada com as credenciais do Google salvas (sincronização ativa)
+
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
 - [x] Sincronização entre celular e computador pelo Google Drive do usuário

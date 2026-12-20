@@ -32,6 +32,7 @@ import { buildHeatmap, periodSummary, streaks } from "./heatmap";
 import { HeatLegend, HeatmapView } from "./HeatmapView";
 import { FirstSteps, KpiRow, PipelinePanel, RhythmChart } from "./Panel";
 import { QuickCreateHint } from "@/modules/quick/QuickCreateDialog";
+import { IdeaOfTheDayStrip } from "@/modules/suggestions/Suggestions";
 import { weeklyRhythm } from "@/services/repos/dashboard";
 
 const TYPE_ICON: Record<FeedType, typeof Lightbulb> = {
@@ -94,7 +95,7 @@ function ActivityRow({ a, onRemove }: { a: Activity; onRemove?: () => void }) {
       <span className="shrink-0 text-xs text-ink-faint">{ACTIVITY_LABEL[a.type]}</span>
       <span className="ml-auto shrink-0 text-xs text-ink-faint tabular">{a.timeKnown ? fmt.time(a.occurredAt) : ""}</span>
       {onRemove ? (
-        <IconButton label="Remover registro" onClick={onRemove} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+        <IconButton label="Remover registro" onClick={onRemove} className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100">
           <Trash2 size={13} />
         </IconButton>
       ) : (
@@ -195,6 +196,7 @@ export function Overview() {
           <div className="space-y-4">
             {totals.data && totals.data.contentPublished === 0 && <QuickCreateHint onStart={() => openDialog("quick-create")} />}
             <FirstSteps />
+            <IdeaOfTheDayStrip />
             <KpiRow bars={rhythm} totals={totals.data} streak={streak} />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               <RhythmChart bars={rhythm} />

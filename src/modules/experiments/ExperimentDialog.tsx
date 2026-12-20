@@ -288,7 +288,7 @@ export function ExperimentDialog({ open, onClose, experiment }: { open: boolean;
           <AutoTextarea id="exp-varnote" minRows={1} value={variableNote} onChange={(e) => setVariableNote(e.target.value)} placeholder="Controle abre com a pergunta; variante abre com o pão cortado." />
         </div>
 
-        <section className="grid grid-cols-2 gap-4">
+        <section className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
           <div className="space-y-1.5">
             <h3 className="text-xs text-ink-muted">Controle</h3>
             <ContentPick label="Conteúdo de controle" value={control} onChange={setControl} exclude={variant?.id} />
@@ -301,7 +301,7 @@ export function ExperimentDialog({ open, onClose, experiment }: { open: boolean;
           </div>
         </section>
 
-        <section className="grid grid-cols-[minmax(0,1fr)_140px] gap-4">
+        <section className="grid grid-cols-[minmax(0,1fr)_140px] gap-4 max-md:grid-cols-1">
           <div>
             <h3 className="mb-1.5 text-xs text-ink-muted">Plataforma</h3>
             <div role="radiogroup" aria-label="Plataforma" className="flex rounded-ctl border border-line p-0.5">

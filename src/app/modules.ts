@@ -9,6 +9,7 @@ import {
   GalleryHorizontal,
   LayoutTemplate,
   House,
+  Infinity as InfinityIcon,
   Lightbulb,
   Send,
   Gauge,
@@ -19,6 +20,7 @@ import {
 export type ModuleId =
   | "overview"
   | "ideavault"
+  | "suggestions"
   | "strategy"
   | "calendar"
   | "production"
@@ -69,6 +71,16 @@ export const MODULES: ModuleDef[] = [
     group: "create",
     phase: 1,
     summary: "Guarde, organize e amadureça ideias até virarem conteúdo.",
+    plan: [],
+  },
+  {
+    id: "suggestions",
+    name: "Ideias sem fim",
+    icon: InfinityIcon,
+    status: "available",
+    group: "create",
+    phase: 1,
+    summary: "Sugestões de conteúdo todo dia, montadas a partir do seu nicho, com abertura e roteiro.",
     plan: [],
   },
   {

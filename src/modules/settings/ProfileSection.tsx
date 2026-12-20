@@ -40,7 +40,7 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[180px_minmax(0,1fr)] gap-x-6 py-3">
+    <div className="grid grid-cols-[180px_minmax(0,1fr)] gap-x-6 py-3 max-md:grid-cols-1 max-md:gap-y-2">
       <div>
         <label htmlFor={htmlFor} className="text-sm">
           {label}

@@ -464,7 +464,7 @@ function Subtasks({ contentId }: { contentId: string }) {
             <IconButton
               label="Remover subtarefa"
               onClick={() => void write(() => removeTask(session, t.id))}
-              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
             >
               <X size={13} />
             </IconButton>
@@ -524,7 +524,7 @@ function References({ contentId }: { contentId: string }) {
             )}
             <IconButton
               label="Remover referência"
-              className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              className="ml-auto opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
               onClick={() => void write(() => removeReference(session, contentId, r.id, "content"))}
             >
               <X size={13} />

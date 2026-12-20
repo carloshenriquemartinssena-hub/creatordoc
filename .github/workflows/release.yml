@@ -10,8 +10,8 @@ name: Release
 #   ANDROID_SIGNING_KEY        signs the APK (docs/ANDROID.md)
 #   ANDROID_SIGNING_CERT
 #   IMUNIXX_GOOGLE_CLIENT_ID   OAuth client of the Google Cloud project, for sync
-#   IMUNIXX_GOOGLE_CLIENT_SECRET (docs/GOOGLE-CLOUD.md); without them the
-#                              installers are built with sync not yet active
+#   IMUNIXX_GOOGLE_CLIENT_SECRET (docs/GOOGLE-CLOUD.md); from 0.7.0 on the
+#                              release stops without them: its notes promise sync
 on:
   push:
     branches: ["release/v*"]
@@ -53,6 +53,19 @@ jobs:
           ! grep -rqF "preview@example.com" /tmp/release-build/assets
       - name: License public key is the seller's (docs/LICENCAS.md)
         run: node scripts/check-license-key.mjs
+      - name: Google sync credentials (docs/GOOGLE-CLOUD.md)
+        shell: bash
+        env:
+          ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
+          SECRET: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_SECRET }}
+        run: |
+          id=não; secret=não
+          [ -n "$ID" ] && id=sim
+          [ -n "$SECRET" ] && secret=sim
+          if [ "$id$secret" != "simsim" ]; then
+            echo "::error title=Sincronização::credenciais do Google ausentes (id: $id, segredo: $secret). Salve IMUNIXX_GOOGLE_CLIENT_ID e IMUNIXX_GOOGLE_CLIENT_SECRET em Settings → Secrets and variables → Actions antes de lançar."
+            exit 1
+          fi
 
   publish-windows:
     needs: verify

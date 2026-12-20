@@ -264,6 +264,54 @@ pub struct Applied {
     pub merged: usize,
 }
 
+/// Columns that say when and where a row was written, never merged field by field.
+const BOOKKEEPING: [&str; 6] = ["id", "created_at", "updated_at", "deleted_at", "version", "device_id"];
+
+fn is_empty(v: &Value) -> bool {
+    match v {
+        Value::Null => true,
+        Value::String(s) => {
+            let t = s.trim();
+            t.is_empty() || t == "[]" || t == "{}"
+        }
+        _ => false,
+    }
+}
+
+/// Copies into `target` every field it has empty and `source` has filled. Returns the columns copied.
+fn fill_empty(target: &mut Row, source: &Row) -> Vec<String> {
+    let mut filled = Vec::new();
+    for (c, v) in source {
+        if BOOKKEEPING.contains(&c.as_str()) || is_empty(v) {
+            continue;
+        }
+        if target.get(c).is_some_and(is_empty) {
+            target.insert(c.clone(), v.clone());
+            filled.push(c.clone());
+        }
+    }
+    filled
+}
+
+fn has_unsent(tx: &Connection, entity: &str, id: &str) -> AppResult<bool> {
+    Ok(tx
+        .query_row(
+            "SELECT 1 FROM sync_changes WHERE synced_at IS NULL AND entity = ?1 AND entity_id = ?2 LIMIT 1",
+            [entity, id],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some())
+}
+
+fn update_columns(tx: &Connection, t: &Table, id: &str, row: &Row, cols: &[String]) -> AppResult<()> {
+    let sets = cols.iter().map(|c| format!("\"{c}\" = ?")).collect::<Vec<_>>().join(", ");
+    let mut vals: Vec<SqlValue> = cols.iter().map(|c| to_sql(row.get(c).unwrap_or(&Value::Null))).collect();
+    vals.push(SqlValue::Text(id.to_string()));
+    tx.execute(&format!("UPDATE \"{}\" SET {sets} WHERE id = ?", t.name), params_from_iter(vals.iter()))?;
+    Ok(())
+}
+
 fn set_remote_flag(tx: &Connection, on: bool) -> AppResult<()> {
     if on {
         tx.execute("INSERT OR REPLACE INTO sync_metadata (key, value) VALUES ('applying_remote', '1')", [])?;
@@ -419,8 +467,32 @@ pub fn apply(conn: &mut Connection, schema: &Schema, me: &str, incoming: Vec<(St
                 }
             }
             let local = read_row(&tx, t, &id)?;
-            if local.as_ref().and_then(key).is_some_and(|lk| lk >= k) {
-                continue;
+            // Two edits of the same row that never saw each other (typically the
+            // creator profile, filled on the phone and on the computer before the
+            // first sync): the newer one wins, but a field it left empty keeps what
+            // the other side wrote, so nothing already typed is lost.
+            let concurrent = local.is_some() && has_unsent(&tx, &t.name, &id)?;
+            if let Some(lk) = local.as_ref().and_then(key) {
+                if lk >= k {
+                    if concurrent {
+                        let mut mine = local.clone().unwrap_or_default();
+                        let filled = fill_empty(&mut mine, &row);
+                        if !filled.is_empty() {
+                            update_columns(&tx, t, &id, &mine, &filled)?;
+                            report.rows += 1;
+                            report.tables.insert(t.name.clone());
+                        }
+                    }
+                    continue;
+                }
+                if concurrent && !fill_empty(&mut row, local.as_ref().unwrap()).is_empty() {
+                    // The joined row must win on the other device too: it goes back
+                    // with the pending local change, one millisecond newer.
+                    let at = k.0.max(lk.0) + 1;
+                    row.insert("updated_at".into(), Value::from(at));
+                    row.insert("version".into(), Value::from(k.1.max(lk.1) + 1));
+                    row.insert("device_id".into(), Value::String(me.to_string()));
+                }
             }
             for other in collisions(&tx, t, &row, &id)? {
                 if id < other {
@@ -578,6 +650,68 @@ pub mod tests {
         assert_eq!(title, "Vídeo sobre Lisboa");
         assert_eq!(pending_count(&b).unwrap(), 0, "applied rows are not logged as local changes");
         assert_eq!(meta(&b, "applying_remote").unwrap(), None);
+    }
+
+    #[test]
+    fn concurrent_edits_keep_the_fields_each_side_filled() {
+        let mut pc = db("pc");
+        let mut phone = db("phone");
+        // Profile filled on both devices before the first sync, different fields.
+        pc.execute(
+            "INSERT INTO creator_profiles (id, main_niche, audience, created_at, updated_at, device_id)
+             VALUES ('creator-profile', 'Culinária', '', 100, 100, 'pc')",
+            [],
+        )
+        .unwrap();
+        phone
+            .execute(
+                "INSERT INTO creator_profiles (id, main_niche, audience, created_at, updated_at, device_id)
+                 VALUES ('creator-profile', '', 'Mães que trabalham fora', 200, 200, 'phone')",
+                [],
+            )
+            .unwrap();
+        // The computer sends first; the phone (newer) keeps its audience and gains the niche.
+        let from_pc = send(&mut pc);
+        recv(&mut phone, "phone", from_pc);
+        let from_phone = send(&mut phone);
+        recv(&mut pc, "pc", from_phone);
+        for c in [&pc, &phone] {
+            let (n, a): (String, String) = c
+                .query_row("SELECT main_niche, audience FROM creator_profiles", [], |r| Ok((r.get(0)?, r.get(1)?)))
+                .unwrap();
+            assert_eq!((n.as_str(), a.as_str()), ("Culinária", "Mães que trabalham fora"));
+        }
+    }
+
+    #[test]
+    fn an_older_concurrent_edit_fills_the_newer_one_and_goes_back() {
+        let mut pc = db("pc");
+        let mut phone = db("phone");
+        pc.execute(
+            "INSERT INTO creator_profiles (id, main_niche, audience, created_at, updated_at, device_id)
+             VALUES ('creator-profile', 'Culinária', '', 300, 300, 'pc')",
+            [],
+        )
+        .unwrap();
+        phone
+            .execute(
+                "INSERT INTO creator_profiles (id, main_niche, audience, created_at, updated_at, device_id)
+                 VALUES ('creator-profile', '', 'Mães que trabalham fora', 200, 200, 'phone')",
+                [],
+            )
+            .unwrap();
+        // The newer computer row arrives on the phone, which never sent its own.
+        let from_pc = send(&mut pc);
+        recv(&mut phone, "phone", from_pc);
+        let from_phone = send(&mut phone);
+        assert_eq!(from_phone.len(), 1, "the joined row goes back");
+        recv(&mut pc, "pc", from_phone);
+        for c in [&pc, &phone] {
+            let (n, a): (String, String) = c
+                .query_row("SELECT main_niche, audience FROM creator_profiles", [], |r| Ok((r.get(0)?, r.get(1)?)))
+                .unwrap();
+            assert_eq!((n.as_str(), a.as_str()), ("Culinária", "Mães que trabalham fora"));
+        }
     }
 
     #[test]

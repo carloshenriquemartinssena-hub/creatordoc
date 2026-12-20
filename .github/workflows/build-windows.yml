@@ -19,6 +19,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: pnpm install --frozen-lockfile
+      # Says (without showing them) whether the Google credentials for sync are
+      # saved, so a release is never built with sync switched off by accident.
+      - name: Google sync credentials
+        shell: bash
+        env:
+          ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
+          SECRET: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_SECRET }}
+        run: |
+          id=não; secret=não
+          [ -n "$ID" ] && id=sim
+          [ -n "$SECRET" ] && secret=sim
+          if [ "$id$secret" = "simsim" ]; then echo "::notice title=Sincronização::credenciais do Google salvas"
+          else echo "::warning title=Sincronização::credenciais do Google ausentes (id: $id, segredo: $secret)"; fi
       - run: pnpm typecheck
       - run: pnpm test
       - run: cargo test --manifest-path src-tauri/Cargo.toml

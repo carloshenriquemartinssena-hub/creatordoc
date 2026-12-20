@@ -58,14 +58,8 @@ pub struct Tokens {
 }
 
 pub fn client() -> Result<reqwest::Client, SyncError> {
-    if rustls::crypto::CryptoProvider::get_default().is_none() {
-        #[allow(deprecated)]
-        let _ = rustls::crypto::ring::default_provider().install_default();
-    }
-    reqwest::Client::builder()
+    crate::net::builder()
         .timeout(std::time::Duration::from_secs(180))
-        .connect_timeout(std::time::Duration::from_secs(20))
-        .user_agent(concat!("IMUNIXX/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| SyncError::Other(format!("não foi possível preparar a conexão: {e}")))
 }

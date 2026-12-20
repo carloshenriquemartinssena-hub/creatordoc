@@ -58,4 +58,17 @@ describe("local notifications", () => {
     expect(computeNotices(base({ items, prefs: { ...DEFAULT_NOTIFICATION_PREFS, late: false } }))).toEqual([]);
     expect(computeNotices(base({ updateVersion: "1.0.0", prefs: { ...DEFAULT_NOTIFICATION_PREFS, updates: false } }))).toEqual([]);
   });
+
+  it("suggests one idea a day, after 9h, and can be turned off", () => {
+    const idea = "3 erros comuns de quem está começando em culinária";
+    expect(computeNotices(base({ dailyIdea: idea }))).toEqual([
+      { key: "idea:2026-12-18", title: "Ideia de conteúdo para hoje", body: `${idea} · Mais ideias em Ideias sem fim.` },
+    ]);
+    expect(computeNotices(base({ dailyIdea: idea, minuteOfDay: 8 * 60 }))).toEqual([]);
+    expect(computeNotices(base({ dailyIdea: null }))).toEqual([]);
+    expect(computeNotices(base({ dailyIdea: idea, prefs: { ...DEFAULT_NOTIFICATION_PREFS, ideas: false } }))).toEqual([]);
+    // Prefs saved before this switch existed: on.
+    const { ideas: _omit, ...older } = DEFAULT_NOTIFICATION_PREFS;
+    expect(computeNotices(base({ dailyIdea: idea, prefs: older }))).toHaveLength(1);
+  });
 });

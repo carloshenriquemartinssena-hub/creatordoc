@@ -77,14 +77,14 @@ function ReviewRow({ r }: { r: ReviewSummary }) {
       <button
         type="button"
         onClick={() => navigate({ module: "preflight", item: r.id })}
-        className="grid h-9 w-full grid-cols-[18px_minmax(0,1fr)_auto_150px_96px] items-center gap-3 rounded-ctl px-2 text-left text-sm hover:bg-hover"
+        className="grid h-9 w-full grid-cols-[18px_minmax(0,1fr)_auto_150px_96px] items-center gap-3 rounded-ctl px-2 text-left text-sm hover:bg-hover max-md:flex max-md:h-auto max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:py-2"
       >
         <ReviewStateGlyph state={r.state} />
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2 max-md:w-[calc(100%-30px)]">
           <span className={cn("truncate", !r.subjectExists && "text-ink-faint line-through")}>{r.title}</span>
           {r.subjectType === "idea" && <span className="shrink-0 text-xs text-ink-faint">ideia</span>}
         </span>
-        <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+        <span className="flex items-center gap-1.5 text-xs text-ink-muted max-md:ml-[30px]">
           <PlatformMark platform={r.platform} />
           {r.format ? formatLabel(r.platform, r.format) : ""}
         </span>
@@ -97,7 +97,7 @@ function ReviewRow({ r }: { r: ReviewSummary }) {
             </>
           )}
         </span>
-        <span className="text-right text-xs text-ink-faint tabular">{fmt.relative(r.updatedAt)}</span>
+        <span className="text-right text-xs text-ink-faint tabular max-md:text-left">{fmt.relative(r.updatedAt)}</span>
       </button>
     </li>
   );

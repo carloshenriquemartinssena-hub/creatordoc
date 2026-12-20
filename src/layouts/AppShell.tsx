@@ -3,8 +3,8 @@ import { Menu } from "lucide-react";
 import { BrandLockup } from "@/components/ui/Brand";
 import { openDialog, useDialogState } from "@/app/actions";
 import { moduleById } from "@/app/modules";
-import { useRoute } from "@/app/router";
-import { Toaster } from "@/components/ui/Toast";
+import { navigate, useRoute } from "@/app/router";
+import { Toaster, toast } from "@/components/ui/Toast";
 import { ContentCalendar } from "@/modules/calendar/ContentCalendar";
 import { NewContentDialog } from "@/modules/content/NewContentDialog";
 import { QuickCreateDialog } from "@/modules/quick/QuickCreateDialog";
@@ -25,10 +25,11 @@ import { Publisher } from "@/modules/publisher/Publisher";
 import { Analytics } from "@/modules/analytics/Analytics";
 import { Settings } from "@/modules/settings/Settings";
 import { Strategy } from "@/modules/strategy/Strategy";
+import { Suggestions } from "@/modules/suggestions/Suggestions";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
 import { Tour } from "@/modules/tour/TourLayer";
 import { useApp } from "@/app/session-context";
-import { checkForUpdates } from "@/services/updates";
+import { checkForUpdates, currentUpdateState } from "@/services/updates";
 import { useNotifier } from "@/services/useNotifier";
 import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
@@ -48,6 +49,8 @@ function ModuleView() {
       return <ProductionBoard />;
     case "productivity":
       return <Productivity />;
+    case "suggestions":
+      return <Suggestions />;
     case "strategy":
       return <Strategy />;
     case "preflight":
@@ -91,7 +94,17 @@ export function AppShell() {
   // One quiet check a little after start, only if the user allows it.
   useEffect(() => {
     if (!autoCheck) return;
-    const t = setTimeout(() => void checkForUpdates({ silent: true }), 8000);
+    const t = setTimeout(async () => {
+      await checkForUpdates({ silent: true });
+      const u = currentUpdateState();
+      // On the phone the sidebar is hidden in the drawer: say it where it is seen.
+      if (u.status === "available") {
+        toast.ok(`Versão ${u.version} do IMUNIXX disponível`, {
+          label: "Atualizar",
+          run: () => navigate({ module: "settings", item: "updates" }),
+        });
+      }
+    }, 8000);
     return () => clearTimeout(t);
   }, [autoCheck]);
 

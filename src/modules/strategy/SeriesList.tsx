@@ -68,19 +68,19 @@ export function SeriesList({ onNew }: { onNew: () => void }) {
             <button
               type="button"
               onClick={() => navigate({ module: "strategy", item: `series:${s.id}` })}
-              className="grid h-10 w-full grid-cols-[18px_minmax(0,1fr)_120px_minmax(0,220px)_110px] items-center gap-3 rounded-ctl px-2 text-left text-sm hover:bg-hover"
+              className="grid h-10 w-full grid-cols-[18px_minmax(0,1fr)_120px_minmax(0,220px)_110px] items-center gap-3 rounded-ctl px-2 text-left text-sm hover:bg-hover max-md:flex max-md:h-auto max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:py-2"
             >
               <SeriesStatusGlyph status={s.status} />
-              <span className="flex min-w-0 items-baseline gap-2">
+              <span className="flex min-w-0 items-baseline gap-2 max-md:w-[calc(100%-30px)]">
                 <span className="truncate">{s.name}</span>
                 {s.status !== "active" && <span className="shrink-0 text-xs text-ink-faint">{SERIES_STATUS_LABEL[s.status]}</span>}
               </span>
-              <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+              <span className="flex items-center gap-1.5 text-xs text-ink-muted max-md:ml-[30px]">
                 {s.platform && <PlatformMark platform={s.platform} />}
                 {s.platform ? (s.format ? formatLabel(s.platform, s.format) : "") : ""}
               </span>
               <Progress s={s} />
-              <span className="text-right text-xs text-ink-faint tabular">
+              <span className="text-right text-xs text-ink-faint tabular max-md:text-left">
                 {s.nextScheduledAt ? `próximo ${fmt.dateShort(s.nextScheduledAt)}` : s.lastPublishedAt ? `último ${fmt.dateShort(s.lastPublishedAt)}` : ""}
               </span>
             </button>

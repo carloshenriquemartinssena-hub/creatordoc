@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { isAndroidApp, isDesktop, native } from "./native";
+import { ANDROID_APK_URL } from "@/app/links";
+import { isAndroidApp, isDesktop, native, openExternal } from "./native";
 
 /**
  * App updates (class C: free GitHub Releases, ADR 0006). The check asks the
@@ -26,6 +27,10 @@ function set(next: UpdateState) {
   listeners.forEach((l) => l());
 }
 
+export function currentUpdateState(): UpdateState {
+  return state;
+}
+
 export function useUpdateState(): UpdateState {
   return useSyncExternalStore(
     (l) => {
@@ -48,11 +53,30 @@ export function updatesManagedByStore(): boolean {
 
 const offline = (e: unknown) => /network|dns|connect|timed? ?out|offline|error sending request/i.test(String(e));
 
+/** "0.10.0" > "0.9.2": compares numbers, not text. */
+export function isNewer(candidate: string, current: string): boolean {
+  const parse = (v: string) => v.replace(/^v/, "").split(/[.+-]/).slice(0, 3).map((n) => Number.parseInt(n, 10) || 0);
+  const a = parse(candidate);
+  const b = parse(current);
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i]! > b[i]!;
+  return false;
+}
+
 /** Asks for a newer version. Quiet (no error state) when `silent` and offline. */
 export async function checkForUpdates({ silent = false } = {}): Promise<void> {
-  if (!isDesktop || isAndroidApp || managedByStore || state.status === "checking" || state.status === "installing") return;
+  if (!isDesktop || managedByStore || state.status === "checking" || state.status === "installing") return;
   set({ status: "checking" });
   try {
+    if (isAndroidApp) {
+      // No installer inside the app on Android: read latest.json and offer the APK.
+      const [latest, status] = await Promise.all([
+        native.call<{ version: string; notes: string; date: string | null }>("update_latest"),
+        native.appStatus(),
+      ]);
+      if (isNewer(latest.version, status.appVersion)) set({ status: "available", version: latest.version, notes: latest.notes, date: latest.date });
+      else set({ status: "current", checkedAt: Date.now() });
+      return;
+    }
     const { check } = await import("@tauri-apps/plugin-updater");
     pending = await check({ timeout: 15_000 });
     if (pending) {
@@ -78,6 +102,17 @@ export async function checkForUpdates({ silent = false } = {}): Promise<void> {
  * which back up again before touching anything.
  */
 export async function installUpdate(): Promise<void> {
+  if (isAndroidApp) {
+    // A backup first, then the browser downloads the APK; installing it over this
+    // copy keeps the data (same signature). The download notification opens it.
+    try {
+      await native.backupCreate();
+    } catch (e) {
+      console.warn("backup before update failed:", e);
+    }
+    openExternal(ANDROID_APK_URL);
+    return;
+  }
   if (!pending) return;
   try {
     set({ status: "installing", progress: null, step: "backup" });

@@ -111,11 +111,11 @@ export function PersonaPanel({ review }: { review: ReviewDetail }) {
 
   return (
     <section aria-labelledby="pf-personas" className="border-t border-line pt-5">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 max-md:flex-wrap">
         <h3 id="pf-personas" className="text-sm font-semibold">
           Personas do público
         </h3>
-        <span className="text-xs text-ink-faint">Simulações, não pesquisa real</span>
+        <span className="text-xs text-ink-faint max-md:order-last max-md:basis-full">Simulações, não pesquisa real</span>
         <div className="ml-auto flex gap-1">
           {list.length === 0 && (
             <Button size="sm" variant="ghost" onClick={() => void fromProfile()}>

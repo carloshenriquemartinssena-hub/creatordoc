@@ -60,7 +60,7 @@ function Delta({ now, before }: { now: number; before: number }) {
 
 function Figure({ value, label, delta }: { value: string; label: string; delta: React.ReactNode }) {
   return (
-    <div className="min-w-0 px-5 first:pl-0">
+    <div className="min-w-0 px-5 first:pl-0 max-md:px-0">
       <div className="condensed text-[26px] leading-none font-semibold tabular tracking-[-0.02em]">{value}</div>
       <div className="mt-1.5 text-xs text-ink-muted">{label}</div>
       <div className="mt-0.5 text-[11px]">{delta}</div>
@@ -195,7 +195,7 @@ function GoalRow({ p, onChanged }: { p: GoalProgress; onChanged: () => Promise<u
           />
         ))}
       </div>
-      <IconButton label="Remover meta" onClick={() => void remove()} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+      <IconButton label="Remover meta" onClick={() => void remove()} className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100">
         <Trash2 size={13} />
       </IconButton>
     </li>
@@ -638,7 +638,10 @@ export function Productivity() {
             </div>
           </div>
 
-          <section aria-label="Números do período" className="flex divide-x divide-line border-y border-line py-5">
+          <section
+            aria-label="Números do período"
+            className="flex divide-x divide-line border-y border-line py-5 max-md:grid max-md:grid-cols-3 max-md:gap-y-5 max-md:divide-x-0"
+          >
             {figures.map((f) => (
               <Figure key={f.label} value={f.value.toLocaleString("pt-BR")} label={f.label} delta={<Delta now={f.value} before={f.before} />} />
             ))}
@@ -688,7 +691,7 @@ export function Productivity() {
                           {w.contentTitle && <span className="text-ink-faint"> · {w.contentTitle}</span>}
                         </span>
                         <span className="shrink-0 text-xs tabular text-ink-muted">{durationLabel(w.minutes)}</span>
-                        <IconButton label="Remover sessão" onClick={() => void removeSession(w.id)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+                        <IconButton label="Remover sessão" onClick={() => void removeSession(w.id)} className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100">
                           <Trash2 size={13} />
                         </IconButton>
                       </li>

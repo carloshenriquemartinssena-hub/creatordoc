@@ -113,11 +113,11 @@ export function CoversPanel({ review }: { review: ReviewDetail }) {
         if (e.dataTransfer.files.length) void add(e.dataTransfer.files);
       }}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 max-md:flex-wrap">
         <h3 id="pf-covers" className="text-sm font-semibold">
           Capas
         </h3>
-        <span className="text-xs text-ink-faint">
+        <span className="text-xs text-ink-faint max-md:order-last max-md:basis-full">
           {target.ratioLabel} · {target.note}
         </span>
         <Button
