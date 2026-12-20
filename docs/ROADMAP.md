@@ -178,7 +178,12 @@ do vendedor em `docs/LICENCAS.md`.
 
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
-- [ ] Sync Center (Google Drive / OneDrive, conflitos — avaliar Automerge).
+- [x] Sincronização entre celular e computador pelo Google Drive do usuário
+  (ADR 0016): lotes por aparelho, a escrita mais nova vence, colisões de nomes
+  resolvidas igual em todos os aparelhos, snapshots, login no Windows e no
+  Android. Ativa quando o projeto do Google existir (docs/GOOGLE-CLOUD.md).
+- [ ] OneDrive como alternativa; mescla de texto longo (Automerge) se fizer falta;
+  sincronizar os arquivos de mídia.
       Depende de o responsável criar os apps de desenvolvedor no Google Cloud e
       no Microsoft Entra (gratuitos) para o OAuth
 

@@ -29,6 +29,13 @@ pnpm tauri icon docs/store/logo/imunixx-icone-app-1024.png
 activity="src-tauri/gen/android/app/src/main/java/app/imunixx/android/MainActivity.kt"
 test -f "$activity" || { echo "::error::tauri android init did not create $activity." >&2; exit 1; }
 cp src-tauri/android/MainActivity.kt "$activity"
+# Google sign-in for sync (Google Identity Services, docs/adr/0016-sincronizacao.md).
+cp src-tauri/android/GoogleAuthPlugin.kt "$(dirname "$activity")/GoogleAuthPlugin.kt"
+gradle_app="src-tauri/gen/android/app/build.gradle.kts"
+test -f "$gradle_app" || { echo "::error::tauri android init did not create $gradle_app." >&2; exit 1; }
+printf '\ndependencies {\n    implementation("com.google.android.gms:play-services-auth:21.3.0")\n}\n' >> "$gradle_app"
+# The core finds the plugin by name, so the release shrinker must keep it.
+printf '\n-keep class app.imunixx.android.GoogleAuthPlugin { *; }\n-keep class app.imunixx.android.AuthorizeArgs { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
 
 CREATORDOC_DEV_FEATURES=0 pnpm tauri android build --apk --ci --target aarch64 armv7 x86_64
 

@@ -9,6 +9,9 @@ name: Release
 #                              on carloshenriquemartinssena-hub/creatordoc-releases
 #   ANDROID_SIGNING_KEY        signs the APK (docs/ANDROID.md)
 #   ANDROID_SIGNING_CERT
+#   IMUNIXX_GOOGLE_CLIENT_ID   OAuth client of the Google Cloud project, for sync
+#   IMUNIXX_GOOGLE_CLIENT_SECRET (docs/GOOGLE-CLOUD.md); without them the
+#                              installers are built with sync not yet active
 on:
   push:
     branches: ["release/v*"]
@@ -99,6 +102,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           CREATORDOC_DEV_FEATURES: "0"
+          IMUNIXX_GOOGLE_CLIENT_ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
+          IMUNIXX_GOOGLE_CLIENT_SECRET: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_SECRET }}
         with:
           owner: carloshenriquemartinssena-hub
           repo: creatordoc-releases
@@ -156,6 +161,7 @@ jobs:
         env:
           ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
           ANDROID_SIGNING_CERT: ${{ secrets.ANDROID_SIGNING_CERT }}
+          IMUNIXX_GOOGLE_CLIENT_ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           version="${GITHUB_REF_NAME#release/v}"

@@ -14,6 +14,7 @@ import { qk } from "./queries";
 import { AppContext } from "./session-context";
 import { RecoveryScreen } from "./RecoveryScreen";
 import { LicenseGate } from "@/modules/license/LicenseGate";
+import { useSyncBridge } from "@/services/sync";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +38,7 @@ async function openDriver(): Promise<SqlDriver> {
 function Ready({ session, appVersion }: { session: Session; appVersion: string }) {
   const settings = useQuery({ queryKey: qk.settings, queryFn: () => loadSettings(session) });
   const theme = settings.data?.["appearance.theme"];
+  useSyncBridge();
   useEffect(() => {
     if (!theme) return;
     applyTheme(theme);
