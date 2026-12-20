@@ -4,6 +4,8 @@ import { localDate } from "@/lib/time";
 import { isDesktop, native } from "./native";
 import { computeNotices, deliver, markSent, notificationPermission, sentKeys } from "./notifications";
 import { listBoard } from "./repos/content";
+import { getProfile } from "./repos/profile";
+import { ideaOfTheDay } from "./suggestions";
 import { useUpdateState } from "./updates";
 
 const EVERY_MS = 60_000;
@@ -14,8 +16,9 @@ export function useNotifier() {
   const prefs = settings["notifications.prefs"];
   const update = useUpdateState();
   const updateVersion = update.status === "available" ? update.version : null;
-  const latest = useRef({ prefs, updateVersion });
-  latest.current = { prefs, updateVersion };
+  const dismissed = settings["suggestions.dismissed"];
+  const latest = useRef({ prefs, updateVersion, dismissed });
+  latest.current = { prefs, updateVersion, dismissed };
 
   useEffect(() => {
     if (!prefs.enabled) return;
@@ -30,14 +33,21 @@ export function useNotifier() {
           const backups = await native.backupList();
           lastBackupAt = backups.filter((b) => b.kind === "manual" || b.kind === "auto").reduce<number | null>((m, b) => Math.max(m ?? 0, b.createdAt), null);
         }
+        const today = localDate(now);
+        let dailyIdea: string | null = null;
+        if (latest.current.prefs.ideas !== false) {
+          const profile = await getProfile(session);
+          dailyIdea = ideaOfTheDay({ profile, day: today, dismissed: new Set(latest.current.dismissed) })?.title ?? null;
+        }
         const notices = computeNotices({
           now,
-          today: localDate(now),
+          today,
           minuteOfDay: d.getHours() * 60 + d.getMinutes(),
           items: await listBoard(session),
           prefs: latest.current.prefs,
           lastBackupAt,
           updateVersion: latest.current.updateVersion,
+          dailyIdea,
         });
         const sent = sentKeys();
         const fresh = notices.filter((n) => !sent.has(n.key));

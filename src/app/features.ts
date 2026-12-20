@@ -61,6 +61,7 @@ export type FeatureId =
   | "carousel_studio"
   | "publisher_prepare"
   | "quick_create"
+  | "content_suggestions"
   | "analytics_import"
   | "local_notifications"
   | "content_strategy"
@@ -196,6 +197,16 @@ export const FEATURES: readonly FeatureDef[] = [
   {
     id: "quick_create",
     name: "Criação rápida: vídeo pronto, passo a passo, até o Publisher",
+    stage: "D",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "content_suggestions",
+    name: "Ideias sem fim: sugestões de conteúdo pelo nicho, no aparelho",
     stage: "D",
     costClasses: ["A"],
     released: true,

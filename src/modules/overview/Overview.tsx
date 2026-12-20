@@ -32,6 +32,7 @@ import { buildHeatmap, periodSummary, streaks } from "./heatmap";
 import { HeatLegend, HeatmapView } from "./HeatmapView";
 import { FirstSteps, KpiRow, PipelinePanel, RhythmChart } from "./Panel";
 import { QuickCreateHint } from "@/modules/quick/QuickCreateDialog";
+import { IdeaOfTheDayStrip } from "@/modules/suggestions/Suggestions";
 import { weeklyRhythm } from "@/services/repos/dashboard";
 
 const TYPE_ICON: Record<FeedType, typeof Lightbulb> = {
@@ -195,6 +196,7 @@ export function Overview() {
           <div className="space-y-4">
             {totals.data && totals.data.contentPublished === 0 && <QuickCreateHint onStart={() => openDialog("quick-create")} />}
             <FirstSteps />
+            <IdeaOfTheDayStrip />
             <KpiRow bars={rhythm} totals={totals.data} streak={streak} />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               <RhythmChart bars={rhythm} />

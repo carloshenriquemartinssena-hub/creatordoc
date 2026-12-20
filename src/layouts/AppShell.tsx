@@ -25,6 +25,7 @@ import { Publisher } from "@/modules/publisher/Publisher";
 import { Analytics } from "@/modules/analytics/Analytics";
 import { Settings } from "@/modules/settings/Settings";
 import { Strategy } from "@/modules/strategy/Strategy";
+import { Suggestions } from "@/modules/suggestions/Suggestions";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
 import { Tour } from "@/modules/tour/TourLayer";
 import { useApp } from "@/app/session-context";
@@ -48,6 +49,8 @@ function ModuleView() {
       return <ProductionBoard />;
     case "productivity":
       return <Productivity />;
+    case "suggestions":
+      return <Suggestions />;
     case "strategy":
       return <Strategy />;
     case "preflight":

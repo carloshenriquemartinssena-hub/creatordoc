@@ -105,6 +105,13 @@ export function NotificationsSection() {
           />
         )}
         <Check label="Nova versão disponível" checked={prefs.updates} disabled={off} onChange={(updates) => void set({ updates })} />
+        <Check
+          label="Ideia de conteúdo do dia"
+          hint="Uma sugestão pelo seu nicho, depois das 9h. Montada no aparelho, sem internet."
+          checked={prefs.ideas !== false}
+          disabled={off}
+          onChange={(ideas) => void set({ ideas })}
+        />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {perm === "granted" ? (

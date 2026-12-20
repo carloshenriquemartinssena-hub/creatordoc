@@ -17,6 +17,8 @@ export interface NotificationPrefs {
   backup: boolean;
   /** A new version is ready. */
   updates: boolean;
+  /** One content idea a day from the niche (Ideias sem fim). Missing in older saved prefs: on. */
+  ideas?: boolean;
 }
 
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
@@ -26,6 +28,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   late: true,
   backup: true,
   updates: true,
+  ideas: true,
 };
 
 export interface Notice {
@@ -47,6 +50,8 @@ export interface NoticeInput {
   lastBackupAt?: number | null;
   /** Version waiting to be installed, if any. */
   updateVersion?: string | null;
+  /** Today's idea title (Ideias sem fim), when the profile has a niche. */
+  dailyIdea?: string | null;
 }
 
 const HOUR = 3_600_000;
@@ -126,6 +131,9 @@ export function computeNotices(input: NoticeInput): Notice[] {
       title: `IMUNIXX ${input.updateVersion} disponível`,
       body: "Instale em Settings → Atualizações quando quiser.",
     });
+  }
+  if (prefs.ideas !== false && input.dailyIdea && minuteOfDay >= MORNING) {
+    out.push({ key: `idea:${today}`, title: "Ideia de conteúdo para hoje", body: `${input.dailyIdea} · Mais ideias em Ideias sem fim.` });
   }
   return out;
 }
