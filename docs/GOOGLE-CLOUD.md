@@ -20,8 +20,14 @@ Menu → **APIs e serviços → Tela de permissão OAuth** (ou "Google Auth Plat
 
 1. **Branding**: nome do app `IMUNIXX`, e-mail de suporte (o do produto), e-mail do
    desenvolvedor. Não envie logotipo por enquanto (logotipo exige verificação de marca).
-   - Página inicial: `https://github.com/carloshenriquemartinssena-hub/creatordoc-releases`
-   - Política de privacidade: `https://github.com/carloshenriquemartinssena-hub/creatordoc-releases/blob/main/PRIVACY.md`
+   - Página inicial: `https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/`
+   - Política de privacidade: `https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/privacidade.html`
+   - Termos de serviço: em branco.
+   - Domínio autorizado: `carloshenriquemartinssena-hub.github.io`
+   - Não use links em `github.com`: o Google exige que o domínio de cada link seja
+     autorizado, e `github.com` não é nosso. Para colocar o app em produção, a
+     página inicial e a política são obrigatórias, por isso o site (GitHub Pages
+     do repositório público) precisa estar no ar.
 2. **Público**: tipo **Externo**.
 3. **Acesso a dados → Adicionar ou remover escopos**: marque só
    `https://www.googleapis.com/auth/drive.appdata` → Atualizar → Salvar.
