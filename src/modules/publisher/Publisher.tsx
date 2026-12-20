@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Clapperboard,
   AlertTriangle,
   ArrowLeft,
   Check,
@@ -16,6 +17,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import { openDialog } from "@/app/actions";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate, useRoute } from "@/app/router";
 import { useSession } from "@/app/session-context";
@@ -199,6 +201,9 @@ function PublicationList() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Publisher" meta={list.data ? fmt.count(list.data.length, "publicação", "publicações") : undefined}>
+        <Button icon={<Clapperboard size={14} />} onClick={() => openDialog("quick-create")}>
+          Criação rápida
+        </Button>
         <NewPublicationButton />
       </PageHeader>
       <div className="flex-1 overflow-y-auto">
@@ -209,7 +214,10 @@ function PublicationList() {
               <Send size={28} className="mx-auto text-tally" aria-hidden />
               <h2 className="mt-3 text-base font-semibold">Prepare uma vez, publique em cada rede</h2>
               <p className="mt-1 text-sm text-ink-muted">Texto, data e conferência separados para YouTube, TikTok e Instagram.</p>
-              <div className="mt-5 flex justify-center">
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <Button icon={<Clapperboard size={14} />} onClick={() => openDialog("quick-create")}>
+                  Criação rápida
+                </Button>
                 <NewPublicationButton />
               </div>
             </div>

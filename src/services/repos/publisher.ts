@@ -150,11 +150,32 @@ function checkFormat(platform: Platform, format: string): string {
   return ok ? format : PLATFORM_FORMATS[platform][0]!.id;
 }
 
-function targetInsert(s: Session, pubId: string, platform: Platform, format: string, title: string, now: number, id = uuidv7(now)): Statement {
+function targetInsert(
+  s: Session,
+  pubId: string,
+  platform: Platform,
+  format: string,
+  title: string,
+  now: number,
+  id = uuidv7(now),
+  scheduledAt: number | null = null,
+): Statement {
   return {
-    sql: `INSERT INTO publication_targets (id, publication_id, platform, format, title, created_at, updated_at, device_id)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    params: [id, pubId, platform, checkFormat(platform, format), platform === "youtube" ? title.slice(0, 200) : "", now, now, s.deviceId],
+    sql: `INSERT INTO publication_targets (id, publication_id, platform, format, title, scheduled_at, scheduled_tz, status, created_at, updated_at, device_id)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    params: [
+      id,
+      pubId,
+      platform,
+      checkFormat(platform, format),
+      platform === "youtube" ? title.slice(0, 200) : "",
+      scheduledAt,
+      scheduledAt === null ? null : s.tz(),
+      scheduledAt === null ? "draft" : "scheduled",
+      now,
+      now,
+      s.deviceId,
+    ],
   };
 }
 
@@ -187,19 +208,49 @@ export async function createPublication(s: Session, input: NewPublication): Prom
     title ||= k.title;
     if (!targets.length) targets = [{ platform: k.platform, format: "carousel" }];
   }
-  title = cleanTitle(title);
-  const cleaned = cleanPlatforms(targets);
+  const { id, statements } = publicationStatements(s, {
+    title,
+    caption,
+    contentItemId: input.contentItemId ?? null,
+    carouselId: input.carouselId ?? null,
+    targets,
+  });
+  await s.driver.batch(statements);
+  return id;
+}
+
+export interface PublicationDraft {
+  title: string;
+  caption: string;
+  contentItemId?: string | null;
+  carouselId?: string | null;
+  filePath?: string | null;
+  /** A target's own title (YouTube) and date; without them, the publication's title and no date. */
+  targets: { platform: Platform; format: string; title?: string; scheduledAt?: number | null }[];
+}
+
+/** The writes of a new publication, for callers that add more to the same transaction. */
+export function publicationStatements(s: Session, d: PublicationDraft): { id: string; statements: Statement[] } {
+  const title = cleanTitle(d.title);
+  const extra = new Map(d.targets.map((t) => [t.platform, t]));
+  const cleaned = cleanPlatforms(d.targets.map((t) => ({ platform: t.platform, format: t.format })));
   const now = s.now();
   const id = uuidv7(now);
-  await s.driver.batch([
-    {
-      sql: `INSERT INTO publications (id, title, caption, content_item_id, carousel_id, created_at, updated_at, device_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      params: [id, title, caption.slice(0, 10_000), input.contentItemId ?? null, input.carouselId ?? null, now, now, s.deviceId],
-    },
-    ...cleaned.map((t, i) => targetInsert(s, id, t.platform, t.format, title, now, uuidv7(now + i + 1))),
-  ]);
-  return id;
+  return {
+    id,
+    statements: [
+      {
+        sql: `INSERT INTO publications (id, title, caption, file_path, content_item_id, carousel_id, created_at, updated_at, device_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [id, title, d.caption.slice(0, 10_000), d.filePath?.trim() || null, d.contentItemId ?? null, d.carouselId ?? null, now, now, s.deviceId],
+      },
+      ...cleaned.map((t, i) => {
+        const x = extra.get(t.platform);
+        const ownTitle = x?.title?.replace(/\s+/g, " ").trim();
+        return targetInsert(s, id, t.platform, t.format, ownTitle || title, now, uuidv7(now + i + 1), x?.scheduledAt ?? null);
+      }),
+    ],
+  };
 }
 
 function touch(s: Session, id: string, now: number): Statement {
@@ -349,7 +400,7 @@ export function captionFor(p: Publication, t: Target): string {
 
 export type TargetIssue = { level: "error" | "warning"; text: string; source?: string };
 
-const VIDEO_EXT = ["mp4", "mov", "webm", "m4v", "avi", "mkv", "mpeg", "mpg", "wmv", "flv", "3gp"];
+export const VIDEO_EXT = ["mp4", "mov", "webm", "m4v", "avi", "mkv", "mpeg", "mpg", "wmv", "flv", "3gp"];
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp", "heic"];
 
 function ext(path: string | null): string {

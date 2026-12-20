@@ -109,6 +109,19 @@ export const native = {
     const picked = await open({ multiple: false, directory: true });
     return typeof picked === "string" ? picked : null;
   },
+  /** The finished video (Quick creation); only its path is stored. */
+  async pickVideo(): Promise<string | null> {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      filters: [
+        { name: "Vídeos", extensions: ["mp4", "mov", "webm", "m4v", "avi", "mkv", "mpeg", "mpg", "wmv", "flv", "3gp"] },
+        { name: "Todos os arquivos", extensions: ["*"] },
+      ],
+    });
+    return typeof picked === "string" ? picked : null;
+  },
   /** Any file the user wants to link to a content item; only its path is stored. */
   async pickAnyFile(): Promise<string | null> {
     const { open } = await import("@tauri-apps/plugin-dialog");

@@ -202,16 +202,29 @@ export async function addAssets(s: Session, files: FileFacts[]): Promise<AddResu
       continue;
     }
     seen.add(path.toLowerCase());
-    const id = uuidv7(now);
-    const browser = path.startsWith(BROWSER_PATH_PREFIX);
-    out.push({
+    const { id, statement } = assetInsert(s, { ...f, path }, now);
+    out.push(statement);
+    result.added.push(id);
+  }
+  if (out.length) await s.driver.batch(out);
+  return result;
+}
+
+/** One new library entry, for callers that add more to the same transaction. */
+export function assetInsert(s: Session, f: FileFacts, now: number, kind?: AssetKind): { id: string; statement: Statement } {
+  const path = cleanPath(f.path);
+  const id = uuidv7(now);
+  const browser = path.startsWith(BROWSER_PATH_PREFIX);
+  return {
+    id,
+    statement: {
       sql: `INSERT INTO assets (id, name, path, kind, ext, size_bytes, modified_at, checked_at, missing,
               created_at, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         id,
         cleanName(f.name ?? baseName(path)),
         path,
-        guessKind(path),
+        kind ?? guessKind(path),
         fileExt(path),
         f.sizeBytes ?? null,
         f.modifiedAt ?? null,
@@ -221,11 +234,16 @@ export async function addAssets(s: Session, files: FileFacts[]): Promise<AddResu
         now,
         s.deviceId,
       ],
-    });
-    result.added.push(id);
-  }
-  if (out.length) await s.driver.batch(out);
-  return result;
+    },
+  };
+}
+
+/** Links a library file to a content, inside a bigger transaction. */
+export function linkInsert(s: Session, contentId: string, assetId: string, now: number): Statement {
+  return {
+    sql: "INSERT INTO content_assets (id, content_item_id, asset_id, created_at, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?)",
+    params: [uuidv7(now), contentId, assetId, now, now, s.deviceId],
+  };
 }
 
 export interface AssetPatch {
@@ -339,12 +357,7 @@ export async function linkAsset(s: Session, contentId: string, assetId: string):
     [contentId, assetId],
   );
   if ((found[0]?.n ?? 0) > 0) return;
-  await s.driver.batch([
-    {
-      sql: "INSERT INTO content_assets (id, content_item_id, asset_id, created_at, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?)",
-      params: [uuidv7(now), contentId, assetId, now, now, s.deviceId],
-    },
-  ]);
+  await s.driver.batch([linkInsert(s, contentId, assetId, now)]);
 }
 
 export async function unlinkAsset(s: Session, contentId: string, assetId: string): Promise<void> {

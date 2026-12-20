@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarPlus, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, Network, UserRound, Compass } from "lucide-react";
+import { Activity, CalendarPlus, Clapperboard, HardDrive, Lightbulb, MessageSquarePlus, Plus, RefreshCw, Timer, Network, UserRound, Compass } from "lucide-react";
 import { FEEDBACK_URL } from "@/app/links";
 import { checkForUpdates, updatesManagedByStore } from "@/services/updates";
 import { openDialog } from "@/app/actions";
@@ -84,6 +84,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               </Command.Item>
               <Command.Item className={itemClass} onSelect={() => run(() => openDialog("new-content"))}>
                 <CalendarPlus size={15} /> Novo conteúdo
+              </Command.Item>
+              <Command.Item className={itemClass} onSelect={() => run(() => openDialog("quick-create"))}>
+                <Clapperboard size={15} /> Criação rápida (vídeo pronto)
               </Command.Item>
               <Command.Item className={itemClass} onSelect={() => run(() => openDialog("log-activity"))}>
                 <Activity size={15} /> Registrar atividade

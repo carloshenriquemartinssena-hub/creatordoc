@@ -7,6 +7,7 @@ import { useRoute } from "@/app/router";
 import { Toaster } from "@/components/ui/Toast";
 import { ContentCalendar } from "@/modules/calendar/ContentCalendar";
 import { NewContentDialog } from "@/modules/content/NewContentDialog";
+import { QuickCreateDialog } from "@/modules/quick/QuickCreateDialog";
 import { IdeaVault } from "@/modules/ideavault/IdeaVault";
 import { NewIdeaDialog } from "@/modules/ideavault/NewIdeaDialog";
 import { LogActivityDialog } from "@/modules/overview/LogActivityDialog";
@@ -140,6 +141,7 @@ export function AppShell() {
       <CommandPalette open={dialog === "palette"} onClose={close} />
       <NewIdeaDialog open={dialog === "new-idea"} onClose={close} />
       <NewContentDialog open={dialog === "new-content"} onClose={close} preset={preset} />
+      <QuickCreateDialog open={dialog === "quick-create"} onClose={close} />
       <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={preset.date} />
       <LogSessionDialog open={dialog === "log-session"} onClose={close} initialDate={preset.date} initialContentId={preset.contentId} />
       <PolicyNotice />
