@@ -1,6 +1,6 @@
 [package]
 name = "creatordoc"
-version = "0.6.0"
+version = "0.7.0"
 description = "IMUNIXX — Your Personal Content Operating System"
 authors = ["IMUNIXX"]
 edition = "2021"
