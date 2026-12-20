@@ -58,6 +58,13 @@ while [ "$i" -lt 45 ]; do
     && adb shell cat /sdcard/ui.xml | grep -qE "Entendi e concordo|IMUNIXX|Visão geral"; then
     echo "First screen shown after $((i * 2)) s."
     adb exec-out screencap -p > android-first-screen.png || true
+    # The app must start below the status bar, not under the clock and battery.
+    top="$(adb shell cat /sdcard/ui.xml | grep -oE 'class="android.webkit.WebView"[^>]*bounds="\[[0-9]+,[0-9]+\]' | head -n 1 | sed -E 's/.*\[[0-9]+,([0-9]+)\]$/\1/')"
+    if [ -z "$top" ] || [ "$top" -le 0 ]; then
+      annotate_log "The app is drawn under the status bar (WebView top: ${top:-not found})."
+      exit 1
+    fi
+    echo "The app starts $top px from the top, below the status bar."
     sleep 10
     check_open "IMUNIXX closed by itself after showing its first screen." || { i=0; continue; }
     echo "IMUNIXX is still open 10 s later."

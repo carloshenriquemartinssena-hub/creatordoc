@@ -36,7 +36,11 @@ O job `android` do `build-windows.yml` (em PRs e na `main`) e o job
 
 1. Java 17, Android SDK e NDK do runner, alvos Rust do Android.
 2. `pnpm tauri android init --ci` (o projeto Android é gerado na hora, não fica
-   no repositório) e `pnpm tauri icon` com o ícone oficial.
+   no repositório) e `pnpm tauri icon` com o ícone oficial. O `MainActivity.kt`
+   gerado é trocado por `src-tauri/android/MainActivity.kt`: o modelo do Tauri
+   desenha o app por baixo da barra de status (hora, Wi-Fi, bateria); o nosso
+   afasta o conteúdo das barras do sistema, do recorte da câmera e do teclado.
+   O teste no emulador confere que o app começa abaixo da barra de status.
 3. `pnpm tauri android build --apk --ci` (um APK universal).
 4. `zipalign` e `apksigner` com a chave de assinatura.
 
