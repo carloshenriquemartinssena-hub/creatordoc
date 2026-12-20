@@ -12,6 +12,7 @@ mod distribution;
 mod error;
 mod legacy;
 mod license;
+mod net;
 mod sync;
 
 use std::sync::Arc;

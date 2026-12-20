@@ -278,15 +278,8 @@ pub fn http_error(provider: Provider, status: u16, body: &Value) -> String {
 }
 
 pub fn client() -> Result<reqwest::Client, String> {
-    // reqwest is built without a default crypto provider; use ring, as the
-    // updater does, so the app ships one TLS stack.
-    if rustls::crypto::CryptoProvider::get_default().is_none() {
-        #[allow(deprecated)]
-        let _ = rustls::crypto::ring::default_provider().install_default();
-    }
-    reqwest::Client::builder()
+    crate::net::builder()
         .timeout(TIMEOUT)
-        .user_agent(concat!("IMUNIXX/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| format!("não foi possível preparar a conexão: {e}"))
 }

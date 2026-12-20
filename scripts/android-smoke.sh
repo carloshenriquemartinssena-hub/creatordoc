@@ -14,7 +14,7 @@ annotate_log() {
   log="$(adb logcat -d 2>/dev/null)"
   # The start of a native crash says why (panic message, abort, signal); the
   # end of it is only stack frames.
-  head="$(printf '%s\n' "$log" | grep -E "panicked|Abort message|signal [0-9]+ \(|Cause:|>>> |FATAL EXCEPTION|E AndroidRuntime|RustStdoutStderr" | head -n 20 | sed 's/%/%25/g' | tr '\n' '|' | sed 's/|/%0A/g')"
+  head="$(printf '%s\n' "$log" | grep -E "panicked|crash: |Abort message|signal [0-9]+ \(|Cause: |>>> .* <<<|FATAL EXCEPTION|E AndroidRuntime" | grep -v "START com.android" | head -n 20 | sed 's/%/%25/g' | tr '\n' '|' | sed 's/|/%0A/g')"
   tail="$(printf '%s\n' "$log" | grep -iE "imunixx|creatordoc|tauri|rust|panic|FATAL|AndroidRuntime|chromium" | grep -v "F DEBUG *: *#" | tail -n 25 | sed 's/%/%25/g' | tr '\n' '|' | sed 's/|/%0A/g')"
   echo "::error title=Android smoke test::$1%0A$head%0A---%0A$tail"
 }
