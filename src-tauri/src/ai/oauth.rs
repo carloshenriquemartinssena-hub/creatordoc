@@ -45,7 +45,7 @@ pub fn auth_url(callback: &str, challenge: &str) -> String {
     format!("{AUTH_URL}?callback_url={}&code_challenge={challenge}&code_challenge_method=S256", encode(callback))
 }
 
-fn encode(s: &str) -> String {
+pub fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
@@ -75,6 +75,11 @@ fn decode(s: &str) -> String {
 /// The `code` of a request line such as `GET /callback/<nonce>?code=abc HTTP/1.1`,
 /// only when the path carries the expected nonce.
 pub fn code_from_request(request: &str, nonce: &str) -> Option<String> {
+    param_from_request(request, nonce, "code")
+}
+
+/// A query parameter of the expected callback request (`error=access_denied`, say).
+pub fn param_from_request(request: &str, nonce: &str, name: &str) -> Option<String> {
     let line = request.lines().next()?;
     let mut parts = line.split_whitespace();
     if parts.next()? != "GET" {
@@ -87,7 +92,7 @@ pub fn code_from_request(request: &str, nonce: &str) -> Option<String> {
     }
     query.split('&').find_map(|kv| {
         let (k, v) = kv.split_once('=')?;
-        (k == "code" && !v.is_empty()).then(|| decode(v))
+        (k == name && !v.is_empty()).then(|| decode(v))
     })
 }
 
@@ -111,6 +116,15 @@ impl Callback {
         let v6 = TcpListener::bind(("::1", port)).await.ok();
         let nonce = random_token(16)?;
         Ok(Self { url: format!("http://localhost:{port}/callback/{nonce}"), listener, v6, nonce })
+    }
+
+    /// The same, with the address written as 127.0.0.1, as Google asks of
+    /// desktop apps (no name lookup can send the code elsewhere).
+    #[cfg_attr(mobile, allow(dead_code))]
+    pub async fn bind_ip() -> Result<Self, String> {
+        let mut cb = Self::bind().await?;
+        cb.url = cb.url.replacen("http://localhost:", "http://127.0.0.1:", 1);
+        Ok(cb)
     }
 
     async fn accept(&self) -> std::io::Result<(tokio::net::TcpStream, std::net::SocketAddr)> {
@@ -142,6 +156,7 @@ impl Callback {
             };
             let request = String::from_utf8_lossy(&buf[..n]);
             let code = code_from_request(&request, &self.nonce);
+            let refused = code.is_none() && param_from_request(&request, &self.nonce, "error").is_some();
             let page = if code.is_some() { PAGE_OK } else { PAGE_BAD };
             let response = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
@@ -151,6 +166,9 @@ impl Callback {
             let _ = stream.shutdown().await;
             if let Some(code) = code {
                 return Ok(code);
+            }
+            if refused {
+                return Err("O login não foi autorizado no navegador.".into());
             }
             // Favicon requests and strays: keep waiting for the real redirect.
         }
@@ -217,6 +235,20 @@ mod tests {
         let mut body = String::new();
         s.read_to_string(&mut body).await.unwrap();
         assert_eq!(waiter.await.unwrap().unwrap(), "V6");
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_refusal_in_the_browser_ends_the_wait() {
+        let cb = Callback::bind_ip().await.unwrap();
+        assert!(cb.url.starts_with("http://127.0.0.1:"));
+        let url = cb.url.clone();
+        let waiter = tokio::spawn(cb.code(Duration::from_secs(10), Arc::new(AtomicBool::new(false))));
+        let (port, path) = url.strip_prefix("http://127.0.0.1:").unwrap().split_once('/').unwrap();
+        let mut s = tokio::net::TcpStream::connect(format!("127.0.0.1:{port}")).await.unwrap();
+        s.write_all(format!("GET /{path}?error=access_denied HTTP/1.1\r\n\r\n").as_bytes()).await.unwrap();
+        let mut body = String::new();
+        s.read_to_string(&mut body).await.unwrap();
+        assert!(waiter.await.unwrap().is_err());
     }
 
     #[tokio::test(flavor = "current_thread")]
