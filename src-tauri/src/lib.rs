@@ -124,6 +124,7 @@ pub fn run() {
             commands::license::license_status,
             commands::license::license_activate,
             commands::license::license_open_store,
+            commands::updates::update_latest,
             commands::sync::sync_status,
             commands::sync::sync_connect,
             commands::sync::sync_cancel_connect,

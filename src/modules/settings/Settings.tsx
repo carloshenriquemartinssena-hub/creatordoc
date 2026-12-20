@@ -26,7 +26,7 @@ import { AiSection } from "@/modules/ai/AiSection";
 import { SyncSection } from "@/modules/sync/SyncSection";
 import { ai } from "@/services/ai/client";
 import { PolicySection } from "@/modules/policy/PolicyNotice";
-import { BETA, FEEDBACK_URL, LATEST_RELEASE_URL, RELEASE_NOTES_URL } from "@/app/links";
+import { BETA, FEEDBACK_URL, RELEASE_NOTES_URL } from "@/app/links";
 import { openExternal } from "@/services/native";
 import { checkForUpdates, installUpdate, updatesManagedByStore, useUpdateState } from "@/services/updates";
 
@@ -315,14 +315,6 @@ function UpdatesBlock() {
   if (!isDesktop) {
     return <p className="text-sm text-ink-muted">Atualizações são instaladas pelo aplicativo desktop.</p>;
   }
-  if (isAndroidApp) {
-    return (
-      <div className="space-y-2 text-sm text-ink-muted">
-        <p>No Android, as versões novas são baixadas do GitHub e instaladas por cima desta, sem perder os dados.</p>
-        <Button onClick={() => void openExternal(LATEST_RELEASE_URL)}>Ver a versão mais recente</Button>
-      </div>
-    );
-  }
   if (updatesManagedByStore()) {
     return (
       <p className="text-sm text-ink-muted">
@@ -361,7 +353,11 @@ function UpdatesBlock() {
                 Versão <span className="tabular">{u.version}</span> disponível
               </div>
               {u.notes && <p className="mt-1 line-clamp-4 text-xs whitespace-pre-line text-ink-muted">{u.notes}</p>}
-              <p className="mt-1 text-xs text-ink-faint">Antes de instalar, o IMUNIXX faz um backup dos seus dados. O app reinicia ao final.</p>
+              <p className="mt-1 text-xs text-ink-faint">
+                {isAndroidApp
+                  ? "O IMUNIXX faz um backup e o navegador baixa a versão nova. Toque no download para instalar por cima desta: seus dados continuam."
+                  : "Antes de instalar, o IMUNIXX faz um backup dos seus dados. O app reinicia ao final."}
+              </p>
             </>
           )}
           {u.status === "installing" && (
@@ -374,7 +370,7 @@ function UpdatesBlock() {
         </div>
         {u.status === "available" ? (
           <Button variant="primary" onClick={() => void installUpdate()}>
-            Instalar e reiniciar
+            {isAndroidApp ? "Baixar e instalar" : "Instalar e reiniciar"}
           </Button>
         ) : (
           <Button disabled={u.status === "checking" || u.status === "installing"} onClick={() => void checkForUpdates()}>

@@ -7,6 +7,8 @@ export const FEEDBACK_URL = `${RELEASES_REPO}/discussions`;
 export const RELEASE_NOTES_URL = `${RELEASES_REPO}/releases`;
 /** Newest release, where the Android APK is downloaded. */
 export const LATEST_RELEASE_URL = `${RELEASES_REPO}/releases/latest`;
+/** Fixed link to the newest APK (the release attaches IMUNIXX-android.apk). */
+export const ANDROID_APK_URL = `${RELEASES_REPO}/releases/latest/download/IMUNIXX-android.apk`;
 /** Shown next to the version while the app is in public testing. */
 export const BETA = false;
 
