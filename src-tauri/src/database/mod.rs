@@ -109,6 +109,9 @@ fn open_and_migrate(paths: &Paths) -> AppResult<Connection> {
         log::info!("pre-migration backup written: {}", b.file_name);
     }
     migrations::apply_pending(&mut conn)?;
+    if crate::sync::identity::reconcile(&conn, &paths.data_dir)? {
+        log::warn!("database came from another installation: sync starts over with a new device id");
+    }
     Ok(conn)
 }
 
@@ -156,7 +159,13 @@ impl Database {
     pub fn restore(&self, src: &Path) -> AppResult<backup::RestoreReport> {
         let mut guard = self.state.lock().map_err(|_| AppError::Other("estado interno inconsistente".into()))?;
         match &mut *guard {
-            State::Ready(conn) => backup::restore(conn, &self.paths.backups_dir, src),
+            State::Ready(conn) => {
+                let report = backup::restore(conn, &self.paths.backups_dir, src)?;
+                if crate::sync::identity::reconcile(conn, &self.paths.data_dir)? {
+                    log::warn!("restored database came from another installation: sync starts over");
+                }
+                Ok(report)
+            }
             State::Failed(_) => {
                 let aside = backup::restore_over_file(&self.paths.db_path, src)?;
                 log::warn!("damaged database moved to {}", aside.display());

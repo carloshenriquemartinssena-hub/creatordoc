@@ -613,6 +613,7 @@ version = "0.5.0"
 dependencies = [
  "base64 0.21.7",
  "chrono",
+ "flate2",
  "getrandom 0.2.17",
  "keyring",
  "log",

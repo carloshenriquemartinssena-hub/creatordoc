@@ -11,6 +11,7 @@ mod distribution;
 mod error;
 mod legacy;
 mod license;
+mod sync;
 
 use std::sync::Arc;
 use std::time::Duration;
