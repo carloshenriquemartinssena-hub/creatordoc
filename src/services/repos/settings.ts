@@ -17,6 +17,8 @@ export interface Settings {
   "backup.autoIntervalHours": number;
   /** The Overview's "tell us about your content" prompt was dismissed. */
   "onboarding.profileDismissed": boolean;
+  /** The Overview's "primeiros passos" checklist was hidden. */
+  "onboarding.firstStepsDismissed": boolean;
   /** How the optional tour ended: done, closed at a step, or declined. Null: never offered. */
   "onboarding.tour": { status: "done" | "closed" | "declined"; step: number; at: number } | null;
   /** Look for a new version when the app starts (desktop only). */
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "notifications.prefs": DEFAULT_NOTIFICATION_PREFS,
   "backup.autoIntervalHours": 24,
   "onboarding.profileDismissed": false,
+  "onboarding.firstStepsDismissed": false,
   "onboarding.tour": null,
   "updates.autoCheck": true,
   "policy.accepted": null,

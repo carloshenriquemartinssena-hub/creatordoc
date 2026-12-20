@@ -28,10 +28,10 @@ import { calendarDate, calendarMinutes, listAgenda } from "@/services/repos/cont
 import { ContentStatusGlyph } from "@/components/ui/Glyph";
 import { minutesLabel } from "@/lib/zoned";
 import { libraryTotals } from "@/services/repos/stats";
-import { saveSetting } from "@/services/repos/settings";
-import { useProfile } from "@/modules/settings/ProfileSection";
 import { buildHeatmap, periodSummary, streaks } from "./heatmap";
 import { HeatLegend, HeatmapView } from "./HeatmapView";
+import { FirstSteps, KpiRow, PipelinePanel, RhythmChart } from "./Panel";
+import { weeklyRhythm } from "@/services/repos/dashboard";
 
 const TYPE_ICON: Record<FeedType, typeof Lightbulb> = {
   idea_created: Lightbulb,
@@ -52,15 +52,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "content_distributed", label: "Distribuição" },
   { id: "work_session", label: "Sessões" },
 ];
-
-function Figure({ value, label, hint }: { value: string | number; label: string; hint?: string }) {
-  return (
-    <div className="min-w-0 px-5 first:pl-0 max-md:px-0" title={hint}>
-      <div className="condensed text-[26px] leading-none font-semibold tabular tracking-[-0.02em]">{value}</div>
-      <div className="mt-1.5 text-xs text-ink-muted">{label}</div>
-    </div>
-  );
-}
 
 function Delta({ now, before, unit }: { now: number; before: number; unit: string }) {
   const diff = now - before;
@@ -113,37 +104,6 @@ function ActivityRow({ a, onRemove }: { a: Activity; onRemove?: () => void }) {
   );
 }
 
-/** First-run nudge towards the Creator Profile, until it is filled or dismissed. */
-function ProfilePrompt() {
-  const { session, settings } = useApp();
-  const invalidate = useInvalidate();
-  const profile = useProfile();
-  if (!profile.data || profile.data.updatedAt !== null || settings["onboarding.profileDismissed"]) return null;
-  return (
-    <div className="mt-6 flex flex-wrap items-center gap-4 rounded-panel border border-line px-5 py-4">
-      <div className="min-w-[220px] flex-1">
-        <p className="text-sm">Conte sobre o seu conteúdo</p>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Nicho, público e plataformas, uma vez só. Metas e sugestões futuras partem daí.
-        </p>
-      </div>
-      <div className="ml-auto flex shrink-0 flex-wrap gap-2">
-        <Button
-          onClick={async () => {
-            await saveSetting(session, "onboarding.profileDismissed", true);
-            await invalidate("settings");
-          }}
-        >
-          Agora não
-        </Button>
-        <Button onClick={() => navigate({ module: "settings", item: "profile" })}>
-          Preencher perfil
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export function Overview() {
   const { session, settings } = useApp();
   const invalidate = useInvalidate();
@@ -180,6 +140,7 @@ export function Overview() {
   const streak = streaks(active.data ?? [], today);
   const period = periodSummary(all, today, weekStartsOn);
   const isEmpty = counts.isSuccess && overall.total === 0;
+  const rhythm = useMemo(() => weeklyRhythm(all, today, weekStartsOn), [all, weekStartsOn, localDate(today)]);
 
   async function remove(a: Activity) {
     try {
@@ -227,8 +188,17 @@ export function Overview() {
 
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[1080px] px-8 pt-8 pb-12 max-md:px-4 max-md:pt-5">
-          {/* Contributions — the one bold element of the app */}
-          <section aria-labelledby="contrib-title">
+          <div className="space-y-4">
+            <FirstSteps />
+            <KpiRow bars={rhythm} totals={totals.data} streak={streak} />
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <RhythmChart bars={rhythm} />
+              <PipelinePanel />
+            </div>
+          </div>
+
+          {/* Contributions — the year at a glance */}
+          <section aria-labelledby="contrib-title" className="mt-10">
             <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
               <h2 id="contrib-title" className="flex items-baseline gap-3">
                 <span className="condensed text-[40px] leading-none font-semibold tabular tracking-[-0.03em]">
@@ -295,17 +265,6 @@ export function Overview() {
             )}
           </section>
 
-          <ProfilePrompt />
-
-          {/* Statistics */}
-          <section aria-label="Estatísticas" className="mt-9 flex divide-x divide-line border-y border-line py-5 max-md:grid max-md:grid-cols-2 max-md:gap-y-4 max-md:divide-x-0">
-            <Figure value={totals.data?.ideas ?? "–"} label="Ideias registradas" />
-            <Figure value={totals.data?.contentProduced ?? "–"} label="Conteúdos produzidos" />
-            <Figure value={totals.data?.contentPublished ?? "–"} label="Conteúdos publicados" />
-            <Figure value={overall.activeDays} label="Dias ativos" hint="Nos últimos 365 dias" />
-            <Figure value={streak.current} label={streak.current === 1 ? "Dia de sequência" : "Dias de sequência"} />
-            <Figure value={streak.best} label="Melhor sequência" />
-          </section>
 
           <div className="mt-9 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
             <section aria-labelledby="feed-title">
@@ -444,9 +403,6 @@ export function Overview() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 px-2 text-xs leading-relaxed text-ink-faint">
-                  Criar publicação chega com o Publisher (fase 3).
-                </p>
               </section>
             </aside>
           </div>
