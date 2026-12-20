@@ -25,6 +25,10 @@ cd "$root"
 rm -rf src-tauri/gen/android
 pnpm tauri android init --ci --skip-targets-install
 pnpm tauri icon docs/store/logo/imunixx-icone-app-1024.png
+# Our MainActivity keeps the app out from under the status bar (see the file).
+activity="src-tauri/gen/android/app/src/main/java/app/imunixx/android/MainActivity.kt"
+test -f "$activity" || { echo "::error::tauri android init did not create $activity." >&2; exit 1; }
+cp src-tauri/android/MainActivity.kt "$activity"
 
 CREATORDOC_DEV_FEATURES=0 pnpm tauri android build --apk --ci --target aarch64 armv7 x86_64
 
