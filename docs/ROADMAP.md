@@ -147,7 +147,7 @@ do vendedor em `docs/LICENCAS.md`.
 - [ ] Links de compra (Hotmart, Kiwify, Ticto) na seção "Comprar" do README de instaladores
 - [ ] Partner Center: preço R$ 78,90 e avaliação de 15 dias junto com o pacote 0.4.0
 
-### Atualização 0.4.0 — Licença, The Viral Web, tour guiado e Workflow (em preparação)
+### Atualização 0.4.0 — Licença, The Viral Web, tour guiado e Workflow ✅ (publicada em 19/12/2026)
 - [x] **The Viral Web** no Creator Preflight (ADR 0011): teia com 8 dimensões,
       intenção criativa e biblioteca de 15 formatos com desenho próprio; sem
       notas nem promessas
@@ -170,6 +170,11 @@ do vendedor em `docs/LICENCAS.md`.
       o menu vira gaveta e as telas se ajustam à largura
 - [x] **Notificações locais** (ADR 0013): publicação próxima, atrasados,
       backup antigo e versão nova; Settings → Notificações
+
+### Atualização 0.5.0 — Android, painel, Carousel Studio, Publisher e Creator Analytics (lançada em 20/12/2026)
+- [x] APK do Android assinado, anexado à versão e com link fixo (ADR 0014)
+- [x] Painel visual na Overview
+- [x] Carousel Studio, Publisher e Creator Analytics sem API (ADR 0015)
 
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
