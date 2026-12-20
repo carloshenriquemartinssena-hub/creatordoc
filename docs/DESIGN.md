@@ -45,6 +45,22 @@ Cores de status são dessaturadas e aparecem só como ícone (estilo Linear), nu
 como fundo de linha. Plataformas (YouTube, TikTok, Instagram) aparecem apenas
 como pequenos pontos ou glifos.
 
+### Gráficos do painel (Overview, 19/12/2026)
+Pedido do responsável pelo produto: "bater o olho e entender". O painel usa três
+cores com significado fixo, sempre as mesmas, com rótulo ao lado (nunca só cor):
+
+| Token | Escuro | Claro | Significa |
+|---|---|---|---|
+| `chart-ideas` | `#C88A14` | `#B87808` | ideias (e etapas Backlog/Aprovadas) |
+| `chart-production` | `#6489E3` | `#3F6BD1` | produção (Roteiro → Revisão) |
+| `chart-published` | `#43A074` | `#2E8A5F` | pronto e publicado |
+
+Conferidas com o validador de paleta (faixa de luminosidade, separação para
+daltonismo ≥ 8, contraste ≥ 3:1 nos dois temas). Plataformas usam as cores das
+marcas só nas barras "Por plataforma", sempre com o nome. Barras finas com ponta
+arredondada, grade tracejada discreta, legenda acima, dica ao passar o mouse e
+um rótulo acessível por coluna.
+
 **Evitado de propósito:** fundo preto puro, gradientes decorativos, vidro,
 sombras genéricas em cards, terracota/creme, verde ácido.
 
