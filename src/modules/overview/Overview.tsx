@@ -31,6 +31,7 @@ import { libraryTotals } from "@/services/repos/stats";
 import { buildHeatmap, periodSummary, streaks } from "./heatmap";
 import { HeatLegend, HeatmapView } from "./HeatmapView";
 import { FirstSteps, KpiRow, PipelinePanel, RhythmChart } from "./Panel";
+import { QuickCreateHint } from "@/modules/quick/QuickCreateDialog";
 import { weeklyRhythm } from "@/services/repos/dashboard";
 
 const TYPE_ICON: Record<FeedType, typeof Lightbulb> = {
@@ -181,14 +182,18 @@ export function Overview() {
         <Button icon={<ActivityIcon size={14} />} onClick={() => openDialog("log-activity")}>
           Registrar atividade
         </Button>
-        <Button variant="primary" icon={<Plus size={14} />} onClick={() => openDialog("new-idea")}>
+        <Button icon={<Plus size={14} />} onClick={() => openDialog("new-idea")}>
           Nova ideia
+        </Button>
+        <Button variant="primary" icon={<Clapperboard size={14} />} onClick={() => openDialog("quick-create")}>
+          Criação rápida
         </Button>
       </PageHeader>
 
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[1080px] px-8 pt-8 pb-12 max-md:px-4 max-md:pt-5">
           <div className="space-y-4">
+            {totals.data && totals.data.contentPublished === 0 && <QuickCreateHint onStart={() => openDialog("quick-create")} />}
             <FirstSteps />
             <KpiRow bars={rhythm} totals={totals.data} streak={streak} />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">

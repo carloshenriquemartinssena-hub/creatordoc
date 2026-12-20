@@ -2,7 +2,7 @@ import type { Stage } from "@/services/repos/content";
 import { useSyncExternalStore } from "react";
 
 /** App-wide dialogs that can be opened from anywhere (palette, shortcuts, buttons). */
-export type GlobalDialog = "new-idea" | "new-content" | "log-activity" | "log-session" | "palette" | null;
+export type GlobalDialog = "new-idea" | "new-content" | "quick-create" | "log-activity" | "log-session" | "palette" | null;
 
 export interface DialogPreset {
   /** Day picked on the heatmap or the calendar (YYYY-MM-DD). */

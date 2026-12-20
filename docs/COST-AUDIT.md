@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.5.0
+# Auditoria de custo — IMUNIXX 0.6.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 27 (19 liberados, 8 desativados).
+- Recursos registrados: 28 (20 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -23,6 +23,7 @@
 | Templates de conteúdo | W | A (Totalmente local) | liberado | — |
 | Carousel Studio (slides e exportação PNG) | D | A (Totalmente local) | liberado | — |
 | Publisher: preparar, validar e concluir no app oficial | D | A (Totalmente local) | liberado | — |
+| Criação rápida: vídeo pronto, passo a passo, até o Publisher | D | A (Totalmente local) | liberado | — |
 | Creator Analytics por relatórios importados | D | A (Totalmente local) | liberado | — |
 | Notificações locais | W | A (Totalmente local) | liberado | — |
 | Séries e lacunas do catálogo | P | A (Totalmente local) | liberado | — |

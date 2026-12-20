@@ -611,9 +611,18 @@ export interface NewContent {
   tasks?: string[];
   /** The template it came from; its use count goes up in the same write. */
   templateId?: string;
+  /** The finished file (Quick creation), only its path. */
+  filePath?: string | null;
 }
 
 export async function createContent(s: Session, input: NewContent): Promise<string> {
+  const { id, statements } = await contentStatements(s, input);
+  await s.driver.batch(statements);
+  return id;
+}
+
+/** The writes of a new content, for callers that add more to the same transaction. */
+export async function contentStatements(s: Session, input: NewContent): Promise<{ id: string; statements: Statement[] }> {
   const title = cleanTitle(input.title);
   const stage = input.stage ?? "backlog";
   if (!STAGES.includes(stage)) throw new ValidationError("Etapa inválida.");
@@ -631,9 +640,9 @@ export async function createContent(s: Session, input: NewContent): Promise<stri
   const statements: Statement[] = [
     {
       sql: `INSERT INTO content_items (id, title, description, notes, script, duration_seconds, status, stage, priority, board_position,
-              scheduled_at, scheduled_tz, scheduled_all_day, due_at, published_at, series_id, series_position,
+              scheduled_at, scheduled_tz, scheduled_all_day, due_at, published_at, series_id, series_position, file_path,
               created_at, updated_at, device_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         id,
         title,
@@ -652,6 +661,7 @@ export async function createContent(s: Session, input: NewContent): Promise<stri
         publishedAt,
         input.seriesId ?? null,
         seriesPosition,
+        input.filePath?.trim() || null,
         now,
         now,
         s.deviceId,
@@ -680,8 +690,7 @@ export async function createContent(s: Session, input: NewContent): Promise<stri
   }
   if (PRODUCTION_STAGES.includes(stage)) statements.push(productionActivity(s, id, title, now));
   if (publishedAt != null) statements.push(publishedActivity(s, id, title, publishedAt));
-  await s.driver.batch(statements);
-  return id;
+  return { id, statements };
 }
 
 async function current(s: Session, id: string): Promise<ContentItem> {
