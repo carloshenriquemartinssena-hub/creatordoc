@@ -68,6 +68,7 @@ export type FeatureId =
   | "app_updates"
   | "feedback"
   | "license"
+  | "device_sync"
   | "ai_local"
   | "ai_external"
   | "repurposer_text"
@@ -265,6 +266,21 @@ export const FEATURES: readonly FeatureDef[] = [
     ],
     developerCharges:
       "Nenhum: as chaves são geradas e enviadas por e-mail pelo Google Apps Script gratuito da conta do vendedor; o aplicativo nunca fala com ele",
+    releaseRequirements: [],
+  },
+  {
+    id: "device_sync",
+    name: "Sincronização entre celular e computador",
+    stage: "Sync",
+    costClasses: ["C"],
+    released: true,
+    requires: ["desktop"],
+    services: [
+      "Google OAuth (login com a conta Google do próprio usuário, permissão drive.appdata)",
+      "Google Drive API: pasta oculta do IMUNIXX no Drive do usuário (gratuito; ocupa o espaço da conta dele)",
+    ],
+    developerCharges:
+      "Nenhum: projeto gratuito no Google Cloud do responsável pelo produto, sem servidor; os arquivos ficam no Drive de cada usuário",
     releaseRequirements: [],
   },
   {

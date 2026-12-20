@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 26 (18 liberados, 8 desativados).
+- Recursos registrados: 27 (19 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -30,6 +30,7 @@
 | Sugestões com IA e simulação de personas | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | IA escolhida pelo usuário: OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini |
 | Atualizações do aplicativo | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Releases (repositório público de instaladores, gratuito) |
 | Licença vitalícia e teste grátis de 15 dias | v1 | A (Totalmente local) + C (Serviço externo com acesso gratuito) | liberado | Chave de licença conferida no próprio computador (assinatura digital, sem internet); Microsoft Store, só nas cópias instaladas pela Store: o Windows informa a licença (gratuito) |
+| Sincronização entre celular e computador | Sync | C (Serviço externo com acesso gratuito) | liberado | Google OAuth (login com a conta Google do próprio usuário, permissão drive.appdata); Google Drive API: pasta oculta do IMUNIXX no Drive do usuário (gratuito; ocupa o espaço da conta dele) |
 | Enviar sugestão | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Discussions, aberto no navegador (gratuito; publicar exige conta no GitHub) |
 | IA local | IA | A (Totalmente local) | liberado | Ollama, instalado pelo usuário neste computador |
 | IA de provedor externo | IA | B (Serviço externo pago pelo usuário) | liberado | OpenRouter (login no navegador); OpenAI, Anthropic ou Google Gemini (chave do próprio usuário) |
@@ -72,6 +73,7 @@
 - Sugestões de hashtags (desativado): Só se o usuário escolher um provedor de IA externo pago
 - Atualizações do aplicativo (liberado): acesso gratuito; sujeito a cotas do provedor
 - Licença vitalícia e teste grátis de 15 dias (liberado): acesso gratuito; sujeito a cotas do provedor
+- Sincronização entre celular e computador (liberado): acesso gratuito; sujeito a cotas do provedor
 - Enviar sugestão (liberado): acesso gratuito; sujeito a cotas do provedor
 - Conectar YouTube (desativado): acesso gratuito; sujeito a cotas do provedor
 - Creator Analytics (desativado): acesso gratuito; sujeito a cotas do provedor
@@ -94,4 +96,4 @@ Bibliotecas de código aberto, sem licença paga. Nenhuma faz chamadas de rede p
 
 **Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-notification, @tauri-apps/plugin-opener, @tauri-apps/plugin-process, @tauri-apps/plugin-updater, cmdk, date-fns, lucide-react, react, react-dom, sql.js
 
-**Núcleo (Rust):** base64, chrono, getrandom, keyring, log, reqwest, ring, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-notification, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization, windows
+**Núcleo (Rust):** base64, chrono, flate2, getrandom, keyring, log, reqwest, ring, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-notification, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization, windows

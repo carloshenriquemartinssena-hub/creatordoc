@@ -36,6 +36,8 @@ tokio = { version = "1", features = ["time", "net", "io-util", "macros", "rt"] }
 # License keys: RSA signature checked offline (docs/adr/0010).
 ring = "0.17"
 tauri-plugin-notification = "2"
+# Sync files are gzip JSON (docs/adr/0016-sincronizacao.md).
+flate2 = "1"
 
 # Desktop only. Android has no system vault the app trusts yet (AI connections
 # wait there) and no in-app updater: new APKs come from GitHub (docs/ANDROID.md).

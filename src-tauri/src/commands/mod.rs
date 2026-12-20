@@ -6,3 +6,4 @@ pub mod backup;
 pub mod db;
 pub mod license;
 pub mod system;
+pub mod sync;

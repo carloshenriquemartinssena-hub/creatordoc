@@ -55,6 +55,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "distribute",
         sql: include_str!("../../migrations/0007_distribute.sql"),
     },
+    Migration {
+        version: 8,
+        name: "sync",
+        sql: include_str!("../../migrations/0008_sync.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {

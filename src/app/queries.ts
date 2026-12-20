@@ -20,6 +20,7 @@ export const qk = {
   carousels: ["carousels"] as const,
   publisher: ["publisher"] as const,
   analytics: ["analytics"] as const,
+  sync: ["sync"] as const,
 };
 
 type Domain = keyof typeof qk;

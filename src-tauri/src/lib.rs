@@ -1,8 +1,9 @@
 //! IMUNIXX desktop core.
 //!
 //! Module map (spec §19): `database` (connection, migrations, backups, SQL
-//! bridge), `commands` (IPC surface). `security`, `integrations`, `sync`,
-//! and `notifications` arrive with their phases — see docs/ROADMAP.md.
+//! bridge), `commands` (IPC surface), `sync` (devices through the user's
+//! Google Drive). `security` and `integrations` arrive with their phases —
+//! see docs/ROADMAP.md.
 
 mod ai;
 mod commands;
@@ -11,6 +12,7 @@ mod distribution;
 mod error;
 mod legacy;
 mod license;
+mod sync;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -40,6 +42,9 @@ pub fn run() {
     // Android gets new versions as APKs from GitHub.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    // Google sign-in for sync on Android (Google Identity Services).
+    #[cfg(mobile)]
+    let builder = builder.plugin(sync::android::plugin());
     builder
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -62,6 +67,7 @@ pub fn run() {
             app.manage(distribution);
             app.manage(Arc::new(commands::ai::AiState::new()));
             app.manage(Arc::new(commands::license::LicenseState::new(data_dir.join("license"), distribution)));
+            app.manage(Arc::new(sync::service::SyncState::default()));
 
             // Data of the same installation under its old name (ADR 0008).
             let mut imported = false;
@@ -80,6 +86,7 @@ pub fn run() {
             app.manage(legacy::Imported(imported));
             let db = Arc::new(Database::open(Paths::new(data_dir)));
             app.manage(db.clone());
+            sync::service::start(app.handle().clone());
 
             // Automatic backups: once at startup, then hourly checks against the
             // user's interval. Runs off the UI thread.
@@ -117,6 +124,12 @@ pub fn run() {
             commands::license::license_status,
             commands::license::license_activate,
             commands::license::license_open_store,
+            commands::sync::sync_status,
+            commands::sync::sync_connect,
+            commands::sync::sync_cancel_connect,
+            commands::sync::sync_disconnect,
+            commands::sync::sync_now,
+            commands::sync::sync_kick,
         ])
         .run(tauri::generate_context!())
         .expect("error while running IMUNIXX");

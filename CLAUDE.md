@@ -100,6 +100,10 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   e o bloqueio fica em `src/modules/license/`. A chave privada do vendedor nunca
   entra no repositório nem no chat; só a pública (`src-tauri/license/public-key.txt`).
   O bloqueio nunca apaga nem esconde a exportação dos dados.
+- Sincronização (ADR 0016): motor em `src-tauri/src/sync/`, genérico sobre o schema
+  (toda tabela com `id/updated_at/version/device_id/deleted_at` entra sozinha).
+  Tabela nova sincronizável precisa dos triggers de `sync_changes` como as outras.
+  Escritas sempre sobem `updated_at` e `version`; nada de `INSERT OR REPLACE`.
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
 
 ## Como trabalhar (spec §23)

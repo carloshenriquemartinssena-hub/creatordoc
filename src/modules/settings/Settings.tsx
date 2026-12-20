@@ -23,6 +23,7 @@ import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LAB
 import { ProfileSection } from "./ProfileSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { AiSection } from "@/modules/ai/AiSection";
+import { SyncSection } from "@/modules/sync/SyncSection";
 import { ai } from "@/services/ai/client";
 import { PolicySection } from "@/modules/policy/PolicyNotice";
 import { BETA, FEEDBACK_URL, LATEST_RELEASE_URL, RELEASE_NOTES_URL } from "@/app/links";
@@ -558,6 +559,7 @@ const NAV = [
   { id: "general", label: "Geral" },
   { id: "profile", label: "Perfil do criador" },
   { id: "notifications", label: "Notificações" },
+  { id: "sync", label: "Sincronização" },
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
   { id: "ai", label: "Conexões de IA" },
@@ -654,6 +656,13 @@ export function Settings() {
               description="Avisos discretos do que precisa da sua atenção. Escolha quais quer receber."
             >
               <NotificationsSection />
+            </Section>
+            <Section
+              id="sync"
+              title="Sincronização"
+              description="O que você muda no celular aparece no computador, e o contrário também, pela sua própria conta Google."
+            >
+              <SyncSection />
             </Section>
             <Section
               id="backup"
