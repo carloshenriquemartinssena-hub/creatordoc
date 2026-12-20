@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { isDesktop, native } from "./native";
+import { isAndroidApp, isDesktop, native } from "./native";
 
 /**
  * App updates (class C: free GitHub Releases, ADR 0006). The check asks the
@@ -50,7 +50,7 @@ const offline = (e: unknown) => /network|dns|connect|timed? ?out|offline|error s
 
 /** Asks for a newer version. Quiet (no error state) when `silent` and offline. */
 export async function checkForUpdates({ silent = false } = {}): Promise<void> {
-  if (!isDesktop || managedByStore || state.status === "checking" || state.status === "installing") return;
+  if (!isDesktop || isAndroidApp || managedByStore || state.status === "checking" || state.status === "installing") return;
   set({ status: "checking" });
   try {
     const { check } = await import("@tauri-apps/plugin-updater");

@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
 import { ai, aiErrorMessage, aiSupported, type AiModel } from "@/services/ai/client";
 import { AI_PROVIDERS, PROVIDER_INFO, SUBSCRIPTION_NOTE, type AiProvider } from "@/services/ai/providers";
-import { openExternal } from "@/services/native";
+import { isAndroidApp, openExternal } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
 
 function useAiStatus() {
@@ -266,7 +266,9 @@ export function AiSection() {
     <div className="space-y-6">
       {!aiSupported() && (
         <p className="rounded-ctl border border-line px-3 py-2 text-sm text-ink-muted">
-          As conexões de IA funcionam no aplicativo para Windows. Nesta pré-visualização no navegador, só dá para ler como funcionam.
+          {isAndroidApp
+            ? "As conexões de IA ainda não estão disponíveis no celular, porque o Android não tem um cofre de senhas que o IMUNIXX possa usar com segurança. Conecte a IA no aplicativo para Windows. Todas as revisões sem IA funcionam aqui."
+            : "As conexões de IA funcionam no aplicativo para Windows. Nesta pré-visualização no navegador, só dá para ler como funcionam."}
         </p>
       )}
       {state.status.data?.vaultError && <p className="text-sm text-danger">{state.status.data.vaultError}</p>}

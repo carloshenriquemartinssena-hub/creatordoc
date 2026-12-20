@@ -26,7 +26,7 @@ import { SaveAsTemplate } from "@/modules/templates/SaveAsTemplate";
 import { cn } from "@/lib/cn";
 import { fmt, localDate } from "@/lib/time";
 import { formatDuration, parseDurationInput } from "@/lib/parse";
-import { isDesktop, native, openExternal } from "@/services/native";
+import { isAndroidApp, isDesktop, native, openExternal } from "@/services/native";
 import {
   deleteContent,
   getContent,
@@ -369,10 +369,10 @@ function FileProp({ item, onChange }: { item: ContentItem; onChange: (path: stri
   const info = useQuery({
     queryKey: [...qk.content, "file", item.filePath],
     queryFn: () => native.fileInfo(item.filePath!),
-    enabled: isDesktop && !!item.filePath,
+    enabled: isDesktop && !isAndroidApp && !!item.filePath,
   });
-  if (!isDesktop) {
-    return <span className="text-xs text-ink-faint">Vincular arquivos está disponível no aplicativo desktop.</span>;
+  if (!isDesktop || isAndroidApp) {
+    return <span className="text-xs text-ink-faint">Vincular arquivos está disponível no aplicativo para computador.</span>;
   }
   const pick = async () => {
     try {

@@ -34,7 +34,13 @@ fn log_panics() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Updates come signed from the public installers repository; the app
+    // checks only when the user allows it (Settings → Sobre). Desktop only:
+    // Android gets new versions as APKs from GitHub.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -44,9 +50,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
-        // Updates come signed from the public installers repository; the app
-        // checks only when the user allows it (Settings → Sobre).
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             log_panics();
@@ -93,6 +96,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::system::app_status,
             commands::system::export_write_file,
+            commands::system::export_to_downloads,
             commands::system::file_info,
             commands::db::db_select,
             commands::db::db_batch,

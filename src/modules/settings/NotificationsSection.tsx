@@ -4,7 +4,7 @@ import { useApp } from "@/app/session-context";
 import { Button } from "@/components/ui/Button";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import { isDesktop } from "@/services/native";
+import { isAndroidApp, isDesktop } from "@/services/native";
 import { askPermission, deliver, notificationPermission, type NotificationPrefs } from "@/services/notifications";
 import { saveSetting } from "@/services/repos/settings";
 
@@ -64,7 +64,7 @@ export function NotificationsSection() {
   return (
     <div>
       <Check
-        label={isDesktop ? "Mostrar notificações do Windows" : "Mostrar notificações do navegador"}
+        label={isAndroidApp ? "Mostrar notificações do celular" : isDesktop ? "Mostrar notificações do Windows" : "Mostrar notificações do navegador"}
         hint="Só enquanto o IMUNIXX estiver aberto. Nada passa por servidor: os avisos saem do que está no seu computador."
         checked={prefs.enabled}
         onChange={(enabled) => void set({ enabled })}
@@ -119,7 +119,7 @@ export function NotificationsSection() {
           <span className="text-xs text-ink-faint">Este navegador não mostra notificações.</span>
         ) : perm === "denied" ? (
           <span className="text-xs text-ink-faint">
-            As notificações estão bloqueadas {isDesktop ? "nas configurações do Windows" : "neste navegador"}. Libere por lá para recebê-las.
+            As notificações estão bloqueadas {isAndroidApp ? "nas configurações do Android" : isDesktop ? "nas configurações do Windows" : "neste navegador"}. Libere por lá para recebê-las.
           </span>
         ) : (
           <Button size="sm" disabled={off} onClick={() => void allow()}>

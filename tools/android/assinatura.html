@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMUNIXX — chave de assinatura do Android</title>
+<style>
+  :root { color-scheme: dark; --bg:#16171a; --panel:#1d1f23; --line:#2c2f35; --ink:#e8e6e1; --muted:#a6a39c; --tally:#f2b23d; --danger:#ef6b5b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:40px 0 4px; padding-top:24px; border-top:1px solid var(--line); }
+  p, li { color:var(--muted); }
+  strong, code { color:var(--ink); }
+  label { display:block; margin:14px 0 4px; font-size:13px; color:var(--muted); }
+  textarea { width:100%; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:9px 10px; font:12px/1.5 ui-monospace, Consolas, monospace; min-height:92px; resize:vertical; word-break:break-all; }
+  button { margin-top:14px; background:var(--tally); color:#1a1408; border:0; border-radius:6px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  .warn { border-left:3px solid var(--danger); padding:8px 12px; background:#2a1c1a; color:var(--ink); border-radius:4px; }
+  .ok { color:var(--tally); }
+  .err { color:var(--danger); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IMUNIXX — chave de assinatura do Android</h1>
+  <p>Esta página cria, no seu computador, a chave que assina o aplicativo de Android. Nada sai daqui: não há internet envolvida.</p>
+  <p>Com a chave, cada versão nova do app instala <strong>por cima</strong> da anterior, sem perder os dados de quem já usa. Quem tiver a chave pode publicar versões em seu nome, então ela fica só com você e no GitHub.</p>
+
+  <h2>1. Criar a chave (uma vez só)</h2>
+  <button id="gen">Criar a chave de assinatura</button>
+  <p id="genErr" class="err" hidden></p>
+
+  <div id="out" hidden>
+    <p class="warn">Antes de fechar esta página, clique em <strong>Baixar cópia de segurança</strong> e guarde o arquivo num lugar seguro (pendrive, gerenciador de senhas). Se a chave se perder, quem já instalou o app terá de desinstalar e instalar de novo uma vez.</p>
+    <button class="ghost" id="save">Baixar cópia de segurança (.txt)</button>
+
+    <h2>2. Colar no GitHub</h2>
+    <p>No repositório <strong>creatordoc</strong>: <strong>Settings → Secrets and variables → Actions → New repository secret</strong>. Crie os dois segredos abaixo, com o nome exatamente assim.</p>
+
+    <label for="key">Segredo <code>ANDROID_SIGNING_KEY</code> (secreto)</label>
+    <textarea id="key" readonly></textarea>
+    <button class="ghost" data-copy="key">Copiar ANDROID_SIGNING_KEY</button>
+
+    <label for="cert">Segredo <code>ANDROID_SIGNING_CERT</code></label>
+    <textarea id="cert" readonly></textarea>
+    <button class="ghost" data-copy="cert">Copiar ANDROID_SIGNING_CERT</button>
+
+    <h2>3. Avisar o Claude</h2>
+    <p>Depois de criar os dois segredos, diga ao Claude que está pronto. <strong>Não mande a chave no chat.</strong> Se quiser, mande só a impressão digital abaixo, que serve para conferir que o app foi assinado por você:</p>
+    <p><code id="fp"></code></p>
+  </div>
+</main>
+
+<script id="android-cert-lib">
+// Pure functions, shared with src/tools/android-cert.test.ts: an RSA-2048 key
+// (PKCS#8) and a self-signed X.509 certificate (SHA-256 with RSA), the two
+// files apksigner takes with --key and --cert.
+function toB64(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+function concat(parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let i = 0;
+  for (const p of parts) { out.set(p, i); i += p.length; }
+  return out;
+}
+function derLen(n) {
+  if (n < 0x80) return Uint8Array.of(n);
+  const bytes = [];
+  while (n > 0) { bytes.unshift(n & 0xff); n >>>= 8; }
+  return Uint8Array.of(0x80 | bytes.length, ...bytes);
+}
+function tlv(tag, content) { return concat([Uint8Array.of(tag), derLen(content.length), content]); }
+function seq(...items) { return tlv(0x30, concat(items)); }
+function set(...items) { return tlv(0x31, concat(items)); }
+function derInt(bytes) {
+  let i = 0;
+  while (i < bytes.length - 1 && bytes[i] === 0) i++;
+  const b = bytes.slice(i);
+  return tlv(0x02, b[0] & 0x80 ? concat([Uint8Array.of(0), b]) : b);
+}
+function oid(text) {
+  const parts = text.split(".").map(Number);
+  const out = [40 * parts[0] + parts[1]];
+  for (const p of parts.slice(2)) {
+    const chunk = [p & 0x7f];
+    let v = Math.floor(p / 128);
+    while (v > 0) { chunk.unshift((v & 0x7f) | 0x80); v = Math.floor(v / 128); }
+    out.push(...chunk);
+  }
+  return tlv(0x06, Uint8Array.from(out));
+}
+function utf8(text) { return tlv(0x0c, new TextEncoder().encode(text)); }
+// RFC 5280: UTCTime up to 2049, GeneralizedTime from 2050 on.
+function derTime(date) {
+  const p = (n, w = 2) => String(n).padStart(w, "0");
+  const y = date.getUTCFullYear();
+  const rest = p(date.getUTCMonth() + 1) + p(date.getUTCDate()) + p(date.getUTCHours()) + p(date.getUTCMinutes()) + p(date.getUTCSeconds()) + "Z";
+  return y >= 2050 ? tlv(0x18, new TextEncoder().encode(p(y, 4) + rest)) : tlv(0x17, new TextEncoder().encode(p(y % 100) + rest));
+}
+const SHA256_RSA = seq(oid("1.2.840.113549.1.1.11"), Uint8Array.of(0x05, 0x00));
+function name(cn) {
+  return seq(set(seq(oid("2.5.4.3"), utf8(cn))), set(seq(oid("2.5.4.10"), utf8("IMUNIXX"))));
+}
+const ALG = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+/** Makes the key and a certificate valid for `years` years from `now`. */
+async function makeAndroidSigning(subtle, random, now = new Date(), years = 30) {
+  const pair = await subtle.generateKey({ ...ALG, modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1) }, true, ["sign", "verify"]);
+  const pkcs8 = new Uint8Array(await subtle.exportKey("pkcs8", pair.privateKey));
+  const spki = new Uint8Array(await subtle.exportKey("spki", pair.publicKey));
+  const serial = random(new Uint8Array(16));
+  serial[0] = (serial[0] & 0x7f) | 0x01;
+  const until = new Date(now.getTime());
+  until.setUTCFullYear(until.getUTCFullYear() + years);
+  const notBefore = new Date(Math.floor(now.getTime() / 1000) * 1000 - 60_000);
+  const tbs = seq(
+    tlv(0xa0, derInt(Uint8Array.of(2))),
+    derInt(serial),
+    SHA256_RSA,
+    name("IMUNIXX"),
+    seq(derTime(notBefore), derTime(until)),
+    name("IMUNIXX"),
+    spki,
+  );
+  const signature = new Uint8Array(await subtle.sign(ALG, pair.privateKey, tbs));
+  const cert = seq(tbs, SHA256_RSA, tlv(0x03, concat([Uint8Array.of(0), signature])));
+  const digest = new Uint8Array(await subtle.digest("SHA-256", cert));
+  const fingerprint = Array.from(digest, (b) => b.toString(16).padStart(2, "0").toUpperCase()).join(":");
+  return { keyB64: toB64(pkcs8), certB64: toB64(cert), fingerprint };
+}
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+let made = null;
+$("gen").addEventListener("click", async () => {
+  if (made && !confirm("Criar uma chave nova? Versões assinadas com a chave anterior não instalam por cima das novas.")) return;
+  $("genErr").hidden = true;
+  try {
+    made = await makeAndroidSigning(crypto.subtle, (b) => crypto.getRandomValues(b));
+    $("key").value = made.keyB64;
+    $("cert").value = made.certB64;
+    $("fp").textContent = made.fingerprint;
+    $("out").hidden = false;
+  } catch (e) {
+    $("genErr").textContent = "Não consegui criar a chave neste navegador. Abra a página no Chrome ou no Edge atualizados.";
+    $("genErr").hidden = false;
+  }
+});
+$("save").addEventListener("click", () => {
+  const text = [
+    "IMUNIXX — chave de assinatura do Android",
+    "Criada em " + new Date().toLocaleString("pt-BR"),
+    "Guarde este arquivo em local seguro. Não envie para ninguém.",
+    "",
+    "ANDROID_SIGNING_KEY",
+    made.keyB64,
+    "",
+    "ANDROID_SIGNING_CERT",
+    made.certB64,
+    "",
+    "Impressão digital SHA-256 do certificado",
+    made.fingerprint,
+    "",
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = "imunixx-android-assinatura.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+for (const b of document.querySelectorAll("[data-copy]")) {
+  b.addEventListener("click", async () => {
+    await navigator.clipboard.writeText($(b.dataset.copy).value);
+    const old = b.textContent;
+    b.textContent = "Copiado";
+    setTimeout(() => (b.textContent = old), 1500);
+  });
+}
+</script>
+</body>
+</html>

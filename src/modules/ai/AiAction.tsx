@@ -64,7 +64,7 @@ export function AiAction<T>({ taskKey, build, label, onResult, disabled }: Props
   const [running, setRunning] = useState(false);
 
   if (!aiSupported()) {
-    return <p className="text-xs text-ink-faint">Com uma IA conectada no aplicativo para Windows, aqui dá para {label.toLowerCase()}.</p>;
+    return <p className="text-xs text-ink-faint">Com uma IA conectada no aplicativo para Windows (computador), aqui dá para {label.toLowerCase()}.</p>;
   }
   if (!active) {
     return (
