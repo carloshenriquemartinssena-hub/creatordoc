@@ -294,6 +294,55 @@ mod tests {
     }
 
     #[test]
+    fn ready_content_on_each_device_survives_the_first_sync() {
+        let dir = tempfile::tempdir().unwrap();
+        let remote = MemoryRemote::default();
+        let pc = device(&dir, "pc");
+        let phone = device(&dir, "phone");
+        let add = |db: &Database, id: &str, title: &str, me: &str, at: i64| {
+            db.with(|c| {
+                c.execute(
+                    "INSERT INTO content_items (id, title, description, stage, status, created_at, updated_at, device_id)
+                     VALUES (?1, ?2, 'Descrição pronta', 'ready', 'in_review', ?3, ?3, ?4)",
+                    rusqlite::params![id, title, at, me],
+                )?;
+                c.execute(
+                    "INSERT INTO content_platforms (id, content_item_id, platform, format, created_at, updated_at, device_id)
+                     VALUES (?1 || 'p', ?1, 'youtube', 'short', ?2, ?2, ?3)",
+                    rusqlite::params![id, at, me],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        };
+        add(&pc, "0a", "Pronto no computador", "pc", 100);
+        add(&phone, "0b", "Pronto no celular", "phone", 150);
+        block(run_once(&pc, &remote, &ctx(1000))).unwrap();
+        block(run_once(&phone, &remote, &ctx(2000))).unwrap();
+        block(run_once(&pc, &remote, &ctx(3000))).unwrap();
+        for db in [&pc, &phone] {
+            let rows: Vec<(String, String, String, i64)> = db
+                .with(|c| {
+                    let mut s = c.prepare(
+                        "SELECT c.title, c.description, c.stage, COUNT(p.id) FROM content_items c
+                         LEFT JOIN content_platforms p ON p.content_item_id = c.id AND p.deleted_at IS NULL
+                         WHERE c.deleted_at IS NULL GROUP BY c.id ORDER BY c.id",
+                    )?;
+                    let v = s.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect::<Result<_, _>>()?;
+                    Ok(v)
+                })
+                .unwrap();
+            assert_eq!(
+                rows,
+                vec![
+                    ("Pronto no computador".into(), "Descrição pronta".into(), "ready".into(), 1),
+                    ("Pronto no celular".into(), "Descrição pronta".into(), "ready".into(), 1),
+                ]
+            );
+        }
+    }
+
+    #[test]
     fn a_failed_upload_keeps_the_changes_for_next_time() {
         let dir = tempfile::tempdir().unwrap();
         let remote = MemoryRemote::default();
