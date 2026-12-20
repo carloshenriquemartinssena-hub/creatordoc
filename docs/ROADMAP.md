@@ -176,6 +176,15 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] Painel visual na Overview
 - [x] Carousel Studio, Publisher e Creator Analytics sem API (ADR 0015)
 
+### Atualização 0.6.0 — Criação rápida, barra de status no Android e sincronização (lançada em 20/12/2026)
+- [x] **Criação rápida** (`src/modules/quick/`, `src/services/repos/quick.ts`): um
+      passo de cada vez (vídeo → título → descrição → hashtags → redes → capa →
+      revisão), com os limites de cada rede; grava conteúdo "Pronto para
+      publicar", publicação do Publisher e capa no Asset Manager numa só transação
+- [x] Android: o app começa abaixo da barra de status
+- [x] Sincronização pelo Google Drive incluída, ainda inativa até existirem as
+      credenciais do Google
+
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
 - [x] Sincronização entre celular e computador pelo Google Drive do usuário
