@@ -20,14 +20,14 @@ Menu → **APIs e serviços → Tela de permissão OAuth** (ou "Google Auth Plat
 
 1. **Branding**: nome do app `IMUNIXX`, e-mail de suporte (o do produto), e-mail do
    desenvolvedor. Não envie logotipo por enquanto (logotipo exige verificação de marca).
-   - **Deixe em branco** a página inicial, a política de privacidade e os termos, e
-     **não adicione domínio autorizado** (apague a linha vazia com a lixeira). Links
-     em `github.com` não servem: o Google pede que o domínio de cada link seja
-     autorizado, e `github.com` não é nosso. Com só o escopo `drive.appdata`, esses
-     links não são obrigatórios.
-   - Mais tarde, com o GitHub Pages ativo, dá para usar o domínio autorizado
-     `carloshenriquemartinssena-hub.github.io` e os links do site
-     (`https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/`).
+   - Página inicial: `https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/`
+   - Política de privacidade: `https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/privacidade.html`
+   - Termos de serviço: em branco.
+   - Domínio autorizado: `carloshenriquemartinssena-hub.github.io`
+   - Não use links em `github.com`: o Google exige que o domínio de cada link seja
+     autorizado, e `github.com` não é nosso. Para colocar o app em produção, a
+     página inicial e a política são obrigatórias, por isso o site (GitHub Pages
+     do repositório público) precisa estar no ar.
 2. **Público**: tipo **Externo**.
 3. **Acesso a dados → Adicionar ou remover escopos**: marque só
    `https://www.googleapis.com/auth/drive.appdata` → Atualizar → Salvar.
