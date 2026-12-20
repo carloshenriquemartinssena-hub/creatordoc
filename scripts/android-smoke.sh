@@ -58,13 +58,25 @@ while [ "$i" -lt 45 ]; do
     && adb shell cat /sdcard/ui.xml | grep -qE "Entendi e concordo|IMUNIXX|Visão geral"; then
     echo "First screen shown after $((i * 2)) s."
     adb exec-out screencap -p > android-first-screen.png || true
-    # The app must start below the status bar, not under the clock and battery.
-    top="$(adb shell cat /sdcard/ui.xml | grep -oE 'class="android.webkit.WebView"[^>]*bounds="\[[0-9]+,[0-9]+\]' | head -n 1 | sed -E 's/.*\[[0-9]+,([0-9]+)\]$/\1/')"
-    if [ -z "$top" ] || [ "$top" -le 0 ]; then
-      annotate_log "The app is drawn under the status bar (WebView top: ${top:-not found})."
+    # The app must start below the status bar, not under the clock and battery:
+    # the web view (or, if the dump does not name it, the topmost text of the
+    # app) must begin where the status bar ends.
+    xml="$(adb shell cat /sdcard/ui.xml)"
+    bar="$(adb shell dumpsys window | grep -oE 'type=statusBars frame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -n 1 | sed -E 's/.*\]\[[0-9]+,([0-9]+)\]$/\1/' || true)"
+    nodes="$(printf '%s' "$xml" | grep -oE '<node [^>]*>' | grep 'package="app.imunixx.android"' || true)"
+    top="$(printf '%s\n' "$nodes" | grep -E 'class="[^"]*WebView[^"]*"' | grep -oE 'bounds="\[[0-9]+,[0-9]+\]' | head -n 1 | sed -E 's/.*,([0-9]+)\]$/\1/' || true)"
+    what="web view"
+    if [ -z "$top" ]; then
+      top="$(printf '%s\n' "$nodes" | grep -E 'text="[^"]+"|content-desc="[^"]+"' | grep -oE 'bounds="\[[0-9]+,[0-9]+\]' | sed -E 's/.*,([0-9]+)\]$/\1/' | sort -n | head -n 1 || true)"
+      what="topmost text"
+    fi
+    echo "Status bar ends at ${bar:-unknown} px; $what starts at ${top:-unknown} px."
+    if [ -z "$top" ] || { [ -n "$bar" ] && [ "$top" -lt "$bar" ]; } || { [ -z "$bar" ] && [ "$top" -le 0 ]; }; then
+      printf '%s\n' "$nodes" | grep -oE 'class="[^"]*"[^>]*bounds="[^"]*"' | sed -E 's/ (package|content-desc|checkable|checked|clickable|enabled|focusable|focused|scrollable|long-clickable|password|selected)="[^"]*"//g' | head -n 25
+      annotate_log "The app is drawn under the status bar ($what at ${top:-not found} px, status bar ends at ${bar:-unknown} px)."
       exit 1
     fi
-    echo "The app starts $top px from the top, below the status bar."
+    echo "The app starts below the status bar."
     sleep 10
     check_open "IMUNIXX closed by itself after showing its first screen." || { i=0; continue; }
     echo "IMUNIXX is still open 10 s later."
