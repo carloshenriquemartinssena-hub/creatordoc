@@ -65,15 +65,15 @@ function Row({ e, today }: { e: Experiment; today: string }) {
       <button
         type="button"
         onClick={() => navigate({ module: "experiments", item: e.id })}
-        className="grid h-10 w-full grid-cols-[18px_minmax(0,1fr)_130px_minmax(0,260px)] items-center gap-3 rounded-ctl px-2 text-left text-sm hover:bg-hover"
+        className="grid h-10 w-full grid-cols-[18px_minmax(0,1fr)_130px_minmax(0,260px)] items-center gap-3 rounded-ctl px-2 text-left text-sm hover:bg-hover max-md:flex max-md:h-auto max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:py-2"
       >
         <ExperimentGlyph status={e.status} />
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2 max-md:w-[calc(100%-30px)]">
           <span className="truncate">{e.title}</span>
           {e.platform && <PlatformMark platform={e.platform} muted />}
         </span>
-        <span className="text-xs text-ink-muted">{VARIABLE_LABEL[e.variable]}</span>
-        <span className="truncate text-xs text-ink-faint">{line ?? EXPERIMENT_STATUS_LABEL[e.status]}</span>
+        <span className="text-xs text-ink-muted max-md:ml-[30px]">{VARIABLE_LABEL[e.variable]}</span>
+        <span className="truncate text-xs text-ink-faint max-md:max-w-full">{line ?? EXPERIMENT_STATUS_LABEL[e.status]}</span>
       </button>
     </li>
   );

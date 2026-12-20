@@ -180,7 +180,7 @@ export function NewReviewDialog({ preset, onClose }: { preset: NewReviewPreset |
           )}
         </section>
 
-        <section className="grid grid-cols-2 gap-4">
+        <section className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
           <div>
             <h3 className="mb-1.5 text-xs text-ink-muted">Plataforma</h3>
             <div role="radiogroup" aria-label="Plataforma" className="flex rounded-ctl border border-line p-0.5">

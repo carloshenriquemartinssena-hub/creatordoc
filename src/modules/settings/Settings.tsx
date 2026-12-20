@@ -45,7 +45,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-6 py-2.5 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-2">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:min-w-[55%]">
         <div className="text-sm">{label}</div>
         {hint && <div className="mt-0.5 text-xs text-ink-faint">{hint}</div>}
       </div>

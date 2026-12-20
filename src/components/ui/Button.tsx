@@ -44,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {shortcut && (
         <kbd
           className={cn(
-            "ml-0.5 font-mono text-[10.5px] leading-none",
+            "ml-0.5 font-mono text-[10.5px] leading-none max-md:hidden",
             variant === "primary" ? "text-tally-ink/60" : "text-ink-faint",
           )}
         >

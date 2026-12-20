@@ -366,7 +366,7 @@ function AnalysesStrip({ review }: { review: ReviewDetail }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
       {review.run!.analyses.map((a) => (
-        <li key={a.id} className={cn("flex items-center gap-1.5", a.ran ? "text-ink-muted" : "text-ink-faint")} title={a.reason}>
+        <li key={a.id} className={cn("flex items-center gap-1.5 max-md:w-full max-md:flex-wrap", a.ran ? "text-ink-muted" : "text-ink-faint")} title={a.reason}>
           {a.ran ? <Check size={12} /> : <span className="size-2.5 rounded-full border border-ink-faint" aria-hidden />}
           {ANALYSIS_LABEL[a.id]}
           {!a.ran && a.reason && <span>— {a.reason}</span>}
@@ -427,12 +427,12 @@ export function ReviewView({ id }: { id: string }) {
 
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4 max-md:h-auto max-md:flex-wrap max-md:gap-y-1.5 max-md:py-2">
         <IconButton label="Voltar ao Preflight" onClick={() => navigate({ module: "preflight" })}>
           <ArrowLeft size={15} />
         </IconButton>
         <ReviewStateGlyph state={review.state} />
-        <h1 className="condensed min-w-0 truncate text-[17px] font-semibold tracking-[-0.01em]">{review.title}</h1>
+        <h1 className="condensed min-w-0 truncate text-[17px] font-semibold tracking-[-0.01em] max-md:basis-[calc(100%-76px)] max-md:grow">{review.title}</h1>
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-ink-muted">
           <PlatformMark platform={review.platform} />
           {PLATFORM_LABEL[review.platform]}

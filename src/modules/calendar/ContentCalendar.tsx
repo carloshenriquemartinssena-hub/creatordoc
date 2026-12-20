@@ -355,9 +355,13 @@ export function ContentCalendar() {
           )}
           {view !== "list" && (
             <p className="flex h-8 shrink-0 items-center gap-1.5 border-t border-line px-4 text-[11.5px] text-ink-faint">
-              Clique duas vezes em um dia para criar · arraste para mudar a data ·
-              <Kbd>←</Kbd>
-              <Kbd>→</Kbd> navegam · horários em {session.tz().replace(/_/g, " ")}
+              <span className="contents max-md:hidden">
+                Clique duas vezes em um dia para criar · arraste para mudar a data ·
+                <Kbd>←</Kbd>
+                <Kbd>→</Kbd> navegam ·
+              </span>
+              <span className="md:hidden">Horários em</span>
+              <span className="max-md:hidden">horários em</span> {session.tz().replace(/_/g, " ")}
             </p>
           )}
         </section>

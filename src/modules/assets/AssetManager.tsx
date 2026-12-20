@@ -155,7 +155,7 @@ function RailItem({ active, onClick, icon, label, count, tone }: {
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex h-[28px] w-full items-center gap-2 rounded-ctl px-2 text-left text-[13px] transition-colors",
+        "flex h-[28px] w-full items-center gap-2 rounded-ctl px-2 text-left text-[13px] transition-colors max-md:w-auto max-md:whitespace-nowrap",
         active ? "bg-active text-ink" : "text-ink-muted hover:bg-hover hover:text-ink",
       )}
     >
@@ -524,7 +524,7 @@ export function AssetManager() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar arquivos"
             aria-label="Buscar arquivos"
-            className="h-[30px] w-[240px] rounded-ctl border border-line bg-transparent pr-3 pl-8 text-sm outline-none placeholder:text-ink-faint focus:border-line-strong"
+            className="h-[30px] w-[240px] rounded-ctl border border-line bg-transparent pr-3 pl-8 text-sm outline-none placeholder:text-ink-faint focus:border-line-strong max-md:w-full"
           />
         </div>
         {nativeFiles && (
@@ -537,8 +537,11 @@ export function AssetManager() {
         </Button>
       </PageHeader>
 
-      <div className="flex min-h-0 flex-1">
-        <nav aria-label="Filtros" className="w-[212px] shrink-0 overflow-y-auto border-r border-line px-3 py-3">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <nav
+          aria-label="Filtros"
+          className="w-[212px] shrink-0 overflow-y-auto border-r border-line px-3 py-3 max-md:flex max-md:w-full max-md:items-center max-md:gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:border-r-0 max-md:border-b max-md:px-4 max-md:py-2 max-md:[&>*]:shrink-0"
+        >
           <RailItem active={!kind && !missingOnly && !tag} onClick={() => (setKind(null), setMissingOnly(false), setTag(null))} label="Todos" count={s?.total} />
           <RailItem
             active={missingOnly}
@@ -548,7 +551,7 @@ export function AssetManager() {
             count={s?.missing}
             tone="danger"
           />
-          <div className="mt-4 mb-1 px-2 text-[11.5px] font-medium text-ink-faint">Tipo</div>
+          <div className="mt-4 mb-1 px-2 text-[11.5px] font-medium text-ink-faint max-md:hidden">Tipo</div>
           {ASSET_KINDS.filter((k) => (s?.byKind[k] ?? 0) > 0 || k === kind).map((k) => (
             <RailItem
               key={k}
@@ -561,8 +564,8 @@ export function AssetManager() {
           ))}
           {tags.data && tags.data.length > 0 && (
             <>
-              <div className="mt-4 mb-1 px-2 text-[11.5px] font-medium text-ink-faint">Tags</div>
-              <div className="flex flex-wrap gap-1 px-2">
+              <div className="mt-4 mb-1 px-2 text-[11.5px] font-medium text-ink-faint max-md:hidden">Tags</div>
+              <div className="flex flex-wrap gap-1 px-2 max-md:flex-nowrap max-md:[&>*]:shrink-0">
                 {tags.data.slice(0, 24).map((t) => (
                   <button
                     key={t.name}

@@ -128,12 +128,12 @@ function Body({ detail, selected, onSelect }: { detail: SeriesDetail; selected: 
 
   return (
     <div className="min-w-0 flex-1 overflow-y-auto">
-      <header className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b border-line bg-canvas px-4">
+      <header className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b border-line bg-canvas px-4 max-md:h-auto max-md:flex-wrap max-md:gap-y-1.5 max-md:py-2">
         <IconButton label="Voltar às séries" onClick={() => navigate({ module: "strategy" })}>
           <ArrowLeft size={15} />
         </IconButton>
         <SeriesStatusGlyph status={plan.status} />
-        <h1 className="condensed truncate text-[17px] font-semibold">{plan.name}</h1>
+        <h1 className="condensed min-w-0 truncate text-[17px] font-semibold max-md:basis-[calc(100%-76px)] max-md:grow">{plan.name}</h1>
         {plan.platform && (
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-ink-muted">
             <PlatformMark platform={plan.platform} />
@@ -213,12 +213,12 @@ function Body({ detail, selected, onSelect }: { detail: SeriesDetail; selected: 
           ) : (
             <ul className="space-y-px">
               {detail.ideas.map((i) => (
-                <li key={i.id} className="grid h-9 grid-cols-[18px_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-ctl px-2 text-sm hover:bg-hover">
+                <li key={i.id} className="grid h-9 grid-cols-[18px_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-ctl px-2 text-sm hover:bg-hover max-md:h-auto max-md:grid-cols-[18px_minmax(0,1fr)_auto] max-md:py-1.5">
                   <IdeaStatusGlyph status={i.status} />
                   <button type="button" className="truncate text-left hover:underline" onClick={() => navigate({ module: "ideavault", item: i.id })}>
                     {i.title}
                   </button>
-                  <span className="text-xs text-ink-faint">{IDEA_STATUS_LABEL[i.status]}</span>
+                  <span className="text-xs text-ink-faint max-md:hidden">{IDEA_STATUS_LABEL[i.status]}</span>
                   <Button
                     size="sm"
                     onClick={() =>
@@ -322,7 +322,7 @@ function Episodes({
               <li
                 key={e.id}
                 className={cn(
-                  "group grid h-9 grid-cols-[24px_18px_minmax(0,1fr)_auto_80px_auto] items-center gap-3 rounded-ctl px-2 text-sm hover:bg-hover",
+                  "group grid h-9 grid-cols-[24px_18px_minmax(0,1fr)_auto_80px_auto] items-center gap-3 rounded-ctl px-2 text-sm hover:bg-hover max-md:grid-cols-[18px_18px_minmax(0,1fr)_64px_auto] max-md:gap-2",
                   selected === e.id && "bg-active",
                   e.status === "cancelled" && "text-ink-faint",
                 )}
@@ -332,11 +332,11 @@ function Episodes({
                 <button type="button" onClick={() => onSelect(e.id)} className={cn("truncate text-left", e.status === "cancelled" && "line-through")}>
                   {e.title}
                 </button>
-                <span className="text-xs text-ink-faint">{e.status === "cancelled" ? "Cancelado" : STAGE_LABEL[e.stage]}</span>
+                <span className="text-xs text-ink-faint max-md:hidden">{e.status === "cancelled" ? "Cancelado" : STAGE_LABEL[e.stage]}</span>
                 <span className={cn("text-right text-xs tabular", late ? "text-danger" : "text-ink-muted")}>
                   {day ? dayLabel(day) : "sem data"}
                 </span>
-                <span className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                <span className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                   <IconButton label={`Subir “${e.title}”`} disabled={i === 0} onClick={() => void write(() => moveEpisode(session, e.id, -1))}>
                     <ArrowUp size={13} />
                   </IconButton>

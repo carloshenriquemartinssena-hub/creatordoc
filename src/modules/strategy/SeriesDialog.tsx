@@ -123,7 +123,7 @@ export function SeriesDialog({ open, onClose, plan }: { open: boolean; onClose: 
           )}
         </div>
 
-        <section className="grid grid-cols-[minmax(0,1fr)_120px] gap-4">
+        <section className="grid grid-cols-[minmax(0,1fr)_120px] gap-4 max-md:grid-cols-1">
           <div>
             <h3 className="mb-1.5 text-xs text-ink-muted">Plataforma principal</h3>
             <div role="radiogroup" aria-label="Plataforma principal" className="flex rounded-ctl border border-line p-0.5">

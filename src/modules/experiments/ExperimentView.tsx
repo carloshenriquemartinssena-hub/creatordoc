@@ -96,12 +96,12 @@ function Body({ e }: { e: Experiment }) {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <header className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b border-line bg-canvas px-4">
+      <header className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b border-line bg-canvas px-4 max-md:h-auto max-md:flex-wrap max-md:gap-y-1.5 max-md:py-2">
         <IconButton label="Voltar aos experimentos" onClick={() => navigate({ module: "experiments" })}>
           <ArrowLeft size={15} />
         </IconButton>
         <ExperimentGlyph status={e.status} />
-        <h1 className="condensed truncate text-[17px] font-semibold">{e.title}</h1>
+        <h1 className="condensed min-w-0 truncate text-[17px] font-semibold max-md:basis-[calc(100%-76px)] max-md:grow">{e.title}</h1>
         <span className="shrink-0 text-xs text-ink-muted">{EXPERIMENT_STATUS_LABEL[e.status]}</span>
         <div className="ml-auto flex items-center gap-1">
           {e.status === "planned" && (
@@ -216,7 +216,7 @@ function ArmBox({ arm, content, note }: { arm: Arm; content: ArmContent | null; 
 
 function Arms({ e }: { e: Experiment }) {
   return (
-    <section className="grid grid-cols-2 gap-6 border-y border-line py-4">
+    <section className="grid grid-cols-2 gap-6 border-y border-line py-4 max-md:grid-cols-1 max-md:gap-4">
       <ArmBox arm="control" content={e.control} note={e.controlNote} />
       <ArmBox arm="variant" content={e.variant} note={e.variantNote} />
     </section>
@@ -364,16 +364,19 @@ function History({ e }: { e: Experiment }) {
       </h2>
       <ul className="space-y-px">
         {[...e.results].reverse().map((r) => (
-          <li key={r.id} className="group grid h-8 grid-cols-[80px_80px_minmax(0,1fr)_100px_minmax(0,1fr)_28px] items-center gap-3 rounded-ctl px-2 text-sm hover:bg-hover">
+          <li key={r.id} className="group grid h-8 grid-cols-[80px_80px_minmax(0,1fr)_100px_minmax(0,1fr)_28px] items-center gap-3 rounded-ctl px-2 text-sm hover:bg-hover max-md:h-auto max-md:grid-cols-[64px_minmax(0,1fr)_auto_28px] max-md:gap-x-2 max-md:py-1.5">
             <span className="text-xs text-ink-muted tabular">{dayLabel(r.observedOn)}</span>
-            <span className="text-xs">{ARM_LABEL[r.arm]}</span>
-            <span className="truncate">{r.metric}</span>
+            <span className="text-xs max-md:hidden">{ARM_LABEL[r.arm]}</span>
+            <span className="truncate">
+              <span className="text-xs text-ink-muted md:hidden">{ARM_LABEL[r.arm]} · </span>
+              {r.metric}
+            </span>
             <span className="text-right tabular">{num(r.value)}</span>
-            <span className="truncate text-xs text-ink-faint">{r.note}</span>
+            <span className="truncate text-xs text-ink-faint max-md:col-span-2 max-md:col-start-2 max-md:row-start-2 max-md:empty:hidden">{r.note}</span>
             {e.status === "running" ? (
               <IconButton
                 label="Remover medição"
-                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
                 onClick={() =>
                   void write(() => removeResult(session, r.id)).then(
                     (ok) => ok && toast.ok("Medição removida", { label: "Desfazer", run: () => void write(() => restoreResult(session, r.id)) }),

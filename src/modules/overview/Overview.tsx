@@ -95,7 +95,7 @@ function ActivityRow({ a, onRemove }: { a: Activity; onRemove?: () => void }) {
       <span className="shrink-0 text-xs text-ink-faint">{ACTIVITY_LABEL[a.type]}</span>
       <span className="ml-auto shrink-0 text-xs text-ink-faint tabular">{a.timeKnown ? fmt.time(a.occurredAt) : ""}</span>
       {onRemove ? (
-        <IconButton label="Remover registro" onClick={onRemove} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+        <IconButton label="Remover registro" onClick={onRemove} className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100">
           <Trash2 size={13} />
         </IconButton>
       ) : (

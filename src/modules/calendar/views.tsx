@@ -145,12 +145,19 @@ export function MonthView({
                     d === today ? "bg-tally font-semibold text-tally-ink" : outside ? "text-ink-faint/70" : "text-ink-muted",
                   )}
                 >
-                  {date.getDate() === 1 ? fmt.dateShort(date).replace(".", "") : date.getDate()}
+                  {date.getDate() === 1 ? (
+                    <>
+                      <span className="max-md:hidden">{fmt.dateShort(date).replace(".", "")}</span>
+                      <span className="md:hidden">1</span>
+                    </>
+                  ) : (
+                    date.getDate()
+                  )}
                 </span>
                 <IconButton
                   label={`Novo conteúdo em ${fmt.date(date)}`}
                   onClick={() => openDialog("new-content", { date: d })}
-                  className="size-[20px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  className="size-[20px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:hidden"
                 >
                   <Plus size={12} />
                 </IconButton>
@@ -452,7 +459,7 @@ export function AgendaView({
         {groups.map((g) => {
           const date = parseLocalDate(g.date);
           return (
-            <section key={g.date} className="grid grid-cols-[120px_minmax(0,1fr)] gap-4 border-b border-line py-3">
+            <section key={g.date} className="grid grid-cols-[120px_minmax(0,1fr)] gap-4 border-b border-line py-3 max-md:grid-cols-[56px_minmax(0,1fr)] max-md:gap-2">
               <h3 className="pt-1.5">
                 <span className={cn("condensed block text-[22px] leading-none font-semibold tabular", g.date === today && "text-tally")}>
                   {date.getDate()}
