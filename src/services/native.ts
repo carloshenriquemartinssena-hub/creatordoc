@@ -94,6 +94,21 @@ export const native = {
   /** Android: writes to Downloads/IMUNIXX and returns the full path. */
   exportToDownloads: (fileName: string, contents: string) => call<string>("export_to_downloads", { fileName, contents }),
   fileInfo: (path: string) => call<FileInfo>("file_info", { path }),
+  /** An image of the user's (carousel slide) as a data URL; the file stays where it is. */
+  readImageDataUrl: (path: string) => call<string>("read_image_data_url", { path }),
+  /** PNGs into a new folder inside `dir` (computer) or Download/IMUNIXX (phone, dir null). */
+  exportImages: (dir: string | null, folder: string, files: { name: string; data: string }[]) =>
+    call<string>("export_images", { dir, folder, files }),
+  async pickImage(): Promise<string | null> {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({ multiple: false, directory: false, filters: [{ name: "Imagens", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }] });
+    return typeof picked === "string" ? picked : null;
+  },
+  async pickFolder(): Promise<string | null> {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({ multiple: false, directory: true });
+    return typeof picked === "string" ? picked : null;
+  },
   /** Any file the user wants to link to a content item; only its path is stored. */
   async pickAnyFile(): Promise<string | null> {
     const { open } = await import("@tauri-apps/plugin-dialog");

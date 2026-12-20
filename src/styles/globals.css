@@ -49,6 +49,11 @@
   --color-yt: #ff4e45;
   --color-tt: #3be1e6;
   --color-ig: #e1306c;
+  /* Networks as chart series (Creator Analytics): brand hues stepped to pass
+     the dataviz checks on each surface; the brand colors stay for chips. */
+  --color-chart-yt: #f0524a;
+  --color-chart-tt: #1ea6ab;
+  --color-chart-ig: #d63a76;
 
   --text-2xs: 11px;
   --text-xs: 12px;
@@ -205,6 +210,9 @@
   --color-st-approved: #2e8a5f;
   --color-st-converted: #8456d1;
   --color-st-archived: #a3a5ac;
+  --color-chart-yt: #d93a31;
+  --color-chart-tt: #0a96a0;
+  --color-chart-ig: #c4285f;
 
   --color-chart-ideas: #b87808;
   --color-chart-production: #3f6bd1;

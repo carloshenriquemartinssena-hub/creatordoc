@@ -50,6 +50,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "workflow",
         sql: include_str!("../../migrations/0006_workflow.sql"),
     },
+    Migration {
+        version: 7,
+        name: "distribute",
+        sql: include_str!("../../migrations/0007_distribute.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {
@@ -335,7 +340,7 @@ mod tests {
         }
         c.execute("INSERT INTO content_items (id, title, created_at, updated_at) VALUES ('c1', 'Pão', 1, 1)", [])
             .unwrap();
-        assert_eq!(apply_pending(&mut c).unwrap(), 1);
+        assert_eq!(apply_pending(&mut c).unwrap(), MIGRATIONS.iter().filter(|m| m.version >= 6).count());
         let title: String = c.query_row("SELECT title FROM content_items WHERE id = 'c1'", [], |r| r.get(0)).unwrap();
         assert_eq!(title, "Pão");
         c.execute(
@@ -356,5 +361,44 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM sync_changes WHERE entity IN ('assets', 'content_assets', 'content_templates')", [], |r| r.get(0))
             .unwrap();
         assert_eq!(logged, 3);
+    }
+
+    #[test]
+    fn distribute_update_adds_carousels_publisher_and_analytics_without_touching_content() {
+        let mut c = mem();
+        ensure_table(&c).unwrap();
+        for m in MIGRATIONS.iter().filter(|m| m.version < 7) {
+            c.execute_batch(m.sql).unwrap();
+            c.execute(
+                "INSERT INTO app_migrations (version, name, checksum, applied_at) VALUES (?1, ?2, ?3, 0)",
+                params![m.version, m.name, checksum(m.sql)],
+            )
+            .unwrap();
+        }
+        c.execute("INSERT INTO content_items (id, title, created_at, updated_at) VALUES ('c1', 'Pão', 1, 1)", [])
+            .unwrap();
+        assert_eq!(apply_pending(&mut c).unwrap(), MIGRATIONS.iter().filter(|m| m.version >= 7).count());
+        let title: String = c.query_row("SELECT title FROM content_items WHERE id = 'c1'", [], |r| r.get(0)).unwrap();
+        assert_eq!(title, "Pão");
+        c.execute("INSERT INTO carousels (id, title, content_item_id, created_at, updated_at) VALUES ('k1', 'Dicas', 'c1', 1, 1)", [])
+            .unwrap();
+        c.execute("INSERT INTO carousel_slides (id, carousel_id, position, created_at, updated_at) VALUES ('s1', 'k1', 1, 1, 1)", [])
+            .unwrap();
+        c.execute("INSERT INTO publications (id, title, carousel_id, created_at, updated_at) VALUES ('p1', 'Dicas', 'k1', 1, 1)", [])
+            .unwrap();
+        c.execute("INSERT INTO publication_targets (id, publication_id, platform, created_at, updated_at) VALUES ('t1', 'p1', 'instagram', 1, 1)", [])
+            .unwrap();
+        let dup = c.execute("INSERT INTO publication_targets (id, publication_id, platform, created_at, updated_at) VALUES ('t2', 'p1', 'instagram', 1, 1)", []);
+        assert!(dup.is_err(), "one destination per platform");
+        let bad = c.execute("INSERT INTO publication_targets (id, publication_id, platform, status, created_at, updated_at) VALUES ('t3', 'p1', 'tiktok', 'sent', 1, 1)", []);
+        assert!(bad.is_err(), "no status that would claim an automatic send");
+        c.execute("INSERT INTO analytics_imports (id, platform, created_at, updated_at) VALUES ('i1', 'youtube', 1, 1)", [])
+            .unwrap();
+        c.execute("INSERT INTO analytics_rows (id, import_id, platform, views, created_at, updated_at) VALUES ('r1', 'i1', 'youtube', 120, 1, 1)", [])
+            .unwrap();
+        let logged: i64 = c
+            .query_row("SELECT COUNT(DISTINCT entity) FROM sync_changes WHERE entity IN ('carousels', 'carousel_slides', 'publications', 'publication_targets', 'analytics_imports', 'analytics_rows')", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(logged, 6);
     }
 }

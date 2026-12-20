@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.4.0
+# Auditoria de custo — IMUNIXX 0.5.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 23 (15 liberados, 8 desativados).
+- Recursos registrados: 26 (18 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -21,6 +21,9 @@
 | The Viral Web (como as pessoas consomem conteúdo) | P | A (Totalmente local) | liberado | — |
 | Asset Manager (biblioteca de arquivos) | W | A (Totalmente local) | liberado | — |
 | Templates de conteúdo | W | A (Totalmente local) | liberado | — |
+| Carousel Studio (slides e exportação PNG) | D | A (Totalmente local) | liberado | — |
+| Publisher: preparar, validar e concluir no app oficial | D | A (Totalmente local) | liberado | — |
+| Creator Analytics por relatórios importados | D | A (Totalmente local) | liberado | — |
 | Notificações locais | W | A (Totalmente local) | liberado | — |
 | Séries e lacunas do catálogo | P | A (Totalmente local) | liberado | — |
 | Experimentos de conteúdo | P | A (Totalmente local) | liberado | — |
@@ -91,4 +94,4 @@ Bibliotecas de código aberto, sem licença paga. Nenhuma faz chamadas de rede p
 
 **Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-notification, @tauri-apps/plugin-opener, @tauri-apps/plugin-process, @tauri-apps/plugin-updater, cmdk, date-fns, lucide-react, react, react-dom, sql.js
 
-**Núcleo (Rust):** chrono, getrandom, keyring, log, reqwest, ring, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-notification, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization, windows
+**Núcleo (Rust):** base64, chrono, getrandom, keyring, log, reqwest, ring, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-notification, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization, windows

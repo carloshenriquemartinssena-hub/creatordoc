@@ -19,6 +19,9 @@ import { Preflight } from "@/modules/preflight/Preflight";
 import { Experiments } from "@/modules/experiments/Experiments";
 import { AssetManager } from "@/modules/assets/AssetManager";
 import { Templates } from "@/modules/templates/Templates";
+import { CarouselStudio } from "@/modules/carousel/CarouselStudio";
+import { Publisher } from "@/modules/publisher/Publisher";
+import { Analytics } from "@/modules/analytics/Analytics";
 import { Settings } from "@/modules/settings/Settings";
 import { Strategy } from "@/modules/strategy/Strategy";
 import { PolicyNotice } from "@/modules/policy/PolicyNotice";
@@ -54,6 +57,12 @@ function ModuleView() {
       return <AssetManager />;
     case "templates":
       return <Templates />;
+    case "carousel":
+      return <CarouselStudio />;
+    case "publisher":
+      return <Publisher />;
+    case "analytics":
+      return <Analytics />;
     case "settings":
       return <Settings />;
     default:
