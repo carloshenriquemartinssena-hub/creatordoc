@@ -32,6 +32,17 @@ jobs:
           [ -n "$SECRET" ] && secret=sim
           if [ "$id$secret" = "simsim" ]; then echo "::notice title=Sincronização::credenciais do Google salvas"
           else echo "::warning title=Sincronização::credenciais do Google ausentes (id: $id, segredo: $secret)"; fi
+      - name: TikTok credentials
+        shell: bash
+        env:
+          KEY: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_KEY }}
+          SECRET: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_SECRET }}
+        run: |
+          key=não; secret=não
+          [ -n "$KEY" ] && key=sim
+          [ -n "$SECRET" ] && secret=sim
+          if [ "$key$secret" = "simsim" ]; then echo "::notice title=TikTok::credenciais do TikTok salvas"
+          else echo "::warning title=TikTok::credenciais do TikTok ausentes (chave: $key, segredo: $secret)"; fi
       - run: pnpm typecheck
       - run: pnpm test
       - run: cargo test --manifest-path src-tauri/Cargo.toml

@@ -7,4 +7,5 @@ pub mod db;
 pub mod license;
 pub mod system;
 pub mod sync;
+pub mod tiktok;
 pub mod updates;

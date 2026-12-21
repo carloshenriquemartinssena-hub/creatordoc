@@ -12,6 +12,9 @@ name: Release
 #   IMUNIXX_GOOGLE_CLIENT_ID   OAuth client of the Google Cloud project, for sync
 #   IMUNIXX_GOOGLE_CLIENT_SECRET (docs/GOOGLE-CLOUD.md); from 0.7.0 on the
 #                              release stops without them: its notes promise sync
+#   IMUNIXX_TIKTOK_CLIENT_KEY  the IMUNIXX app on TikTok for Developers
+#   IMUNIXX_TIKTOK_CLIENT_SECRET (docs/TIKTOK.md); optional, the computer app
+#                              says TikTok is not configured without them
 on:
   push:
     branches: ["release/v*"]
@@ -66,6 +69,19 @@ jobs:
             echo "::error title=Sincronização::credenciais do Google ausentes (id: $id, segredo: $secret). Salve IMUNIXX_GOOGLE_CLIENT_ID e IMUNIXX_GOOGLE_CLIENT_SECRET em Settings → Secrets and variables → Actions antes de lançar."
             exit 1
           fi
+      # TikTok is optional: without its keys the computer app says the
+      # connection is not configured yet (docs/TIKTOK.md).
+      - name: TikTok credentials (docs/TIKTOK.md)
+        shell: bash
+        env:
+          KEY: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_KEY }}
+          SECRET: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_SECRET }}
+        run: |
+          key=não; secret=não
+          [ -n "$KEY" ] && key=sim
+          [ -n "$SECRET" ] && secret=sim
+          if [ "$key$secret" = "simsim" ]; then echo "::notice title=TikTok::credenciais do TikTok salvas"
+          else echo "::warning title=TikTok::credenciais do TikTok ausentes (chave: $key, segredo: $secret); esta versão sai sem a conexão com o TikTok"; fi
 
   publish-windows:
     needs: verify
@@ -117,6 +133,9 @@ jobs:
           CREATORDOC_DEV_FEATURES: "0"
           IMUNIXX_GOOGLE_CLIENT_ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
           IMUNIXX_GOOGLE_CLIENT_SECRET: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_SECRET }}
+          IMUNIXX_TIKTOK_CLIENT_KEY: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_KEY }}
+          IMUNIXX_TIKTOK_CLIENT_SECRET: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_SECRET }}
+          IMUNIXX_TIKTOK_REDIRECT_URI: ${{ vars.IMUNIXX_TIKTOK_REDIRECT_URI }}
         with:
           owner: carloshenriquemartinssena-hub
           repo: creatordoc-releases
