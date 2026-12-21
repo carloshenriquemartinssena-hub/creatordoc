@@ -104,6 +104,10 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   (toda tabela com `id/updated_at/version/device_id/deleted_at` entra sozinha).
   Tabela nova sincronizável precisa dos triggers de `sync_changes` como as outras.
   Escritas sempre sobem `updated_at` e `version`; nada de `INSERT OR REPLACE`.
+- TikTok e arquivos do celular (ADR 0017): rede e token do TikTok só no Rust
+  (`src-tauri/src/tiktok/`), envio só para rascunhos. Arquivo do celular é
+  `content://…#nome`: use `fileNameOf`/`isPhoneFile` (`src/lib/files.ts`) e confira
+  o arquivo só no aparelho dono dele. Reqwest sempre por `crate::net::builder()`.
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
 
 ## Como trabalhar (spec §23)
