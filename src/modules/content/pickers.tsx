@@ -7,6 +7,7 @@ import { ContentStatusGlyph, PlatformMark, PriorityGlyph, StageGlyph } from "@/c
 import { MenuItem, Popover } from "@/components/ui/Popover";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
+import { fileNameOf } from "@/lib/files";
 import { fmt, parseLocalDate } from "@/lib/time";
 import {
   CONTENT_STATUS_LABEL,
@@ -284,7 +285,7 @@ export function SeriesPicker({
 // ─── History ────────────────────────────────────────────────────────────────
 
 export function fileName(path: string): string {
-  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+  return fileNameOf(path);
 }
 
 function scheduleText(v: string): string {

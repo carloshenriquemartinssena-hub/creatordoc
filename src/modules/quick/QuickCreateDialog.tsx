@@ -20,7 +20,8 @@ import { checkTarget, VIDEO_EXT, type Publication } from "@/services/repos/publi
 import { composeCaption, parseHashtags, quickCreate } from "@/services/repos/quick";
 
 /** Paths come from the system picker only on the computer; elsewhere, the file name. */
-const canPickPaths = isDesktop && !isAndroidApp;
+/** The app (computer or phone) keeps a reference to the file; the browser preview only its name. */
+const canPickPaths = isDesktop;
 
 const STEPS = ["video", "title", "description", "hashtags", "networks", "cover", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -362,7 +363,7 @@ export function QuickCreateDialog({ open, onClose }: { open: boolean; onClose: (
               ) : (
                 <>
                   <span className="block text-sm font-medium">Escolher o vídeo</span>
-                  <span className="text-xs text-ink-faint">O arquivo fica onde está; o IMUNIXX só guarda {canPickPaths ? "o caminho" : "o nome"}.</span>
+                  <span className="text-xs text-ink-faint">O arquivo fica onde está; o IMUNIXX só guarda {canPickPaths ? (isAndroidApp ? "a referência a ele" : "o caminho") : "o nome"}.</span>
                 </>
               )}
             </span>

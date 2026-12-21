@@ -31,11 +31,14 @@ test -f "$activity" || { echo "::error::tauri android init did not create $activ
 cp src-tauri/android/MainActivity.kt "$activity"
 # Google sign-in for sync (Google Identity Services, docs/adr/0016-sincronizacao.md).
 cp src-tauri/android/GoogleAuthPlugin.kt "$(dirname "$activity")/GoogleAuthPlugin.kt"
+# The person's files on the phone: picker, gallery, sharing (docs/ANDROID.md).
+cp src-tauri/android/MediaPlugin.kt "$(dirname "$activity")/MediaPlugin.kt"
 gradle_app="src-tauri/gen/android/app/build.gradle.kts"
 test -f "$gradle_app" || { echo "::error::tauri android init did not create $gradle_app." >&2; exit 1; }
 printf '\ndependencies {\n    implementation("com.google.android.gms:play-services-auth:21.3.0")\n}\n' >> "$gradle_app"
-# The core finds the plugin by name, so the release shrinker must keep it.
+# The core finds the plugins by name, so the release shrinker must keep them.
 printf '\n-keep class app.imunixx.android.GoogleAuthPlugin { *; }\n-keep class app.imunixx.android.AuthorizeArgs { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
+printf -- '-keep class app.imunixx.android.MediaPlugin { *; }\n-keep class app.imunixx.android.PickArgs { *; }\n-keep class app.imunixx.android.UriArgs { *; }\n-keep class app.imunixx.android.ShareArgs { *; }\n-keep class app.imunixx.android.SaveImageArgs { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
 
 CREATORDOC_DEV_FEATURES=0 pnpm tauri android build --apk --ci --target aarch64 armv7 x86_64
 

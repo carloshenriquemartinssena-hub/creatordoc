@@ -6,7 +6,9 @@ export const isDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" 
 /**
  * True in the Android app (also counts as `isDesktop`, which means "the native
  * app"). There: no updater (new APKs come from GitHub), no AI connections yet,
- * no file picker paths, and exports go to Downloads/IMUNIXX (docs/ANDROID.md).
+ * files are content addresses from the Android picker (src-tauri/src/media),
+ * images the app makes go to the gallery and data exports to Downloads/IMUNIXX
+ * (docs/ANDROID.md).
  */
 export const isAndroidApp = isDesktop && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
@@ -49,6 +51,15 @@ export interface FileInfo {
   isFile: boolean;
   sizeBytes: number;
   modifiedAt: number | null;
+  /** The file's own name when the path does not say it (a phone's content address). */
+  name?: string | null;
+}
+
+/** What the Android picker may show. */
+type PhonePick = "image" | "video" | "any";
+
+async function phonePick(kind: PhonePick, multiple: boolean): Promise<string[]> {
+  return call<string[]>("media_pick", { kind, multiple });
 }
 
 export interface AppStatus {
@@ -96,10 +107,11 @@ export const native = {
   fileInfo: (path: string) => call<FileInfo>("file_info", { path }),
   /** An image of the user's (carousel slide) as a data URL; the file stays where it is. */
   readImageDataUrl: (path: string) => call<string>("read_image_data_url", { path }),
-  /** PNGs into a new folder inside `dir` (computer) or Download/IMUNIXX (phone, dir null). */
+  /** PNGs into a new folder inside `dir` (computer) or the gallery album IMUNIXX (phone, dir null). */
   exportImages: (dir: string | null, folder: string, files: { name: string; data: string }[]) =>
     call<string>("export_images", { dir, folder, files }),
   async pickImage(): Promise<string | null> {
+    if (isAndroidApp) return (await phonePick("image", false))[0] ?? null;
     const { open } = await import("@tauri-apps/plugin-dialog");
     const picked = await open({ multiple: false, directory: false, filters: [{ name: "Imagens", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }] });
     return typeof picked === "string" ? picked : null;
@@ -111,6 +123,7 @@ export const native = {
   },
   /** The finished video (Quick creation); only its path is stored. */
   async pickVideo(): Promise<string | null> {
+    if (isAndroidApp) return (await phonePick("video", false))[0] ?? null;
     const { open } = await import("@tauri-apps/plugin-dialog");
     const picked = await open({
       multiple: false,
@@ -124,12 +137,14 @@ export const native = {
   },
   /** Any file the user wants to link to a content item; only its path is stored. */
   async pickAnyFile(): Promise<string | null> {
+    if (isAndroidApp) return (await phonePick("any", false))[0] ?? null;
     const { open } = await import("@tauri-apps/plugin-dialog");
     const picked = await open({ multiple: false, directory: false });
     return typeof picked === "string" ? picked : null;
   },
   /** Files for the Asset Manager; only their paths are stored. */
   async pickFiles(): Promise<string[]> {
+    if (isAndroidApp) return phonePick("any", true);
     const { open } = await import("@tauri-apps/plugin-dialog");
     const picked = await open({ multiple: true, directory: false });
     if (!picked) return [];
@@ -148,10 +163,14 @@ export const native = {
     const { save } = await import("@tauri-apps/plugin-dialog");
     return save({ defaultPath: defaultName, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
   },
+  /** Shows the file in its folder; on the phone, opens it in the app the person picks. */
   async revealInFolder(path: string): Promise<void> {
+    if (path.startsWith("content://")) return call<void>("media_open", { path });
     const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
     await revealItemInDir(path);
   },
+  /** Phone: hands the file to the TikTok app, or to the share sheet. */
+  share: (path: string, target: "tiktok" | "any") => call<void>("media_share", { path, target }),
   async openUrl(url: string): Promise<void> {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(url);

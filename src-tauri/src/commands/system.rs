@@ -120,20 +120,32 @@ fn free_folder(parent: &std::path::Path, name: &str) -> PathBuf {
 
 const IMAGE_MAX_BYTES: u64 = 25 * 1024 * 1024;
 
-/// An image of the person's own (a carousel slide), read where it is: the app
-/// keeps only the path, never a copy. Images only, up to 25 MB.
+/// An image of the person's own (a carousel slide, a cover), read where it is:
+/// the app keeps only the path (or, on the phone, the content address), never
+/// a copy. Images only, up to 25 MB.
 #[tauri::command]
-pub fn read_image_data_url(path: String) -> AppResult<String> {
+pub async fn read_image_data_url(app: tauri::AppHandle, path: String) -> AppResult<String> {
+    if let Some(uri) = crate::media::content_uri(&path) {
+        #[cfg(mobile)]
+        return crate::media::android::read_image(&app, uri).await;
+        #[cfg(not(mobile))]
+        {
+            let _ = (app, uri);
+            return Err(AppError::Forbidden("esse arquivo está em um celular".into()));
+        }
+    }
+    let _ = app;
+    read_local_image(&path)
+}
+
+fn read_local_image(path: &str) -> AppResult<String> {
     use base64::Engine;
     let path = PathBuf::from(path);
-    let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
-    let mime = match ext.as_deref() {
-        Some("png") => "image/png",
-        Some("jpg") | Some("jpeg") => "image/jpeg",
-        Some("webp") => "image/webp",
-        Some("gif") => "image/gif",
-        _ => return Err(AppError::Forbidden("use uma imagem PNG, JPG, WEBP ou GIF".into())),
-    };
+    let mime = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .and_then(crate::media::image_mime)
+        .ok_or_else(|| AppError::Forbidden("use uma imagem PNG, JPG, WEBP ou GIF".into()))?;
     let size = std::fs::metadata(&path)?.len();
     if size > IMAGE_MAX_BYTES {
         return Err(AppError::Invalid("a imagem passa de 25 MB".into()));
@@ -149,11 +161,11 @@ pub struct ExportImage {
     data: String,
 }
 
-/// The PNGs of a carousel, in a new folder (never over an existing one): inside
-/// `dir` on the computer (chosen by the person), in `Download/IMUNIXX/` on a
-/// phone. Returns the folder.
+/// The PNGs of a carousel: in a new folder inside `dir` on the computer (chosen
+/// by the person, never over an existing one); in the gallery's IMUNIXX album on
+/// a phone, or Download/IMUNIXX/ where the gallery refuses. Returns where they went.
 #[tauri::command]
-pub fn export_images(app: tauri::AppHandle, dir: Option<String>, folder: String, files: Vec<ExportImage>) -> AppResult<String> {
+pub async fn export_images(app: tauri::AppHandle, dir: Option<String>, folder: String, files: Vec<ExportImage>) -> AppResult<String> {
     use base64::Engine;
     if files.is_empty() || files.len() > 40 {
         return Err(AppError::Invalid("nada para exportar".into()));
@@ -170,6 +182,13 @@ pub fn export_images(app: tauri::AppHandle, dir: Option<String>, folder: String,
             Ok((f.name.as_str(), bytes))
         })
         .collect::<AppResult<Vec<_>>>()?;
+    #[cfg(mobile)]
+    if dir.is_none() {
+        match to_gallery(&app, &decoded).await {
+            Ok(()) => return Ok(GALLERY.into()),
+            Err(e) => log::warn!("images not saved to the gallery, trying Downloads: {e}"),
+        }
+    }
     let bases: Vec<PathBuf> = match dir {
         Some(d) => vec![PathBuf::from(d)],
         None => downloads_bases(&app),
@@ -195,6 +214,38 @@ pub fn export_images(app: tauri::AppHandle, dir: Option<String>, folder: String,
     Err(last)
 }
 
+/// Where the phone keeps the images the app makes, as the person sees it.
+#[cfg(mobile)]
+const GALLERY: &str = "Galeria › álbum IMUNIXX";
+
+/// The slides into the phone's gallery (Pictures/IMUNIXX); their names already
+/// carry the carousel's. MediaStore never overwrites: a repeated name gets a number.
+#[cfg(mobile)]
+async fn to_gallery(app: &tauri::AppHandle, files: &[(&str, Vec<u8>)]) -> AppResult<()> {
+    use tauri::Manager;
+    let tmp = app.path().app_cache_dir().map_err(|e| AppError::Other(e.to_string()))?.join("galeria");
+    std::fs::create_dir_all(&tmp)?;
+    let mut result = Ok(());
+    for (i, (name, bytes)) in files.iter().enumerate() {
+        let file = tmp.join(format!("{i}.png"));
+        std::fs::write(&file, bytes)?;
+        let base: String = std::path::Path::new(name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("slide")
+            .chars()
+            .filter(|c| !matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') && !c.is_control())
+            .take(100)
+            .collect();
+        result = crate::media::android::save_image(app, &file, &format!("{}.png", base.trim())).await;
+        let _ = std::fs::remove_file(&file);
+        if result.is_err() {
+            break;
+        }
+    }
+    result
+}
+
 /// Where a phone export goes: the public Download/IMUNIXX first (Android 11 and
 /// later let an app create its own files there), then the app's own folder.
 fn downloads_bases(app: &tauri::AppHandle) -> Vec<PathBuf> {
@@ -215,12 +266,35 @@ pub struct FileInfo {
     pub is_file: bool,
     pub size_bytes: u64,
     pub modified_at: Option<i64>,
+    /// The file's own name, when the path does not say it (a phone's content address).
+    pub name: Option<String>,
 }
+
+const MISSING: FileInfo = FileInfo { exists: false, is_file: false, size_bytes: 0, modified_at: None, name: None };
 
 /// Metadata of a file the user linked to a content item. The app stores only
 /// the path (never a copy), so it checks that the file is still there.
 #[tauri::command]
-pub fn file_info(path: String) -> FileInfo {
+pub async fn file_info(app: tauri::AppHandle, path: String) -> FileInfo {
+    if let Some(uri) = crate::media::content_uri(&path) {
+        #[cfg(mobile)]
+        return match crate::media::android::info(&app, uri).await {
+            Ok(f) if f.exists => FileInfo {
+                exists: true,
+                is_file: true,
+                size_bytes: f.size.max(0) as u64,
+                modified_at: (f.modified > 0).then_some(f.modified),
+                name: (!f.name.is_empty()).then_some(f.name),
+            },
+            _ => MISSING,
+        };
+        #[cfg(not(mobile))]
+        {
+            let _ = (app, uri);
+            return MISSING;
+        }
+    }
+    let _ = app;
     match std::fs::metadata(&path) {
         Ok(m) => FileInfo {
             exists: true,
@@ -231,8 +305,56 @@ pub fn file_info(path: String) -> FileInfo {
                 .ok()
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| d.as_millis() as i64),
+            name: None,
         },
-        Err(_) => FileInfo { exists: false, is_file: false, size_bytes: 0, modified_at: None },
+        Err(_) => MISSING,
+    }
+}
+
+/// Files chosen in the phone's picker, stored as content addresses with their
+/// names (src/media). The computer uses the dialog plugin instead.
+#[tauri::command]
+pub async fn media_pick(app: tauri::AppHandle, kind: String, multiple: bool) -> AppResult<Vec<String>> {
+    #[cfg(mobile)]
+    {
+        let kind = match kind.as_str() {
+            "image" | "video" => kind.as_str(),
+            _ => "any",
+        };
+        let picked = crate::media::android::pick(&app, kind, multiple).await?;
+        Ok(picked.into_iter().map(|p| crate::media::with_name(&p.uri, &p.name)).collect())
+    }
+    #[cfg(not(mobile))]
+    {
+        let _ = (app, kind, multiple);
+        Err(AppError::Forbidden("só no celular".into()))
+    }
+}
+
+/// Opens a phone file in the app the person chooses (the phone's "show in folder").
+#[tauri::command]
+pub async fn media_open(app: tauri::AppHandle, path: String) -> AppResult<()> {
+    let uri = crate::media::content_uri(&path).ok_or_else(|| AppError::Invalid("não é um arquivo do celular".into()))?;
+    #[cfg(mobile)]
+    return crate::media::android::open(&app, uri).await;
+    #[cfg(not(mobile))]
+    {
+        let _ = (app, uri);
+        Err(AppError::Forbidden("só no celular".into()))
+    }
+}
+
+/// Hands a phone file to another app: `tiktok` (the TikTok app) or `any` (the share sheet).
+#[tauri::command]
+pub async fn media_share(app: tauri::AppHandle, path: String, target: String) -> AppResult<()> {
+    let uri = crate::media::content_uri(&path).ok_or_else(|| AppError::Invalid("escolha o arquivo de novo neste celular".into()))?;
+    let target = if target == "tiktok" { "tiktok" } else { "any" };
+    #[cfg(mobile)]
+    return crate::media::android::share(&app, uri, target).await;
+    #[cfg(not(mobile))]
+    {
+        let _ = (app, uri, target);
+        Err(AppError::Forbidden("só no celular".into()))
     }
 }
 
@@ -268,10 +390,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let png = dir.path().join("a.png");
         std::fs::write(&png, b"\x89PNG\r\n\x1a\nrest").unwrap();
-        let url = read_image_data_url(png.to_string_lossy().into_owned()).unwrap();
+        let url = read_local_image(&png.to_string_lossy()).unwrap();
         assert!(url.starts_with("data:image/png;base64,iVBORw0KGg"));
         let txt = dir.path().join("a.txt");
         std::fs::write(&txt, b"x").unwrap();
-        assert!(read_image_data_url(txt.to_string_lossy().into_owned()).is_err());
+        assert!(read_local_image(&txt.to_string_lossy()).is_err());
     }
 }
