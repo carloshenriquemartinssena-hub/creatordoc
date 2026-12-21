@@ -26,6 +26,7 @@ import { SaveAsTemplate } from "@/modules/templates/SaveAsTemplate";
 import { cn } from "@/lib/cn";
 import { fmt, localDate } from "@/lib/time";
 import { formatDuration, parseDurationInput } from "@/lib/parse";
+import { isPhoneFile } from "@/lib/files";
 import { isAndroidApp, isDesktop, native, openExternal } from "@/services/native";
 import {
   deleteContent,
@@ -366,13 +367,15 @@ export function DurationProp({ value, onCommit }: { value: number | null; onComm
 }
 
 function FileProp({ item, onChange }: { item: ContentItem; onChange: (path: string | null) => void }) {
+  // A file linked on the other kind of device (phone or computer) is not looked for here.
+  const here = !!item.filePath && isPhoneFile(item.filePath) === isAndroidApp;
   const info = useQuery({
     queryKey: [...qk.content, "file", item.filePath],
     queryFn: () => native.fileInfo(item.filePath!),
-    enabled: isDesktop && !isAndroidApp && !!item.filePath,
+    enabled: isDesktop && here,
   });
-  if (!isDesktop || isAndroidApp) {
-    return <span className="text-xs text-ink-faint">Vincular arquivos está disponível no aplicativo para computador.</span>;
+  if (!isDesktop) {
+    return <span className="text-xs text-ink-faint">Vincular arquivos está disponível no aplicativo.</span>;
   }
   const pick = async () => {
     try {
@@ -401,9 +404,10 @@ function FileProp({ item, onChange }: { item: ContentItem; onChange: (path: stri
       </span>
       {info.data?.exists && <span className="shrink-0 text-xs text-ink-faint">{fmt.bytes(info.data.sizeBytes)}</span>}
       {missing && <span className="shrink-0 text-xs text-danger">não encontrado</span>}
+      {!here && <span className="shrink-0 text-xs text-ink-faint">{isAndroidApp ? "no computador" : "no celular"}</span>}
       <span className="ml-auto flex shrink-0">
         {info.data?.exists && (
-          <IconButton label="Mostrar na pasta" onClick={() => void native.revealInFolder(item.filePath!).catch((e) => toast.error(errorMessage(e)))}>
+          <IconButton label={isAndroidApp ? "Abrir o arquivo" : "Mostrar na pasta"} onClick={() => void native.revealInFolder(item.filePath!).catch((e) => toast.error(errorMessage(e)))}>
             <FolderOpen size={13} />
           </IconButton>
         )}

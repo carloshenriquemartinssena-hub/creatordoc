@@ -74,20 +74,27 @@ fn decode(s: &str) -> String {
 
 /// The `code` of a request line such as `GET /callback/<nonce>?code=abc HTTP/1.1`,
 /// only when the path carries the expected nonce.
+#[cfg(test)]
 pub fn code_from_request(request: &str, nonce: &str) -> Option<String> {
     param_from_request(request, nonce, "code")
 }
 
 /// A query parameter of the expected callback request (`error=access_denied`, say).
+#[cfg(test)]
 pub fn param_from_request(request: &str, nonce: &str, name: &str) -> Option<String> {
+    param_at(request, &format!("/callback/{nonce}"), name)
+}
+
+/// A query parameter of a `GET` to exactly `path`.
+pub fn param_at(request: &str, path: &str, name: &str) -> Option<String> {
     let line = request.lines().next()?;
     let mut parts = line.split_whitespace();
     if parts.next()? != "GET" {
         return None;
     }
     let target = parts.next()?;
-    let (path, query) = target.split_once('?')?;
-    if path != format!("/callback/{nonce}") {
+    let (at, query) = target.split_once('?')?;
+    if at != path {
         return None;
     }
     query.split('&').find_map(|kv| {
@@ -106,7 +113,10 @@ pub struct Callback {
     listener: TcpListener,
     v6: Option<TcpListener>,
     pub url: String,
-    nonce: String,
+    /// The path the browser comes back to.
+    path: String,
+    /// When set, the redirect must carry this `state` (fixed addresses have no secret path).
+    state: Option<String>,
 }
 
 impl Callback {
@@ -115,7 +125,19 @@ impl Callback {
         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
         let v6 = TcpListener::bind(("::1", port)).await.ok();
         let nonce = random_token(16)?;
-        Ok(Self { url: format!("http://localhost:{port}/callback/{nonce}"), listener, v6, nonce })
+        Ok(Self { url: format!("http://localhost:{port}/callback/{nonce}"), listener, v6, path: format!("/callback/{nonce}"), state: None })
+    }
+
+    /// A fixed address (`http://localhost:<port><path>`), for services that
+    /// accept only a redirect registered in advance, character for character
+    /// (TikTok). The random `state` takes the place of the secret path.
+    #[cfg_attr(mobile, allow(dead_code))]
+    pub async fn bind_fixed(port: u16, path: &str, state: &str) -> Result<Self, String> {
+        let listener = TcpListener::bind(("127.0.0.1", port))
+            .await
+            .map_err(|_| format!("A porta {port} deste computador está ocupada por outro programa. Feche-o e tente de novo."))?;
+        let v6 = TcpListener::bind(("::1", port)).await.ok();
+        Ok(Self { url: format!("http://localhost:{port}{path}"), listener, v6, path: path.to_string(), state: Some(state.to_string()) })
     }
 
     /// The same, with the address written as 127.0.0.1, as Google asks of
@@ -155,8 +177,12 @@ impl Callback {
                 _ => continue,
             };
             let request = String::from_utf8_lossy(&buf[..n]);
-            let code = code_from_request(&request, &self.nonce);
-            let refused = code.is_none() && param_from_request(&request, &self.nonce, "error").is_some();
+            let ours = match &self.state {
+                Some(state) => param_at(&request, &self.path, "state").as_deref() == Some(state.as_str()),
+                None => true,
+            };
+            let code = if ours { param_at(&request, &self.path, "code") } else { None };
+            let refused = ours && code.is_none() && param_at(&request, &self.path, "error").is_some();
             let page = if code.is_some() { PAGE_OK } else { PAGE_BAD };
             let response = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
@@ -249,6 +275,21 @@ mod tests {
         let mut body = String::new();
         s.read_to_string(&mut body).await.unwrap();
         assert!(waiter.await.unwrap().is_err());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_fixed_address_takes_only_its_own_state() {
+        let cb = Callback::bind_fixed(0, "/callback", "st4te").await.unwrap();
+        let port = cb.listener.local_addr().unwrap().port();
+        let waiter = tokio::spawn(cb.code(Duration::from_secs(10), Arc::new(AtomicBool::new(false))));
+        for (query, expect) in [("code=FORGED&state=other", "Não deu certo"), ("code=C%2A1&scopes=user.info.basic&state=st4te", "Conectado")] {
+            let mut s = tokio::net::TcpStream::connect(format!("127.0.0.1:{port}")).await.unwrap();
+            s.write_all(format!("GET /callback?{query} HTTP/1.1\r\n\r\n").as_bytes()).await.unwrap();
+            let mut body = String::new();
+            s.read_to_string(&mut body).await.unwrap();
+            assert!(body.contains(expect), "{query}");
+        }
+        assert_eq!(waiter.await.unwrap().unwrap(), "C*1");
     }
 
     #[tokio::test(flavor = "current_thread")]

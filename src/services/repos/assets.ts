@@ -3,6 +3,7 @@
  * user's original file: the app stores the path and what it read about the
  * file, never a copy. The same path is listed once.
  */
+import { fileNameOf } from "@/lib/files";
 import { uuidv7 } from "@/lib/ids";
 import { likePattern, placeholders } from "@/lib/sql";
 import type { Statement } from "../db/types";
@@ -39,7 +40,7 @@ export function fileExt(path: string): string {
 }
 
 export function baseName(path: string): string {
-  return path.replace(/^navegador:/, "").split(/[\\/]/).pop() ?? path;
+  return fileNameOf(path.replace(/^navegador:/, ""));
 }
 
 /** A first guess from the name; the person can change it. */

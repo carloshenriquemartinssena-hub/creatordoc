@@ -25,6 +25,7 @@ import { errorMessage, toast } from "@/components/ui/Toast";
 import { useAutosave } from "@/hooks/useAutosave";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
+import { fileNameOf } from "@/lib/files";
 import { fmt } from "@/lib/time";
 import { isAndroidApp, isDesktop, native } from "@/services/native";
 import { listBoard } from "@/services/repos/content";
@@ -57,8 +58,8 @@ import {
 import { createPublication } from "@/services/repos/publisher";
 import { paintPreview, slidePng, type DrawInput } from "./render";
 
-/** Images come from the person's own files, which only the computer app can read. */
-const canUseImages = isDesktop && !isAndroidApp;
+/** Images come from the person's own files, which the app (computer or phone) reads where they are. */
+const canUseImages = isDesktop;
 
 type LoadedImage = HTMLImageElement;
 
@@ -291,7 +292,7 @@ function SlideFields({ k, slide, index }: { k: CarouselDetail; slide: Slide; ind
               {slide.imagePath && (
                 <>
                   <span className="min-w-0 flex-1 truncate text-xs text-ink-faint" title={slide.imagePath}>
-                    {slide.imagePath.split(/[\\/]/).pop()}
+                    {fileNameOf(slide.imagePath)}
                   </span>
                   <IconButton label="Tirar imagem" onClick={() => void save({ imagePath: null })}>
                     <X size={13} />
@@ -418,15 +419,20 @@ function bytesToBase64(buf: ArrayBuffer): string {
   return btoa(bin);
 }
 
+/** The slide's image, or none when it cannot be read here (moved, or kept on the other device). */
 async function loadImage(path: string | null): Promise<LoadedImage | null> {
   if (!path || !canUseImages) return null;
-  const img = new Image();
-  img.src = await native.readImageDataUrl(path);
-  await img.decode();
-  return img;
+  try {
+    const img = new Image();
+    img.src = await native.readImageDataUrl(path);
+    await img.decode();
+    return img;
+  } catch {
+    return null;
+  }
 }
 
-/** Every slide as a PNG: a new folder on the computer, Download/IMUNIXX on a phone, downloads in the browser. */
+/** Every slide as a PNG: a new folder on the computer, the gallery (album IMUNIXX) on a phone, downloads in the browser. */
 async function exportCarousel(k: CarouselDetail): Promise<string | null> {
   await document.fonts?.ready;
   const safe = k.title.replace(/[\\/:*?"<>|]/g, "").trim() || "carrossel";

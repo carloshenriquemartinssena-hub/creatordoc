@@ -24,6 +24,7 @@ import { ProfileSection } from "./ProfileSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { AiSection } from "@/modules/ai/AiSection";
 import { SyncSection } from "@/modules/sync/SyncSection";
+import { TikTokSection } from "@/modules/tiktok/TikTokSection";
 import { ai } from "@/services/ai/client";
 import { PolicySection } from "@/modules/policy/PolicyNotice";
 import { BETA, FEEDBACK_URL, RELEASE_NOTES_URL } from "@/app/links";
@@ -556,6 +557,7 @@ const NAV = [
   { id: "profile", label: "Perfil do criador" },
   { id: "notifications", label: "Notificações" },
   { id: "sync", label: "Sincronização" },
+  { id: "tiktok", label: "TikTok" },
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
   { id: "ai", label: "Conexões de IA" },
@@ -659,6 +661,13 @@ export function Settings() {
               description="O que você muda no celular aparece no computador, e o contrário também, pela sua própria conta Google."
             >
               <SyncSection />
+            </Section>
+            <Section
+              id="tiktok"
+              title="TikTok"
+              description="Opcional. Mande o vídeo pronto do Publisher para os rascunhos do TikTok e termine a publicação no app do TikTok."
+            >
+              <TikTokSection />
             </Section>
             <Section
               id="backup"

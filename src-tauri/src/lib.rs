@@ -12,8 +12,10 @@ mod distribution;
 mod error;
 mod legacy;
 mod license;
+mod media;
 mod net;
 mod sync;
+mod tiktok;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -46,6 +48,9 @@ pub fn run() {
     // Google sign-in for sync on Android (Google Identity Services).
     #[cfg(mobile)]
     let builder = builder.plugin(sync::android::plugin());
+    // The person's files on the phone: picker, gallery, sharing (src/media).
+    #[cfg(mobile)]
+    let builder = builder.plugin(media::android::plugin());
     builder
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -69,6 +74,7 @@ pub fn run() {
             app.manage(Arc::new(commands::ai::AiState::new()));
             app.manage(Arc::new(commands::license::LicenseState::new(data_dir.join("license"), distribution)));
             app.manage(Arc::new(sync::service::SyncState::default()));
+            app.manage(Arc::new(tiktok::service::TikTokState::default()));
 
             // Data of the same installation under its old name (ADR 0008).
             let mut imported = false;
@@ -108,6 +114,9 @@ pub fn run() {
             commands::system::export_images,
             commands::system::read_image_data_url,
             commands::system::file_info,
+            commands::system::media_pick,
+            commands::system::media_open,
+            commands::system::media_share,
             commands::db::db_select,
             commands::db::db_batch,
             commands::backup::backup_create,
@@ -132,6 +141,11 @@ pub fn run() {
             commands::sync::sync_disconnect,
             commands::sync::sync_now,
             commands::sync::sync_kick,
+            commands::tiktok::tiktok_status,
+            commands::tiktok::tiktok_connect,
+            commands::tiktok::tiktok_cancel_connect,
+            commands::tiktok::tiktok_disconnect,
+            commands::tiktok::tiktok_upload,
         ])
         .run(tauri::generate_context!())
         .expect("error while running IMUNIXX");

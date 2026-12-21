@@ -13,14 +13,24 @@ Decisão registrada no ADR 0014.
 - Notificações locais (o Android pede permissão na primeira vez).
 - Exportar dados: o arquivo vai para `Download/IMUNIXX/` do celular. Nada é
   sobrescrito: um nome repetido ganha " (2)", " (3)"...
+- Arquivos do celular (desde a 0.8.0, ADR 0017): o seletor do Android no Asset
+  Manager, nos conteúdos, na Criação rápida, no Publisher e nas imagens do Carousel
+  Studio. O IMUNIXX guarda só a referência (`content://…#nome`) com permissão
+  persistente; o arquivo continua onde está. "Abrir o arquivo" abre no app padrão.
+  O Android limita essas permissões (128 ou 512 por app); acima disso as mais
+  antigas deixam de abrir e o arquivo aparece como ausente, sem ser apagado.
+- Slides do Carousel Studio vão para a galeria (álbum IMUNIXX, Android 10+; antes
+  disso, `Download/IMUNIXX/`).
+- Publisher: **Enviar para o TikTok** copia o texto e abre o app do TikTok com o
+  vídeo; **Compartilhar** manda o arquivo para qualquer app.
 
 ## O que ainda não funciona no celular (e por quê)
 | Recurso | Motivo | O que a tela mostra |
 |---|---|---|
 | Conexões de IA | O Android não tem um cofre de senhas do sistema que o app use com segurança hoje (a biblioteca existente se declara experimental). Chave de IA nunca vai para o banco. | Aviso em Ajustes → Conexões de IA e nas ações de IA |
 | Atualização automática | O atualizador assinado é do Windows. No Android a versão nova é baixada do GitHub e instalada por cima (os dados ficam). | Ajustes → Atualizações abre a página de versões |
-| Adicionar arquivos ao Asset Manager / vincular arquivo a um conteúdo | O seletor do Android devolve links `content://` que o núcleo ainda não lê nem vigia. | Mensagem "use no computador" |
-| Restaurar de um arquivo escolhido / abrir pasta | Mesmo motivo (seletor e gerenciador de arquivos). | Botões escondidos |
+| Restaurar de um arquivo escolhido / abrir pasta | O restaurador lê caminhos de arquivo comuns, não links `content://`; o Android não tem "mostrar na pasta". | Botões escondidos |
+| Conectar a conta do TikTok | O login do TikTok no Android exige o SDK deles (ADR 0017). Não faz falta: o envio usa o compartilhamento do Android. | Ajustes → TikTok explica |
 
 ## Onde ficam os dados
 Na pasta privada do app (só o IMUNIXX lê). **Desinstalar o app apaga essa

@@ -383,15 +383,19 @@ export const FEATURES: readonly FeatureDef[] = [
   },
   {
     id: "tiktok_connect",
-    name: "Conectar TikTok",
+    name: "Enviar para o TikTok",
     stage: "C",
-    costClasses: ["C", "D"],
-    released: false,
+    costClasses: ["C"],
+    released: true,
     requires: ["desktop"],
-    services: ["TikTok Login Kit e Display API", BROKER],
-    developerCharges: BROKER_COST,
-    authorization: BROKER_AUTH,
-    releaseRequirements: ["Auditoria do app pelo TikTok", "Serviço de troca de token publicado"],
+    services: [
+      "TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic)",
+      "TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito)",
+      "No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login)",
+    ],
+    developerCharges:
+      "Nenhum: app gratuito no TikTok for Developers do responsável pelo produto, sem servidor; cada usuário conecta a própria conta",
+    releaseRequirements: [],
   },
   {
     id: "creator_analytics",

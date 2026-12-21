@@ -22,7 +22,7 @@ describe("feature registry rules (§15.5)", () => {
       expect(f.developerCharges, f.id).toBeTruthy();
       expect(f.authorization, f.id).toBeTruthy();
     }
-    const unauthorized: FeatureDef = { ...feature("tiktok_connect"), released: true, authorization: undefined };
+    const unauthorized: FeatureDef = { ...feature("instagram_connect"), released: true, authorization: undefined };
     expect(availability(unauthorized, desktop, false).state).toBe("disabled");
   });
 });

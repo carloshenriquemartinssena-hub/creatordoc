@@ -29,11 +29,12 @@ import { useAutosave } from "@/hooks/useAutosave";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
+import { isPhoneFile } from "@/lib/files";
 import { isAndroidApp, isDesktop, native } from "@/services/native";
 
-// Android hands out content:// links the core can't read or watch yet (docs/ANDROID.md).
-const nativeFiles = isDesktop && !isAndroidApp;
-const ANDROID_FILES = "No celular ainda não dá para adicionar arquivos à biblioteca. Use o IMUNIXX no computador para isso.";
+// The app (computer or phone) reads the person's files where they are; on the
+// phone they are content addresses with a lasting permission (docs/ANDROID.md).
+const nativeFiles = isDesktop;
 import {
   ASSET_KIND_LABEL,
   ASSET_KINDS,
@@ -79,12 +80,22 @@ const inBrowser = (a: Asset) => a.path.startsWith(BROWSER_PATH_PREFIX);
 
 async function readFacts(path: string): Promise<FileFacts & { exists: boolean }> {
   const info = await native.fileInfo(path);
-  return { path, exists: info.exists && info.isFile, sizeBytes: info.exists ? info.sizeBytes : null, modifiedAt: info.modifiedAt };
+  return {
+    path,
+    ...(info.name ? { name: info.name } : {}),
+    exists: info.exists && info.isFile,
+    sizeBytes: info.exists ? info.sizeBytes : null,
+    modifiedAt: info.modifiedAt,
+  };
 }
 
-/** Looks for every listed file (desktop). Only what changed is written. */
+/**
+ * Looks for every listed file of this kind of device (paths on the computer,
+ * content addresses on the phone): a file added on the other device is never
+ * marked missing here. Only what changed is written.
+ */
 async function checkFiles(session: ReturnType<typeof useSession>, assets: Asset[]): Promise<number> {
-  const targets = assets.filter((a) => !inBrowser(a));
+  const targets = assets.filter((a) => !inBrowser(a) && isPhoneFile(a.path) === isAndroidApp);
   const results: (FileFacts & { id: string; exists: boolean })[] = [];
   for (let i = 0; i < targets.length; i += 16) {
     const batch = targets.slice(i, i + 16);
@@ -115,7 +126,6 @@ function useAddFiles() {
   }
 
   async function pick() {
-    if (isAndroidApp) return toast.error(ANDROID_FILES);
     if (!isDesktop) return input.current?.click();
     try {
       const paths = await native.pickFiles();
@@ -277,8 +287,11 @@ function AssetInspector({ asset, onClose }: { asset: Asset; onClose: () => void 
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-3">
         <span className="pl-1 text-xs text-ink-faint">Adicionado {fmt.relative(asset.createdAt)}</span>
         <div className="ml-auto flex items-center gap-0.5">
-          {nativeFiles && !browser && (
-            <IconButton label="Mostrar na pasta" onClick={() => void native.revealInFolder(asset.path).catch((e) => toast.error(errorMessage(e)))}>
+          {nativeFiles && !browser && (isPhoneFile(asset.path) === isAndroidApp) && (
+            <IconButton
+              label={isAndroidApp ? "Abrir o arquivo" : "Mostrar na pasta"}
+              onClick={() => void native.revealInFolder(asset.path).catch((e) => toast.error(errorMessage(e)))}
+            >
               <FolderSearch size={14} />
             </IconButton>
           )}
@@ -371,8 +384,11 @@ function AssetInspector({ asset, onClose }: { asset: Asset; onClose: () => void 
         <div className="mt-5">
           <div className="text-xs text-ink-faint">Onde está</div>
           <p className="mt-1 font-mono text-[12px] break-all text-ink-muted">
-            {browser ? asset.path.slice(BROWSER_PATH_PREFIX.length) : asset.path}
+            {browser ? asset.path.slice(BROWSER_PATH_PREFIX.length) : isPhoneFile(asset.path) ? `No celular: ${asset.name}` : asset.path}
           </p>
+          {isPhoneFile(asset.path) && !isAndroidApp && (
+            <p className="mt-1 text-xs text-ink-faint">Este arquivo foi adicionado no celular e continua lá; abra-o pelo IMUNIXX do celular.</p>
+          )}
           {browser && (
             <p className="mt-1 text-xs text-ink-faint">
               Adicionado na pré-visualização do navegador, que não informa a pasta do arquivo. No app para Windows o caminho completo

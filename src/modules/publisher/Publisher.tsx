@@ -12,7 +12,9 @@ import {
   MoreHorizontal,
   Plus,
   Send,
+  Share2,
   SkipForward,
+  Upload,
   Trash2,
   Undo2,
   X,
@@ -32,7 +34,9 @@ import { fmt } from "@/lib/time";
 import { wallTimeToUtc, zonedDate, zonedMinutes } from "@/lib/zoned";
 import { DateField, TimeField } from "@/modules/content/fields";
 import { fileName } from "@/modules/content/pickers";
+import { isPhoneFile } from "@/lib/files";
 import { isAndroidApp, isDesktop, native, openExternal } from "@/services/native";
+import { tiktok, tiktokApi, type UploadProgress } from "@/services/tiktok";
 import { LIMITS } from "@/services/preflight/quality";
 import { charCount, hashtags } from "@/services/preflight/text";
 import { listCarousels } from "@/services/repos/carousels";
@@ -58,8 +62,11 @@ import {
   type TargetStatus,
 } from "@/services/repos/publisher";
 
-/** Only the computer app can read the person's own files. */
-const canPickFiles = isDesktop && !isAndroidApp;
+/** The app (computer or phone) keeps a reference to the person's own file; the browser preview cannot. */
+const canPickFiles = isDesktop;
+
+/** The file was chosen on this kind of device (a path here, or a content address on the phone). */
+const fileIsHere = (path: string | null): path is string => !!path && isPhoneFile(path) === isAndroidApp;
 
 const STATUS_DOT: Record<TargetStatus, string> = {
   draft: "bg-ink-faint",
@@ -262,6 +269,157 @@ function TextMeter({ platform, text }: { platform: Platform; text: string }) {
   );
 }
 
+/**
+ * "Enviar para o TikTok". Computer: the video goes to the connected account's
+ * TikTok inbox as a draft (Content Posting API, after saying what leaves the
+ * computer). Phone: the video is handed to the TikTok app. Either way the
+ * person finishes and posts in the TikTok app; the caption goes to the clipboard.
+ */
+function TikTokSend({ p, t, blocked, onSent }: { p: Publication; t: Target; blocked: string | null; onSent: () => Promise<void> }) {
+  const invalidate = useInvalidate();
+  const account = useQuery({ queryKey: qk.tiktok, queryFn: tiktok.status, staleTime: 60_000, enabled: tiktokApi });
+  const [open, setOpen] = useState(false);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const file = p.filePath;
+  const size = useQuery({
+    queryKey: [...qk.publisher, "file", file],
+    queryFn: () => native.fileInfo(file!),
+    enabled: open && fileIsHere(file),
+  });
+
+  if (!isDesktop || !fileIsHere(file)) return null;
+  if (tiktokApi && account.data && !account.data.available) return null;
+
+  const copyCaption = async () => {
+    const text = captionFor(p, t);
+    try {
+      if (text.trim()) await navigator.clipboard.writeText(text);
+      return !!text.trim();
+    } catch {
+      return false;
+    }
+  };
+
+  if (isAndroidApp) {
+    return (
+      <div>
+        <Button
+          size="sm"
+          icon={<Upload size={13} />}
+          onClick={async () => {
+            if (blocked) return toast.error(blocked);
+            try {
+              const copied = await copyCaption();
+              await native.share(file, "tiktok");
+              await onSent();
+              toast.ok(copied ? "Legenda copiada. Cole no TikTok e publique por lá." : "Termine e publique no app do TikTok.");
+            } catch (e) {
+              toast.error(errorMessage(e));
+            }
+          }}
+        >
+          Enviar para o TikTok
+        </Button>
+      </div>
+    );
+  }
+
+  const a = account.data;
+  const send = async () => {
+    if (blocked) return toast.error(blocked);
+    const stop = await tiktok.onProgress(setProgress);
+    setProgress({ sent: 0, total: 1, stage: "sending" });
+    try {
+      const result = await tiktok.upload(file);
+      const copied = await copyCaption();
+      await onSent();
+      setOpen(false);
+      const where =
+        result.state === "processing" ? "O TikTok ainda está processando o vídeo; ele aparece na caixa de entrada em instantes." : "O vídeo está na caixa de entrada do TikTok.";
+      toast.ok(`${where} Abra o app do TikTok para terminar e publicar.${copied ? " A legenda foi copiada." : ""}`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+      await invalidate("tiktok");
+    } finally {
+      stop();
+      setProgress(null);
+    }
+  };
+  const connect = async () => {
+    setConnecting(true);
+    try {
+      const name = await tiktok.connect();
+      toast.ok(`TikTok conectado: ${name}`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setConnecting(false);
+      await invalidate("tiktok");
+    }
+  };
+  const pct = progress ? Math.floor((progress.sent / Math.max(1, progress.total)) * 100) : 0;
+
+  return (
+    <div className="grid gap-2">
+      {!open ? (
+        <div>
+          <Button size="sm" icon={<Upload size={13} />} onClick={() => (blocked ? toast.error(blocked) : setOpen(true))}>
+            Enviar para o TikTok
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-2 rounded-md border border-line p-3 text-[13px]">
+          {!a?.connected ? (
+            <>
+              <p className="text-ink-muted">Para enviar daqui, conecte sua conta do TikTok. O navegador abre a página oficial do TikTok.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="primary" disabled={connecting} onClick={() => void connect()}>
+                  {connecting ? "Aguardando o navegador…" : "Conectar TikTok"}
+                </Button>
+                {connecting && (
+                  <Button size="sm" variant="ghost" onClick={() => void tiktok.cancelConnect()}>
+                    Cancelar
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                  Fechar
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-ink-muted">
+                <span className="font-medium text-ink">Vai enviar ao TikTok:</span> o arquivo {fileName(file)}
+                {size.data?.exists ? ` (${fmt.bytes(size.data.sizeBytes)})` : ""}, para a conta{" "}
+                <span className="font-medium text-ink">{a.displayName || "conectada"}</span>, como rascunho. Nada é publicado: você termina
+                no app do TikTok. A legenda não vai junto; ela é copiada para você colar lá.
+              </p>
+              {progress ? (
+                <div className="flex items-center gap-2" aria-live="polite">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                    <span className="block h-full rounded-full bg-tt transition-[width]" style={{ width: `${progress.stage === "processing" ? 100 : pct}%` }} />
+                  </span>
+                  <span className="text-xs tabular-nums text-ink-muted">{progress.stage === "processing" ? "TikTok processando…" : `${pct}%`}</span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="primary" icon={<Upload size={13} />} onClick={() => void send()}>
+                    Enviar rascunho
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TargetCard({ p, t, run }: { p: Publication; t: Target; run: (fn: () => Promise<unknown>, ok?: string) => Promise<void> }) {
   const session = useSession();
   const invalidate = useInvalidate();
@@ -291,7 +449,7 @@ function TargetCard({ p, t, run }: { p: Publication; t: Target; run: (fn: () => 
       // Clipboard can be refused; the text stays visible on the card.
     }
     openExternal(UPLOAD_URL[t.platform]);
-    if (canPickFiles && p.filePath) void native.revealInFolder(p.filePath).catch(() => {});
+    if (canPickFiles && !isAndroidApp && fileIsHere(p.filePath)) void native.revealInFolder(p.filePath).catch(() => {});
     await run(() => setTargetStatus(session, p.id, t.id, "requires_user_action"), copy.trim() ? "Texto copiado. Cole no app oficial." : undefined);
   };
 
@@ -426,6 +584,10 @@ function TargetCard({ p, t, run }: { p: Publication; t: Target; run: (fn: () => 
                     </li>
                   ))}
                 </ul>
+              )}
+
+              {t.platform === "tiktok" && (
+                <TikTokSend p={p} t={t} blocked={errors[0]?.text ?? null} onSent={() => run(() => setTargetStatus(session, p.id, t.id, "requires_user_action"))} />
               )}
 
               <div className="flex flex-wrap items-center gap-2">
@@ -606,9 +768,20 @@ function Detail({ id }: { id: string }) {
                   <span className="min-w-0 flex-1 truncate" title={p.filePath}>
                     {fileName(p.filePath)}
                   </span>
-                  {canPickFiles && (
-                    <IconButton label="Mostrar na pasta" onClick={() => void native.revealInFolder(p.filePath!).catch((e) => toast.error(errorMessage(e)))}>
+                  {!fileIsHere(p.filePath) && canPickFiles && (
+                    <span className="shrink-0 text-xs text-ink-faint">{isAndroidApp ? "no computador" : "no celular"}</span>
+                  )}
+                  {canPickFiles && fileIsHere(p.filePath) && (
+                    <IconButton
+                      label={isAndroidApp ? "Abrir o arquivo" : "Mostrar na pasta"}
+                      onClick={() => void native.revealInFolder(p.filePath!).catch((e) => toast.error(errorMessage(e)))}
+                    >
                       <FolderOpen size={14} />
+                    </IconButton>
+                  )}
+                  {isAndroidApp && fileIsHere(p.filePath) && (
+                    <IconButton label="Compartilhar com outro app" onClick={() => void native.share(p.filePath!, "any").catch((e) => toast.error(errorMessage(e)))}>
+                      <Share2 size={14} />
                     </IconButton>
                   )}
                   <IconButton label="Tirar o arquivo" onClick={() => void run(() => updatePublication(session, id, { filePath: null }))}>
@@ -619,16 +792,18 @@ function Detail({ id }: { id: string }) {
                 <Button
                   icon={<FileVideo size={14} />}
                   onClick={async () => {
-                    const path = await native.pickAnyFile();
-                    if (path) await run(() => updatePublication(session, id, { filePath: path }));
+                    try {
+                      const path = await native.pickAnyFile();
+                      if (path) await run(() => updatePublication(session, id, { filePath: path }));
+                    } catch (e) {
+                      toast.error(errorMessage(e));
+                    }
                   }}
                 >
                   Escolher o vídeo ou a imagem
                 </Button>
               ) : (
-                <p className="text-sm text-ink-faint">
-                  {isAndroidApp ? "No celular, escolha o arquivo direto no app da rede." : "Escolher arquivos funciona no aplicativo para computador."}
-                </p>
+                <p className="text-sm text-ink-faint">Escolher arquivos funciona no aplicativo instalado (Windows e Android).</p>
               )}
               {p.contentItemId && (
                 <button

@@ -185,7 +185,7 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] Sincronização pelo Google Drive incluída, ainda inativa até existirem as
       credenciais do Google
 
-### Atualização 0.7.0 — Ideias sem fim, atualização no Android, celular e sincronização (preparada)
+### Atualização 0.7.0 — Ideias sem fim, atualização no Android, celular e sincronização (lançada em 20/12/2026)
 - [x] **Ideias sem fim** (`src/modules/suggestions/`, `src/services/suggestions.ts`):
       sugestões montadas no aparelho a partir do perfil (nicho, público, formatos,
       assuntos a evitar), com abertura e roteiro; busca por assunto, ideia do dia,
@@ -197,6 +197,17 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] Sincronização: edições feitas nos dois aparelhos antes do primeiro envio
       não apagam campos preenchidos (teste de dois aparelhos com conteúdo pronto)
 - [x] A versão só é lançada com as credenciais do Google salvas (sincronização ativa)
+
+### Atualização 0.8.0 — TikTok, arquivos no celular e Termos de uso (preparada)
+- [x] **TikTok** (ADR 0017, `src-tauri/src/tiktok/`, `src/modules/tiktok/`): Login Kit
+      com PKCE no Windows, token no cofre, envio do vídeo para os rascunhos do TikTok
+      pelo Publisher (pedaços com novas tentativas, progresso, estado final); no
+      celular, compartilhamento do Android para o app do TikTok. Configuração em
+      docs/TIKTOK.md
+- [x] **Arquivos no celular** (`src-tauri/android/MediaPlugin.kt`, `src-tauri/src/media/`):
+      seletor com permissão persistente, nome, tamanho, abrir, compartilhar, imagens
+      no Carousel Studio e slides na galeria
+- [x] Termos de uso e política de privacidade com TikTok no site
 
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
@@ -218,9 +229,11 @@ Primeira etapa pronta (ADR 0015, migração 0007), sem depender de aprovação d
 - [x] **Creator Analytics**: importar os CSV do YouTube Studio, TikTok Studio
       e Meta; colunas reconhecidas e editáveis; painel com totais, visualizações
       por semana, por rede e melhores publicações (engajamento)
-- [ ] Envio direto e leitura das contas pelas APIs oficiais (OAuth, tokens no
-      cofre do sistema): depende de o responsável criar e aprovar os apps de
-      desenvolvedor no Google Cloud, TikTok for Developers e Meta
+- [x] TikTok: envio do vídeo para os rascunhos pela Content Posting API (0.8.0,
+      ADR 0017); ativo com as chaves do app (sandbox até a aprovação)
+- [ ] Envio direto e leitura das contas do YouTube e da Meta pelas APIs oficiais
+      (OAuth, tokens no cofre do sistema): depende de o responsável criar e
+      aprovar os apps de desenvolvedor no Google Cloud e na Meta
 
 ## Fase 4 — Carousel Studio
 - [x] Slides (capa, texto, lista, imagem, chamada), temas e cores, numeração e

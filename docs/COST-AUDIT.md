@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.7.0
+# Auditoria de custo — IMUNIXX 0.8.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 29 (21 liberados, 8 desativados).
+- Recursos registrados: 29 (22 liberados, 7 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -40,7 +40,7 @@
 | Transcrição local para cortes | F2 | A (Totalmente local) | desativado | Download do modelo de transcrição, só com consentimento |
 | Conectar YouTube | C | C (Serviço externo com acesso gratuito) | desativado | Google OAuth; YouTube Data API; YouTube Analytics API |
 | Conectar Instagram | C | C (Serviço externo com acesso gratuito) + D (Infraestrutura do desenvolvedor) | desativado | Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto |
-| Conectar TikTok | C | C (Serviço externo com acesso gratuito) + D (Infraestrutura do desenvolvedor) | desativado | TikTok Login Kit e Display API; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto |
+| Enviar para o TikTok | C | C (Serviço externo com acesso gratuito) | liberado | TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login) |
 | Creator Analytics | C | C (Serviço externo com acesso gratuito) | desativado | APIs oficiais das plataformas conectadas |
 | Sugestões de hashtags | E | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
 | Trend Radar (YouTube) | D | C (Serviço externo com acesso gratuito) | desativado | YouTube Data API com a chave gratuita do próprio usuário |
@@ -48,9 +48,6 @@
 ## Serviços do desenvolvedor (classe D)
 
 - **Conectar Instagram** (desativado): Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto.
-  Custo: Nenhum no plano gratuito do Cloudflare Workers; ao atingir o limite diário o serviço recusa requisições em vez de cobrar.
-  Autorização: Autorizado pelo responsável pelo produto em 17/12/2026: login de um ou dois cliques, hospedado no plano gratuito do Cloudflare Workers.
-- **Conectar TikTok** (desativado): TikTok Login Kit e Display API; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto.
   Custo: Nenhum no plano gratuito do Cloudflare Workers; ao atingir o limite diário o serviço recusa requisições em vez de cobrar.
   Autorização: Autorizado pelo responsável pelo produto em 17/12/2026: login de um ou dois cliques, hospedado no plano gratuito do Cloudflare Workers.
 
@@ -63,7 +60,7 @@
 
 - Conectar YouTube (desativado): Google OAuth; YouTube Data API; YouTube Analytics API
 - Conectar Instagram (desativado): Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto
-- Conectar TikTok (desativado): TikTok Login Kit e Display API; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto
+- Enviar para o TikTok (liberado): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login)
 - Creator Analytics (desativado): APIs oficiais das plataformas conectadas
 - Credenciais e tokens ficam no cofre do sistema operacional, nunca no SQLite nem no frontend.
 
@@ -78,6 +75,7 @@
 - Sincronização entre celular e computador (liberado): acesso gratuito; sujeito a cotas do provedor
 - Enviar sugestão (liberado): acesso gratuito; sujeito a cotas do provedor
 - Conectar YouTube (desativado): acesso gratuito; sujeito a cotas do provedor
+- Enviar para o TikTok (liberado): acesso gratuito; sujeito a cotas do provedor
 - Creator Analytics (desativado): acesso gratuito; sujeito a cotas do provedor
 - Trend Radar (YouTube) (desativado): acesso gratuito; sujeito a cotas do provedor
 
@@ -87,7 +85,6 @@
 - Transcrição local para cortes — liberação exige: Etapa F2 concluída e testada
 - Conectar YouTube — liberação exige: Verificação do app no Google (domínio próprio, política de privacidade, vídeo de demonstração)
 - Conectar Instagram — liberação exige: Revisão do app pela Meta; Serviço de troca de token publicado
-- Conectar TikTok — liberação exige: Auditoria do app pelo TikTok; Serviço de troca de token publicado
 - Creator Analytics — liberação exige: Etapa C concluída e testada; Ao menos uma plataforma liberada
 - Sugestões de hashtags — liberação exige: Etapa E concluída e testada
 - Trend Radar (YouTube) — liberação exige: Etapa D concluída e testada

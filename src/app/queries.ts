@@ -21,6 +21,7 @@ export const qk = {
   publisher: ["publisher"] as const,
   analytics: ["analytics"] as const,
   sync: ["sync"] as const,
+  tiktok: ["tiktok"] as const,
 };
 
 type Domain = keyof typeof qk;
