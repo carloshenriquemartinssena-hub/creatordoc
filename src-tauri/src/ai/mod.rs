@@ -4,6 +4,7 @@
 //! the screen showed what leaves the computer. Content is never logged.
 
 pub mod oauth;
+pub mod stream;
 pub mod vault;
 
 use std::time::Duration;
