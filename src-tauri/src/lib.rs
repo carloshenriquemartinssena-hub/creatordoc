@@ -109,6 +109,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::system::app_status,
+            commands::system::open_link,
             commands::system::export_write_file,
             commands::system::export_to_downloads,
             commands::system::export_images,

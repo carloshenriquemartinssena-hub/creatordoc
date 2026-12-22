@@ -177,11 +177,29 @@ export const native = {
   },
 };
 
-export function openExternal(url: string) {
-  if (!/^https?:\/\//i.test(url)) return;
-  // A refused link used to fail without a word; now it at least leaves a trace.
-  if (isDesktop) native.openUrl(url).catch((e) => console.warn("could not open link:", e));
-  else window.open(url, "_blank", "noopener,noreferrer");
+/**
+ * Opens a web link in the system browser. The core opens it (command
+ * `open_link`), so it never depends on the frontend opener scope. If the
+ * system refuses, the link is copied and the person is told, never silence.
+ */
+export function openExternal(url: string): void {
+  if (!/^(https?:\/\/|mailto:)/i.test(url)) return;
+  if (!isDesktop) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  call<void>("open_link", { url }).catch(async (e) => {
+    console.warn("could not open link:", e);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch {
+      /* clipboard refused too */
+    }
+    const { toast } = await import("@/components/ui/Toast");
+    toast.error(copied ? "Não deu para abrir o navegador. O link foi copiado: cole no navegador." : `Não deu para abrir o link: ${url}`);
+  });
 }
 
 export const BACKUP_KIND_LABEL: Record<BackupKind, string> = {

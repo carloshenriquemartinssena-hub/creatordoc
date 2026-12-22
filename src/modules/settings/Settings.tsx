@@ -737,7 +737,7 @@ export function Settings() {
             <Section
               id="tiktok"
               title="TikTok"
-              description="Opcional. Mande o vídeo pronto do Publisher para os rascunhos do TikTok e termine a publicação no app do TikTok."
+              description="Como o Publisher entrega o vídeo pronto ao TikTok."
             >
               <TikTokSection />
             </Section>

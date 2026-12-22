@@ -358,6 +358,27 @@ pub async fn media_share(app: tauri::AppHandle, path: String, target: String) ->
     }
 }
 
+/// Only web and e-mail links leave the app for the system's browser or mail app.
+pub fn is_openable_link(url: &str) -> bool {
+    let u = url.trim();
+    let lower = u.to_ascii_lowercase();
+    let rest = ["https://", "http://", "mailto:"].iter().find_map(|p| lower.strip_prefix(p));
+    matches!(rest, Some(r) if !r.is_empty()) && !u.chars().any(|c| c.is_control() || c == ' ')
+}
+
+/// Opens a link in the person's browser (or mail app). The core opens it itself,
+/// so a link never depends on the opener plugin's URL scope in the frontend.
+#[tauri::command]
+pub fn open_link(app: tauri::AppHandle, url: String) -> AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    if !is_openable_link(&url) {
+        return Err(AppError::Invalid("só links da web (https) abrem no navegador".into()));
+    }
+    app.opener()
+        .open_url(url.trim(), None::<&str>)
+        .map_err(|e| AppError::Other(format!("o sistema não abriu o link: {e}")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -395,5 +416,16 @@ mod tests {
         let txt = dir.path().join("a.txt");
         std::fs::write(&txt, b"x").unwrap();
         assert!(read_local_image(&txt.to_string_lossy()).is_err());
+    }
+
+    #[test]
+    fn openable_links() {
+        assert!(is_openable_link("https://www.youtube.com/watch?v=3HYHM9y3Fdc"));
+        assert!(is_openable_link("https://www.tiktok.com/@a/video/1"));
+        assert!(is_openable_link("mailto:a@b.c"));
+        assert!(!is_openable_link("https://"));
+        assert!(!is_openable_link("file:///C:/Windows"));
+        assert!(!is_openable_link("javascript:alert(1)"));
+        assert!(!is_openable_link("https://a.com/x y"));
     }
 }

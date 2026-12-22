@@ -1,5 +1,13 @@
 # TikTok — configuração do responsável pelo produto
 
+> **Decisão de 22/12/2026:** o app fica em **Sandbox**. A revisão de produção do TikTok
+> exige site em domínio próprio (não aceita `github.io`), e domínio custa dinheiro.
+> Para todos os usuários, o **Publisher** usa o caminho que não precisa de aprovação:
+> no computador, copia a legenda, mostra o vídeo na pasta e abre a página de envio do
+> TikTok no navegador; no celular, entrega o vídeo ao app do TikTok. O envio direto
+> para rascunhos (abaixo) continua só para as contas de teste do sandbox, em
+> Configurações → TikTok → **Conta de teste do TikTok**.
+
 O IMUNIXX envia vídeos para a caixa de entrada do TikTok como rascunho (ADR 0017).
 Para isso existe um app no **TikTok for Developers** (gratuito). Nada aqui exige
 servidor nosso.

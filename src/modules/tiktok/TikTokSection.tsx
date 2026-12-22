@@ -44,16 +44,15 @@ export function TikTokSection() {
   if (!isDesktop) {
     return <p className="text-sm text-ink-muted">A conexão com o TikTok funciona no aplicativo para Windows.</p>;
   }
+  const lead = (
+    <p className="max-w-[62ch] text-sm text-ink-muted">
+      Não é preciso conectar: no Publisher, <strong className="font-medium text-ink">Enviar para o TikTok</strong> copia a legenda,
+      mostra o vídeo na pasta e abre a página de envio do TikTok no navegador.
+    </p>
+  );
   if (status.isError) return <p className="text-sm text-danger">{errorMessage(status.error)}</p>;
   if (!s) return null;
-  if (!s.available) {
-    return (
-      <p className="max-w-[62ch] text-sm text-ink-muted">
-        Esta versão do IMUNIXX ainda não tem a conexão com o TikTok ativada. Ela chega numa atualização, sem custo, como todas as
-        outras. Enquanto isso, o Publisher prepara o texto e abre o TikTok para você enviar.
-      </p>
-    );
-  }
+  if (!s.available) return lead;
 
   async function connect() {
     setConnecting(true);
@@ -82,15 +81,8 @@ export function TikTokSection() {
   }
 
   if (!s.connected) {
-    return (
+    const connectUi = (
       <div className="space-y-4">
-        {s.sandbox && (
-          <p className="max-w-[62ch] rounded-ctl border border-line px-3 py-2 text-xs text-ink-muted">
-            A conexão do IMUNIXX com o TikTok está em análise pelo TikTok. Até a aprovação, só as contas de teste cadastradas conseguem
-            conectar; nas outras, o TikTok recusa o login. Enquanto isso, o Publisher continua preparando o texto e abrindo o TikTok para
-            você enviar.
-          </p>
-        )}
         <TikTokTerms />
         <div className="flex items-center gap-2">
           {connecting ? (
@@ -109,6 +101,17 @@ export function TikTokSection() {
         <p className="max-w-[62ch] text-xs text-ink-faint">
           O navegador abre a página oficial do TikTok. Entre na sua conta, confira as permissões e autorize; depois volte para o IMUNIXX.
         </p>
+      </div>
+    );
+    if (!s.sandbox) return connectUi;
+    // Sandbox keys: only the TikTok test accounts registered by the developer can log in.
+    return (
+      <div className="space-y-3">
+        {lead}
+        <details className="group">
+          <summary className="cursor-pointer text-xs text-ink-muted hover:text-ink">Conta de teste do TikTok (envio direto para rascunhos)</summary>
+          <div className="mt-3">{connectUi}</div>
+        </details>
       </div>
     );
   }

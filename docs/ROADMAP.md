@@ -224,8 +224,15 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] Backups salvos recolhidos em Configurações
 - [x] 0.9.1: conexão com o TikTok ativada com as chaves do sandbox (só contas de
       teste até a aprovação); passo a passo do teste em docs/TIKTOK.md
+- [x] TikTok pelo navegador no computador (sem aprovação do TikTok, custo zero); envio
+      direto para rascunhos só para as contas de teste do sandbox
+- [x] 0.9.3: links abertos pelo núcleo (comando `open_link`, com aviso e cópia do link
+      se o sistema recusar); The Viral Web com 3 referências em todos os 15 formatos
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
       seguro e local)
+- [ ] Convide e ganhe (programa de indicação): ideia aprovada para quando o app
+      estiver pronto para distribuição; não construir antes do pedido
+      (docs/CONVIDE-E-GANHE.md)
 
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
