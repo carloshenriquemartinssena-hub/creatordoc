@@ -401,7 +401,8 @@ export const FEATURES: readonly FeatureDef[] = [
     released: true,
     requires: ["desktop"],
     services: [
-      "TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic)",
+      "No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX)",
+      "Contas de teste (app em sandbox no TikTok for Developers): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic)",
       "TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito)",
       "No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login)",
     ],

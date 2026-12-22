@@ -55,3 +55,13 @@ app à revisão do TikTok e para guardar as mídias também no celular.
   512, conforme a versão); acima disso as mais antigas deixam de abrir. O arquivo
   continua listado como ausente, nunca é apagado.
 - Os arquivos de mídia continuam fora da sincronização (só o caminho vai).
+
+
+## Atualização (22/12/2026): caminho pelo navegador
+A revisão de produção do TikTok recusou o app por usar site em `github.io` (pede
+domínio próprio) e o responsável pelo produto escolheu não pagar domínio. O app fica
+em sandbox. No computador, **Enviar para o TikTok** passa a copiar a legenda, mostrar
+o vídeo na pasta e abrir `https://www.tiktok.com/upload` no navegador — sem API, sem
+login no IMUNIXX, nada enviado pelo app. O envio por API (Login Kit + Content Posting
+API) fica para as contas de teste do sandbox, recolhido em Configurações → TikTok. Se
+um dia houver domínio próprio e aprovação, basta trocar as chaves: o código continua.

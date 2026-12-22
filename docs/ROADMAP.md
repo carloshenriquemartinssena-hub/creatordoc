@@ -224,6 +224,8 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] Backups salvos recolhidos em Configurações
 - [x] 0.9.1: conexão com o TikTok ativada com as chaves do sandbox (só contas de
       teste até a aprovação); passo a passo do teste em docs/TIKTOK.md
+- [x] TikTok pelo navegador no computador (sem aprovação do TikTok, custo zero); envio
+      direto para rascunhos só para as contas de teste do sandbox
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
       seguro e local)
 

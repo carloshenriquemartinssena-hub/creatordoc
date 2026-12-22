@@ -41,7 +41,7 @@
 | Transcrição local para cortes | F2 | A (Totalmente local) | desativado | Download do modelo de transcrição, só com consentimento |
 | Conectar YouTube | C | C (Serviço externo com acesso gratuito) | desativado | Google OAuth; YouTube Data API; YouTube Analytics API |
 | Conectar Instagram | C | C (Serviço externo com acesso gratuito) + D (Infraestrutura do desenvolvedor) | desativado | Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto |
-| Enviar para o TikTok | C | C (Serviço externo com acesso gratuito) | liberado | TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login) |
+| Enviar para o TikTok | C | C (Serviço externo com acesso gratuito) | liberado | No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX); Contas de teste (app em sandbox no TikTok for Developers): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login) |
 | Creator Analytics | C | C (Serviço externo com acesso gratuito) | desativado | APIs oficiais das plataformas conectadas |
 | Sugestões de hashtags | E | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
 | Trend Radar (YouTube) | D | C (Serviço externo com acesso gratuito) | desativado | YouTube Data API com a chave gratuita do próprio usuário |
@@ -61,7 +61,7 @@
 
 - Conectar YouTube (desativado): Google OAuth; YouTube Data API; YouTube Analytics API
 - Conectar Instagram (desativado): Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto
-- Enviar para o TikTok (liberado): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login)
+- Enviar para o TikTok (liberado): No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX); Contas de teste (app em sandbox no TikTok for Developers): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login)
 - Creator Analytics (desativado): APIs oficiais das plataformas conectadas
 - Credenciais e tokens ficam no cofre do sistema operacional, nunca no SQLite nem no frontend.
 

@@ -269,18 +269,21 @@ function TextMeter({ platform, text }: { platform: Platform; text: string }) {
   );
 }
 
+/** TikTok's own upload page, opened in the person's browser (no API, no review). */
+const TIKTOK_UPLOAD_URL = "https://www.tiktok.com/upload";
+
 /**
- * "Enviar para o TikTok". Computer: the video goes to the connected account's
- * TikTok inbox as a draft (Content Posting API, after saying what leaves the
- * computer). Phone: the video is handed to the TikTok app. Either way the
- * person finishes and posts in the TikTok app; the caption goes to the clipboard.
+ * "Enviar para o TikTok". Computer: the caption is copied, the video is shown
+ * in its folder and TikTok's upload page opens in the browser, where the person
+ * drops the file and posts. A TikTok test account connected in Settings (the
+ * app is in TikTok's sandbox) can also send the video as a draft through the
+ * Content Posting API. Phone: the video is handed to the TikTok app.
  */
 function TikTokSend({ p, t, blocked, onSent }: { p: Publication; t: Target; blocked: string | null; onSent: () => Promise<void> }) {
   const invalidate = useInvalidate();
   const account = useQuery({ queryKey: qk.tiktok, queryFn: tiktok.status, staleTime: 60_000, enabled: tiktokApi });
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
-  const [connecting, setConnecting] = useState(false);
   const file = p.filePath;
   const size = useQuery({
     queryKey: [...qk.publisher, "file", file],
@@ -289,7 +292,6 @@ function TikTokSend({ p, t, blocked, onSent }: { p: Publication; t: Target; bloc
   });
 
   if (!isDesktop || !fileIsHere(file)) return null;
-  if (tiktokApi && account.data && !account.data.available) return null;
 
   const copyCaption = async () => {
     const text = captionFor(p, t);
@@ -325,7 +327,22 @@ function TikTokSend({ p, t, blocked, onSent }: { p: Publication; t: Target; bloc
     );
   }
 
+  const viaBrowser = async () => {
+    if (blocked) return toast.error(blocked);
+    try {
+      const copied = await copyCaption();
+      await native.revealInFolder(file);
+      openExternal(TIKTOK_UPLOAD_URL);
+      await onSent();
+      setOpen(false);
+      toast.ok(`Arraste o vídeo da pasta aberta para a página do TikTok e publique por lá.${copied ? " A legenda foi copiada." : ""}`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+
   const a = account.data;
+  const direct = !!(a?.available && a.connected && a.canUpload);
   const send = async () => {
     if (blocked) return toast.error(blocked);
     const stop = await tiktok.onProgress(setProgress);
@@ -346,19 +363,17 @@ function TikTokSend({ p, t, blocked, onSent }: { p: Publication; t: Target; bloc
       setProgress(null);
     }
   };
-  const connect = async () => {
-    setConnecting(true);
-    try {
-      const name = await tiktok.connect();
-      toast.ok(`TikTok conectado: ${name}`);
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setConnecting(false);
-      await invalidate("tiktok");
-    }
-  };
   const pct = progress ? Math.floor((progress.sent / Math.max(1, progress.total)) * 100) : 0;
+
+  if (!direct) {
+    return (
+      <div>
+        <Button size="sm" icon={<Upload size={13} />} onClick={() => void viaBrowser()}>
+          Enviar para o TikTok
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-2">
@@ -370,49 +385,29 @@ function TikTokSend({ p, t, blocked, onSent }: { p: Publication; t: Target; bloc
         </div>
       ) : (
         <div className="grid gap-2 rounded-md border border-line p-3 text-[13px]">
-          {!a?.connected ? (
-            <>
-              <p className="text-ink-muted">Para enviar daqui, conecte sua conta do TikTok. O navegador abre a página oficial do TikTok.</p>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="primary" disabled={connecting} onClick={() => void connect()}>
-                  {connecting ? "Aguardando o navegador…" : "Conectar TikTok"}
-                </Button>
-                {connecting && (
-                  <Button size="sm" variant="ghost" onClick={() => void tiktok.cancelConnect()}>
-                    Cancelar
-                  </Button>
-                )}
-                <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
-                  Fechar
-                </Button>
-              </div>
-            </>
+          <p className="text-ink-muted">
+            <span className="font-medium text-ink">Rascunho em {a.displayName || "sua conta"}:</span> {fileName(file)}
+            {size.data?.exists ? ` (${fmt.bytes(size.data.sizeBytes)})` : ""}. A legenda é copiada para você colar no app.
+          </p>
+          {progress ? (
+            <div className="flex items-center gap-2" aria-live="polite">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                <span className="block h-full rounded-full bg-tt transition-[width]" style={{ width: `${progress.stage === "processing" ? 100 : pct}%` }} />
+              </span>
+              <span className="text-xs tabular-nums text-ink-muted">{progress.stage === "processing" ? "TikTok processando…" : `${pct}%`}</span>
+            </div>
           ) : (
-            <>
-              <p className="text-ink-muted">
-                <span className="font-medium text-ink">Vai enviar ao TikTok:</span> o arquivo {fileName(file)}
-                {size.data?.exists ? ` (${fmt.bytes(size.data.sizeBytes)})` : ""}, para a conta{" "}
-                <span className="font-medium text-ink">{a.displayName || "conectada"}</span>, como rascunho. Nada é publicado: você termina
-                no app do TikTok. A legenda não vai junto; ela é copiada para você colar lá.
-              </p>
-              {progress ? (
-                <div className="flex items-center gap-2" aria-live="polite">
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-                    <span className="block h-full rounded-full bg-tt transition-[width]" style={{ width: `${progress.stage === "processing" ? 100 : pct}%` }} />
-                  </span>
-                  <span className="text-xs tabular-nums text-ink-muted">{progress.stage === "processing" ? "TikTok processando…" : `${pct}%`}</span>
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="primary" icon={<Upload size={13} />} onClick={() => void send()}>
-                    Enviar rascunho
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
-                    Cancelar
-                  </Button>
-                </div>
-              )}
-            </>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="primary" icon={<Upload size={13} />} onClick={() => void send()}>
+                Enviar rascunho
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void viaBrowser()}>
+                Pelo navegador
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                Cancelar
+              </Button>
+            </div>
           )}
         </div>
       )}
