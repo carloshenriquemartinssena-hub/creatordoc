@@ -226,6 +226,9 @@ do vendedor em `docs/LICENCAS.md`.
       teste até a aprovação); passo a passo do teste em docs/TIKTOK.md
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
       seguro e local)
+- [ ] Convide e ganhe (programa de indicação): ideia aprovada para quando o app
+      estiver pronto para distribuição; não construir antes do pedido
+      (docs/CONVIDE-E-GANHE.md)
 
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
