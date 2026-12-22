@@ -30,18 +30,20 @@ pub const SCOPES: &str = "user.info.basic,video.upload";
 /// Where the app listens for the end of the login, on this computer only.
 pub const REDIRECT_PORT: u16 = 47615;
 pub const REDIRECT_PATH: &str = "/callback";
-/// The redirect registered on TikTok for Developers, character for character:
-/// the callback page of the IMUNIXX site, which hands the code to the listener
-/// above (`http://localhost:47615/callback`, same query). A build can name
-/// another registered address in IMUNIXX_TIKTOK_REDIRECT_URI, such as that
-/// listener itself.
+/// The redirect registered on TikTok for Developers (Login Kit → Desktop),
+/// character for character: the listener above. TikTok only accepts localhost
+/// addresses for desktop apps, so the site's callback page cannot be used. A
+/// build can name another registered address in IMUNIXX_TIKTOK_REDIRECT_URI.
+pub const DEFAULT_REDIRECT: &str = "http://localhost:47615/callback";
+/// The callback page of the IMUNIXX site (kept for builds that set it).
+#[allow(dead_code)]
 pub const SITE_CALLBACK: &str = "https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/callback.html";
 
 pub fn redirect_uri() -> String {
     option_env!("IMUNIXX_TIKTOK_REDIRECT_URI")
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or(SITE_CALLBACK)
+        .unwrap_or(DEFAULT_REDIRECT)
         .to_string()
 }
 

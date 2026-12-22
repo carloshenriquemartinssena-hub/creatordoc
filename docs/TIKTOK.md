@@ -10,7 +10,7 @@ servidor nosso.
 - Plataforma: **Área de trabalho** (Desktop). O celular não usa a API: ele envia
   pelo compartilhamento do Android.
 - Redirect URI (Login Kit → Desktop):
-  `https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/callback.html`
+  `http://localhost:47615/callback` (o TikTok só aceita localhost para Desktop)
 - Termos de uso: `https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/termos.html`
 - Política de privacidade: `https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/privacidade.html`
 

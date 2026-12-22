@@ -19,7 +19,7 @@ fn auth_url_asks_only_for_profile_and_drafts() {
     assert!(u.contains("redirect_uri=http%3A%2F%2Flocalhost%3A47615%2Fcallback&"));
     assert!(u.contains("code_challenge=ch&code_challenge_method=S256"));
     assert!(!u.contains("video.publish"));
-    assert_eq!(redirect_uri(), "https://carloshenriquemartinssena-hub.github.io/creatordoc-releases/callback.html");
+    assert_eq!(redirect_uri(), "http://localhost:47615/callback");
 }
 
 #[test]
