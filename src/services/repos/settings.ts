@@ -31,6 +31,15 @@ export interface Settings {
   "ai.consents": Partial<Record<AiProvider, number>>;
   /** Suggestions the person set aside in Ideias sem fim (keys, newest last). */
   "suggestions.dismissed": string[];
+  /** What the Assistant may read and send with each question. */
+  "assistant.context": AssistantContextChoice;
+}
+
+export interface AssistantContextChoice {
+  profile: boolean;
+  contents: boolean;
+  ideas: boolean;
+  calendar: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -46,6 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "ai.active": null,
   "ai.consents": {},
   "suggestions.dismissed": [],
+  "assistant.context": { profile: true, contents: true, ideas: true, calendar: true },
 };
 
 export async function loadSettings(s: Session): Promise<Settings> {
