@@ -1,7 +1,7 @@
 import { BrandLockup } from "@/components/ui/Brand";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Compass, FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, Compass, FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { useRoute } from "@/app/router";
 import { useApp } from "@/app/session-context";
@@ -92,6 +92,8 @@ function BackupSection() {
   const { session, settings } = useApp();
   const invalidate = useInvalidate();
   const [confirm, setConfirm] = useState<{ path: string; label: string } | null>(null);
+  // The saved copies stay out of the way until someone asks for them.
+  const [showSaved, setShowSaved] = useState(false);
   const status = useQuery({ queryKey: ["app-status"], queryFn: native.appStatus, enabled: isDesktop });
   const backups = useQuery({ queryKey: qk.backups, queryFn: native.backupList, enabled: isDesktop });
 
@@ -159,17 +161,6 @@ function BackupSection() {
         <Button variant="primary" icon={<HardDrive size={14} />} onClick={() => create.mutate()} disabled={create.isPending}>
           Criar backup agora
         </Button>
-        {/* On Android the file picker returns content:// links the core can't open yet. */}
-        {!isAndroidApp && (
-          <Button icon={<Upload size={14} />} onClick={() => void pickFile()}>
-            Restaurar de um arquivo…
-          </Button>
-        )}
-        {status.data && !isAndroidApp && (
-          <Button variant="ghost" icon={<FolderSearch size={14} />} onClick={() => void native.revealInFolder(status.data.database.backupsDir)}>
-            Abrir pasta de backups
-          </Button>
-        )}
         <span className="ml-auto text-xs text-ink-faint">
           {last ? `Último backup em ${fmt.dateTime(last.createdAt)}` : "Nenhum backup criado ainda"}
         </span>
@@ -197,44 +188,77 @@ function BackupSection() {
         </Row>
       </div>
 
-      {list.length > 0 && (
-        <table className="mt-4 w-full text-sm">
-          <caption className="sr-only">Backups disponíveis</caption>
-          <thead>
-            <tr className="border-b border-line text-left text-xs text-ink-faint">
-              <th className="py-2 font-normal">Data</th>
-              <th className="py-2 font-normal">Tipo</th>
-              <th className="py-2 font-normal">Conteúdo</th>
-              <th className="py-2 text-right font-normal">Tamanho</th>
-              <th className="py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((b) => (
-              <tr key={b.path} className="group border-b border-line/60">
-                <td className="py-2 tabular">{fmt.dateTime(b.createdAt)}</td>
-                <td className="py-2 text-ink-muted">{BACKUP_KIND_LABEL[b.kind]}</td>
-                <td className="py-2 text-ink-muted tabular">{describeBackup(b)}</td>
-                <td className="py-2 text-right text-ink-muted tabular">{fmt.bytes(b.sizeBytes)}</td>
-                <td className="py-1.5 text-right">
-                  <span className="inline-flex gap-1 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                    <Button size="sm" variant="ghost" icon={<ShieldCheck size={13} />} onClick={() => void verify(b)}>
-                      Verificar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon={<RotateCcw size={13} />}
-                      onClick={() => setConfirm({ path: b.path, label: `${fmt.dateTime(b.createdAt)} (${describeBackup(b)})` })}
-                    >
-                      Restaurar
-                    </Button>
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-4 border-t border-line pt-3">
+        <button
+          type="button"
+          aria-expanded={showSaved}
+          aria-controls="saved-backups"
+          onClick={() => setShowSaved((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
+        >
+          {showSaved ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          Backups salvos e restauração
+          <span className="text-xs text-ink-faint tabular">({list.length})</span>
+        </button>
+      </div>
+
+      {showSaved && (
+        <div id="saved-backups" className="mt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* The restorer reads plain file paths; the Android picker hands back content:// links. */}
+            {!isAndroidApp && (
+              <Button size="sm" icon={<Upload size={13} />} onClick={() => void pickFile()}>
+                Restaurar de um arquivo…
+              </Button>
+            )}
+            {status.data && !isAndroidApp && (
+              <Button size="sm" variant="ghost" icon={<FolderSearch size={13} />} onClick={() => void native.revealInFolder(status.data.database.backupsDir)}>
+                Abrir pasta de backups
+              </Button>
+            )}
+          </div>
+          {list.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-faint">Nenhum backup salvo ainda.</p>
+          ) : (
+            <table className="mt-3 w-full text-sm">
+              <caption className="sr-only">Backups disponíveis</caption>
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-faint">
+                  <th className="py-2 font-normal">Data</th>
+                  <th className="py-2 font-normal">Tipo</th>
+                  <th className="py-2 font-normal">Conteúdo</th>
+                  <th className="py-2 text-right font-normal">Tamanho</th>
+                  <th className="py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((b) => (
+                  <tr key={b.path} className="group border-b border-line/60">
+                    <td className="py-2 tabular">{fmt.dateTime(b.createdAt)}</td>
+                    <td className="py-2 text-ink-muted">{BACKUP_KIND_LABEL[b.kind]}</td>
+                    <td className="py-2 text-ink-muted tabular">{describeBackup(b)}</td>
+                    <td className="py-2 text-right text-ink-muted tabular">{fmt.bytes(b.sizeBytes)}</td>
+                    <td className="py-1.5 text-right">
+                      <span className="inline-flex gap-1 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                        <Button size="sm" variant="ghost" icon={<ShieldCheck size={13} />} onClick={() => void verify(b)}>
+                          Verificar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={<RotateCcw size={13} />}
+                          onClick={() => setConfirm({ path: b.path, label: `${fmt.dateTime(b.createdAt)} (${describeBackup(b)})` })}
+                        >
+                          Restaurar
+                        </Button>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       )}
 
       <Dialog
