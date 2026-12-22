@@ -222,6 +222,8 @@ do vendedor em `docs/LICENCAS.md`.
       instalador do Android, permissão de instalar apps); links da tela liberados
       (`opener:allow-default-urls`)
 - [x] Backups salvos recolhidos em Configurações
+- [x] 0.9.1: conexão com o TikTok ativada com as chaves do sandbox (só contas de
+      teste até a aprovação); passo a passo do teste em docs/TIKTOK.md
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
       seguro e local)
 
