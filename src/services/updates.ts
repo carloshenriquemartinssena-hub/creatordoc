@@ -67,7 +67,7 @@ export async function checkForUpdates({ silent = false } = {}): Promise<void> {
   set({ status: "checking" });
   try {
     if (isAndroidApp) {
-      // No installer inside the app on Android: read latest.json and offer the APK.
+      // Android: read latest.json; installUpdate downloads the APK and opens the installer.
       const [latest, status] = await Promise.all([
         native.call<{ version: string; notes: string; date: string | null }>("update_latest"),
         native.appStatus(),
