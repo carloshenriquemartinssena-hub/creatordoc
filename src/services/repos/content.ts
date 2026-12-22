@@ -23,6 +23,18 @@ export const STAGE_LABEL: Record<Stage, string> = {
   published: "Publicado",
 };
 
+/** What each stage means, in plain words (column tooltips and empty columns). */
+export const STAGE_HINT: Record<Stage, string> = {
+  backlog: "Ideias de vídeo que ainda vão ser avaliadas.",
+  approved: "Ideias que você decidiu fazer.",
+  scripting: "Escrevendo o roteiro ou o que vai falar.",
+  recording: "Prontas para gravar ou sendo gravadas.",
+  editing: "Gravadas, em edição.",
+  review: "Editadas; falta conferir antes de publicar.",
+  ready: "Tudo pronto, esperando o dia de publicar.",
+  published: "Já foram ao ar.",
+};
+
 /** Calendar status. Derived from the stage (and the schedule) — see ADR 0003. */
 export const CONTENT_STATUSES = [
   "idea",

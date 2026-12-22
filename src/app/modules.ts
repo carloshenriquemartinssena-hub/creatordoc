@@ -363,6 +363,11 @@ export const STATUS_LABEL: Record<ModuleStatus, string> = {
 /** Shown on the short menu, in this order. */
 export const ESSENTIAL_ORDER: ModuleId[] = ["overview", "assistant", "ideavault", "suggestions", "production", "calendar", "publisher"];
 
+/** The explanation part of a hint ("Visão geral — seu ritmo…" → "seu ritmo…"). */
+export function hintText(m: ModuleDef): string {
+  return m.hint.split(" — ").pop() ?? "";
+}
+
 export function moduleById(id: string): ModuleDef {
   return MODULES.find((m) => m.id === id) ?? MODULES[0]!;
 }

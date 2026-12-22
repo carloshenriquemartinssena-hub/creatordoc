@@ -441,7 +441,7 @@ function HelpSection() {
       ? `Você concluiu o tour em ${fmt.date(rec.at)}.`
       : rec?.status === "closed"
         ? `Você parou no passo ${rec.step + 1} de ${TOUR_STEPS.length}.`
-        : "Sete passos curtos sobre onde fica cada coisa. Feche quando quiser.";
+        : "Oito passos curtos sobre onde fica cada coisa. Feche quando quiser.";
   return (
     <div>
       <Row label="Tour guiado" hint={hint}>
@@ -577,22 +577,28 @@ function FeaturesSection() {
   );
 }
 
+/** What most people need, always open. */
 const NAV = [
   { id: "general", label: "Geral" },
   { id: "profile", label: "Perfil do criador" },
   { id: "notifications", label: "Notificações" },
   { id: "sync", label: "Sincronização" },
+  { id: "ai", label: "Conexões de IA" },
   { id: "tiktok", label: "TikTok" },
+  { id: "help", label: "Ajuda" },
+];
+
+/** The rest, folded under "Avançado"; a link straight to one of them opens it. */
+const ADVANCED = [
+  { id: "updates", label: "Atualizações" },
   { id: "backup", label: "Backup e restauração" },
   { id: "export", label: "Exportar dados" },
-  { id: "ai", label: "Conexões de IA" },
   { id: "features", label: "Recursos e custos" },
   { id: "license", label: "Licença" },
-  { id: "updates", label: "Atualizações" },
   { id: "policy", label: "Avisos e uso" },
-  { id: "help", label: "Ajuda" },
   { id: "about", label: "Sobre" },
 ];
+const isAdvanced = (id: string | undefined) => !!id && ADVANCED.some((a) => a.id === id);
 
 export function Settings() {
   const { session, settings } = useApp();
@@ -600,9 +606,12 @@ export function Settings() {
   const route = useRoute();
   const scroller = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(route.item ?? "general");
+  const [advanced, setAdvanced] = useState(isAdvanced(route.item));
 
   useEffect(() => {
     if (!route.item) return;
+    if (isAdvanced(route.item)) setAdvanced(true);
+    setCurrent(route.item);
     const go = () => document.getElementById(route.item!)?.scrollIntoView({ block: "start" });
     go();
     // Sections above may still be loading their data; land again once they have.
@@ -626,6 +635,23 @@ export function Settings() {
               className={cn(
                 "flex h-[28px] items-center rounded-ctl px-2 text-[13px] transition-colors",
                 current === n.id ? "bg-active text-ink" : "text-ink-muted hover:bg-hover hover:text-ink",
+              )}
+            >
+              {n.label}
+            </a>
+          ))}
+          <div className="mt-3 mb-1 px-2 text-[11.5px] font-medium text-ink-faint max-md:hidden">Avançado</div>
+          {ADVANCED.map((n) => (
+            <a
+              key={n.id}
+              href={`#/settings/${n.id}`}
+              onClick={() => {
+                setCurrent(n.id);
+                setAdvanced(true);
+              }}
+              className={cn(
+                "flex h-[28px] items-center rounded-ctl px-2 text-[13px] transition-colors",
+                current === n.id ? "bg-active text-ink" : "text-ink-faint hover:bg-hover hover:text-ink",
               )}
             >
               {n.label}
@@ -665,6 +691,20 @@ export function Settings() {
                   ]}
                 />
               </Row>
+              <Row label="Menu" hint="O menu curto mostra o essencial; as outras ferramentas ficam em Mais ferramentas. Nada é desligado.">
+                <Segmented
+                  label="Ferramentas no menu"
+                  value={settings["nav.allTools"] ? "all" : "short"}
+                  onChange={async (v) => {
+                    await saveSetting(session, "nav.allTools", v === "all");
+                    await invalidate("settings");
+                  }}
+                  options={[
+                    { value: "short", label: "Essencial" },
+                    { value: "all", label: "Todas as ferramentas" },
+                  ]}
+                />
+              </Row>
             </Section>
             <Section
               id="profile"
@@ -688,23 +728,6 @@ export function Settings() {
               <SyncSection />
             </Section>
             <Section
-              id="tiktok"
-              title="TikTok"
-              description="Opcional. Mande o vídeo pronto do Publisher para os rascunhos do TikTok e termine a publicação no app do TikTok."
-            >
-              <TikTokSection />
-            </Section>
-            <Section
-              id="backup"
-              title="Backup e restauração"
-              description="Backups são cópias completas e verificadas do seu banco de dados. Restaurar nunca apaga nada sem antes guardar uma cópia do estado atual."
-            >
-              <BackupSection />
-            </Section>
-            <Section id="export" title="Exportar dados" description="Seus dados são seus. Leve tudo para onde quiser, a qualquer momento.">
-              <ExportSection />
-            </Section>
-            <Section
               id="ai"
               title="Conexões de IA"
               description="Opcional. Sem IA, todas as revisões e análises funcionam. Com uma IA conectada, o Preflight também escreve aberturas, sugere títulos e simula as personas do seu público, usando o seu perfil como contexto. Você vê o que é enviado antes de enviar."
@@ -712,35 +735,70 @@ export function Settings() {
               <AiSection />
             </Section>
             <Section
-              id="features"
-              title="Recursos e custos"
-              description="O IMUNIXX não tem mensalidade nem custos escondidos. Cada recurso diz se funciona só no seu computador ou se fala com algum serviço externo, e quem pagaria por isso."
+              id="tiktok"
+              title="TikTok"
+              description="Opcional. Mande o vídeo pronto do Publisher para os rascunhos do TikTok e termine a publicação no app do TikTok."
             >
-              <FeaturesSection />
-            </Section>
-            <Section id="license" title="Licença">
-              <LicenseSection />
-            </Section>
-            <Section
-              id="updates"
-              title="Atualizações"
-              description="Novas versões e módulos chegam sem custo. Você decide quando instalar."
-            >
-              <UpdatesBlock />
-            </Section>
-            <Section
-              id="policy"
-              title="Avisos e uso"
-              description="O que o IMUNIXX faz e não faz, o que é sua responsabilidade e como seus dados são tratados."
-            >
-              <PolicySection />
+              <TikTokSection />
             </Section>
             <Section id="help" title="Ajuda" description="Um passeio pelas telas principais e os atalhos que poupam cliques.">
               <HelpSection />
             </Section>
-            <Section id="about" title="Sobre o IMUNIXX">
-              <AboutSection />
-            </Section>
+            <div className="mt-2 border-t border-line pt-6">
+              <button
+                type="button"
+                onClick={() => setAdvanced(!advanced)}
+                aria-expanded={advanced}
+                className="flex w-full items-start gap-2 text-left"
+              >
+                <ChevronDown size={16} className={cn("mt-0.5 shrink-0 text-ink-faint transition-transform", !advanced && "-rotate-90")} aria-hidden />
+                <span>
+                  <span className="block text-[15px] font-semibold">Avançado</span>
+                  <span className="block text-xs text-ink-faint">Atualizações, backup, exportar dados, recursos e custos, licença, avisos e sobre.</span>
+                </span>
+              </button>
+            </div>
+            {advanced && (
+              <>
+              <Section
+                id="updates"
+                title="Atualizações"
+                description="Novas versões e módulos chegam sem custo. Você decide quando instalar."
+              >
+                <UpdatesBlock />
+              </Section>
+              <Section
+                id="backup"
+                title="Backup e restauração"
+                description="Backups são cópias completas e verificadas do seu banco de dados. Restaurar nunca apaga nada sem antes guardar uma cópia do estado atual."
+              >
+                <BackupSection />
+              </Section>
+              <Section id="export" title="Exportar dados" description="Seus dados são seus. Leve tudo para onde quiser, a qualquer momento.">
+                <ExportSection />
+              </Section>
+              <Section
+                id="features"
+                title="Recursos e custos"
+                description="O IMUNIXX não tem mensalidade nem custos escondidos. Cada recurso diz se funciona só no seu computador ou se fala com algum serviço externo, e quem pagaria por isso."
+              >
+                <FeaturesSection />
+              </Section>
+              <Section id="license" title="Licença">
+                <LicenseSection />
+              </Section>
+              <Section
+                id="policy"
+                title="Avisos e uso"
+                description="O que o IMUNIXX faz e não faz, o que é sua responsabilidade e como seus dados são tratados."
+              >
+                <PolicySection />
+              </Section>
+              <Section id="about" title="Sobre o IMUNIXX">
+                <AboutSection />
+              </Section>
+              </>
+            )}
           </div>
         </div>
       </div>
