@@ -228,6 +228,9 @@ do vendedor em `docs/LICENCAS.md`.
       direto para rascunhos só para as contas de teste do sandbox
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
       seguro e local)
+- [ ] Convide e ganhe (programa de indicação): ideia aprovada para quando o app
+      estiver pronto para distribuição; não construir antes do pedido
+      (docs/CONVIDE-E-GANHE.md)
 
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)

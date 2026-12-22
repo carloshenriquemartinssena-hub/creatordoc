@@ -6,7 +6,8 @@
 > `docs/ROADMAP.md` (o que está pronto e o que vem a seguir),
 > `docs/DESIGN.md` (design system), `docs/adr/` (decisões de arquitetura),
 > `docs/RELEASING.md` (publicar versões), `docs/STORE.md` (Microsoft Store),
-> `docs/LICENCAS.md` (venda e entrega de licenças) e
+> `docs/LICENCAS.md` (venda e entrega de licenças), `docs/CONVIDE-E-GANHE.md`
+> (programa de indicação aprovado para depois) e
 > `docs/PREFLIGHT-METHODOLOGY.md` (critérios do Creator Preflight).
 
 ## O produto
