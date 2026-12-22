@@ -67,6 +67,7 @@ export type FeatureId =
   | "content_strategy"
   | "creator_experiments"
   | "ai_assist"
+  | "ai_assistant_chat"
   | "app_updates"
   | "feedback"
   | "license"
@@ -257,6 +258,17 @@ export const FEATURES: readonly FeatureDef[] = [
   {
     id: "ai_assist",
     name: "Sugestões com IA e simulação de personas",
+    stage: "P",
+    costClasses: ["A", "B"],
+    released: true,
+    requires: ["desktop", "ai_provider"],
+    services: ["IA escolhida pelo usuário: OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini"],
+    userCharges: "Só se o usuário escolher um modelo pago no provedor que conectou",
+    releaseRequirements: [],
+  },
+  {
+    id: "ai_assistant_chat",
+    name: "Assistente (conversa com a IA dentro do app)",
     stage: "P",
     costClasses: ["A", "B"],
     released: true,
