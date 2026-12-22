@@ -33,12 +33,20 @@ cp src-tauri/android/MainActivity.kt "$activity"
 cp src-tauri/android/GoogleAuthPlugin.kt "$(dirname "$activity")/GoogleAuthPlugin.kt"
 # The person's files on the phone: picker, gallery, sharing (docs/ANDROID.md).
 cp src-tauri/android/MediaPlugin.kt "$(dirname "$activity")/MediaPlugin.kt"
+# Updates inside the app (docs/ANDROID.md): the APK is downloaded to the cache and
+# handed to Android's installer through the template's FileProvider.
+manifest="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
+grep -q 'androidx.core.content.FileProvider' "$manifest" && grep -q '<cache-path' src-tauri/gen/android/app/src/main/res/xml/file_paths.xml || {
+  echo "::error::The generated Android project has no FileProvider for the cache; in-app updates need it." >&2; exit 1; }
+grep -q 'REQUEST_INSTALL_PACKAGES' "$manifest" ||
+  sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' "$manifest"
+grep -q 'REQUEST_INSTALL_PACKAGES' "$manifest" || { echo "::error::Could not add REQUEST_INSTALL_PACKAGES to $manifest." >&2; exit 1; }
 gradle_app="src-tauri/gen/android/app/build.gradle.kts"
 test -f "$gradle_app" || { echo "::error::tauri android init did not create $gradle_app." >&2; exit 1; }
 printf '\ndependencies {\n    implementation("com.google.android.gms:play-services-auth:21.3.0")\n}\n' >> "$gradle_app"
 # The core finds the plugins by name, so the release shrinker must keep them.
 printf '\n-keep class app.imunixx.android.GoogleAuthPlugin { *; }\n-keep class app.imunixx.android.AuthorizeArgs { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
-printf -- '-keep class app.imunixx.android.MediaPlugin { *; }\n-keep class app.imunixx.android.PickArgs { *; }\n-keep class app.imunixx.android.UriArgs { *; }\n-keep class app.imunixx.android.ShareArgs { *; }\n-keep class app.imunixx.android.SaveImageArgs { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
+printf -- '-keep class app.imunixx.android.MediaPlugin { *; }\n-keep class app.imunixx.android.PickArgs { *; }\n-keep class app.imunixx.android.UriArgs { *; }\n-keep class app.imunixx.android.ShareArgs { *; }\n-keep class app.imunixx.android.SaveImageArgs { *; }\n-keep class app.imunixx.android.InstallArgs { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
 
 CREATORDOC_DEV_FEATURES=0 pnpm tauri android build --apk --ci --target aarch64 armv7 x86_64
 

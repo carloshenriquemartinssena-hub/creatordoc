@@ -356,16 +356,17 @@ function UpdatesBlock() {
               {u.notes && <p className="mt-1 line-clamp-4 text-xs whitespace-pre-line text-ink-muted">{u.notes}</p>}
               <p className="mt-1 text-xs text-ink-faint">
                 {isAndroidApp
-                  ? "O IMUNIXX faz um backup e o navegador baixa a versão nova. Toque no download para instalar por cima desta: seus dados continuam."
+                  ? "O IMUNIXX faz um backup, baixa a versão nova e abre o instalador do Android. Toque em Atualizar (ou Instalar) nele: seus dados continuam."
                   : "Antes de instalar, o IMUNIXX faz um backup dos seus dados. O app reinicia ao final."}
               </p>
+              {u.problem && <p className="mt-1 text-xs text-danger">{u.problem}</p>}
             </>
           )}
           {u.status === "installing" && (
             <span className="text-ink-muted">
               {u.step === "backup" && "Fazendo backup dos seus dados…"}
               {u.step === "download" && `Baixando a atualização${u.progress != null ? ` · ${Math.round(u.progress * 100)}%` : "…"}`}
-              {u.step === "install" && "Instalando e reiniciando…"}
+              {u.step === "install" && (isAndroidApp ? "Abrindo o instalador do Android…" : "Instalando e reiniciando…")}
             </span>
           )}
         </div>

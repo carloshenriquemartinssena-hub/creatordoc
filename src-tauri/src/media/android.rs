@@ -40,7 +40,9 @@ async fn run<T: DeserializeOwned + Send + 'static, A: Serialize + Send + 'static
 }
 
 fn friendly(m: &str) -> String {
-    if m.contains("tiktok_missing") {
+    if m.contains("unknown_sources") {
+        "Permita que o IMUNIXX instale atualizações (a tela de permissão do Android abriu) e toque em Atualizar de novo. Se ela não abriu: Configurações do Android → Apps → IMUNIXX → Instalar apps desconhecidos.".into()
+    } else if m.contains("tiktok_missing") {
         "O app do TikTok não está instalado neste celular.".into()
     } else if m.contains("no_app") {
         "Nenhum app deste celular abre esse arquivo.".into()
@@ -143,4 +145,14 @@ pub async fn save_image(app: &AppHandle, path: &std::path::Path, name: &str) -> 
     run::<Done, _>(app, "saveImage", SaveArgs { path: path.to_string_lossy().into_owned(), name: name.into() })
         .await
         .map(|_| ())
+}
+
+#[derive(Serialize)]
+struct InstallArgs {
+    path: String,
+}
+
+/// Opens Android's installer on an APK in the app's cache.
+pub async fn install_apk(app: &AppHandle, path: &std::path::Path) -> AppResult<()> {
+    run::<Done, _>(app, "installApk", InstallArgs { path: path.to_string_lossy().into_owned() }).await.map(|_| ())
 }
