@@ -25,7 +25,10 @@ export function streamChat(request: AiRequest, onPiece: (text: string) => void):
       if (ev.payload.id === id) onPiece(ev.payload.text);
     });
     try {
-      return await native.call<AiCompletion>("ai_chat_stream", { request, streamId: id });
+      const call = native.call<AiCompletion>("ai_chat_stream", { request, streamId: id });
+      // Parar tocado antes de a resposta começar.
+      if (stopped) void native.call("ai_chat_stop", { streamId: id }).catch(() => {});
+      return await call;
     } finally {
       unlisten();
     }
@@ -33,7 +36,6 @@ export function streamChat(request: AiRequest, onPiece: (text: string) => void):
   return {
     done,
     stop: () => {
-      if (stopped) return;
       stopped = true;
       void native.call("ai_chat_stop", { streamId: id }).catch(() => {});
     },
