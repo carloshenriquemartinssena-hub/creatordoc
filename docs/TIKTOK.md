@@ -41,3 +41,24 @@ e a seção TikTok diz que a conexão ainda não está ativada nesta versão (o 
    progresso; o aviso para terminar no app do TikTok.
 3. No app do TikTok: o vídeo na caixa de entrada (notificação), pronto para editar e
    publicar.
+
+## 5. Como testar (sandbox)
+As chaves entram no app na hora da compilação: uma versão lançada antes de salvar os
+segredos continua sem o TikTok. Depois de salvar, é preciso lançar uma versão nova.
+
+No TikTok for Developers, com o app em **Sandbox**:
+1. **Target users**: adicione a conta do TikTok que vai testar (só ela consegue conectar).
+2. Confira se o sandbox tem os mesmos produtos (Login Kit e Content Posting API), os
+   escopos `user.info.basic` e `video.upload` e a Redirect URI do item 1.
+
+No computador (Windows), com a versão nova:
+1. **Configurações → TikTok → Conectar TikTok**; o navegador abre o TikTok; entre com
+   a conta de teste e autorize. A seção mostra o nome e a foto da conta.
+2. **Publisher**: uma publicação com destino TikTok e um vídeo do computador →
+   **Enviar para o TikTok** → **Enviar rascunho**.
+3. No celular, abra o app do TikTok com a mesma conta: o vídeo chega na caixa de
+   entrada (notificação) como rascunho. Termine e publique por lá.
+
+No celular (Android) não há login: **Enviar para o TikTok**, no Publisher, abre o app
+do TikTok pelo compartilhamento do Android com o vídeo, e o texto fica copiado. Isso
+funciona sem as chaves.
