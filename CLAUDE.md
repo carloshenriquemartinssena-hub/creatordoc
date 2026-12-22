@@ -108,6 +108,13 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   (`src-tauri/src/tiktok/`), envio só para rascunhos. Arquivo do celular é
   `content://…#nome`: use `fileNameOf`/`isPhoneFile` (`src/lib/files.ts`) e confira
   o arquivo só no aparelho dono dele. Reqwest sempre por `crate::net::builder()`.
+- Assistente (ADR 0018): conversas em `assistant_threads/messages`; o contexto só
+  sai das fontes que o usuário marcou (`src/services/assistant/context.ts`) e as
+  mudanças sugeridas pela IA (blocos ```imunixx) só são aplicadas com um toque,
+  nunca apagam. Streaming pelo comando `ai_chat_stream` (evento `ai:stream`).
+- Interface: módulo novo em `src/app/modules.ts` com `essential`, `hint` (explicação
+  em português) e `help` ("Para que serve?"). Configurações: seção nova em `NAV`
+  (essencial) ou `ADVANCED`. Não rode o Prettier (o projeto não usa).
 - Commits pequenos e descritivos; atualize `docs/ROADMAP.md` ao concluir algo.
 
 ## Como trabalhar (spec §23)

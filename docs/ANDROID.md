@@ -28,7 +28,7 @@ Decisão registrada no ADR 0014.
 | Recurso | Motivo | O que a tela mostra |
 |---|---|---|
 | Conexões de IA | O Android não tem um cofre de senhas do sistema que o app use com segurança hoje (a biblioteca existente se declara experimental). Chave de IA nunca vai para o banco. | Aviso em Ajustes → Conexões de IA e nas ações de IA |
-| Atualização automática | O atualizador assinado é do Windows. No Android a versão nova é baixada do GitHub e instalada por cima (os dados ficam). | Ajustes → Atualizações abre a página de versões |
+| Atualização automática | O atualizador assinado é do Windows. No Android o app baixa o APK da versão nova (GitHub Releases), confere o arquivo e abre o instalador do Android por cima (os dados ficam). | Configurações → Avançado → Atualizações → Atualizar. Na primeira vez o Android pede a permissão "instalar apps desconhecidos" para o IMUNIXX. Quem está na 0.8.0 instala a 0.9.0 uma vez pelo navegador (o botão antigo não funcionava). |
 | Restaurar de um arquivo escolhido / abrir pasta | O restaurador lê caminhos de arquivo comuns, não links `content://`; o Android não tem "mostrar na pasta". | Botões escondidos |
 | Conectar a conta do TikTok | O login do TikTok no Android exige o SDK deles (ADR 0017). Não faz falta: o envio usa o compartilhamento do Android. | Ajustes → TikTok explica |
 
@@ -80,4 +80,6 @@ o app e pode ser publicada (por exemplo para conferência do download).
    (sempre a versão mais nova) ou, na página de versões, `IMUNIXX_x.y.z_android.apk`.
 2. O Android pergunta se o navegador pode instalar apps de fontes
    desconhecidas: permita só para esse download.
-3. Abra o IMUNIXX. Para atualizar, repita com a versão nova (os dados ficam).
+3. Abra o IMUNIXX. Da 0.9.0 em diante, atualize pelo próprio app (Configurações →
+   Avançado → Atualizações); também dá para repetir o download com a versão nova
+   (os dados ficam).
