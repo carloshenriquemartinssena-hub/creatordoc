@@ -14,6 +14,13 @@ export interface PolicySection {
 export const POLICY_SUMMARY =
   "O IMUNIXX ajuda você a organizar, revisar e decidir. Ele não promete resultados e não envia nada para fora do seu computador sem você pedir.";
 
+/** The notice in three sentences, for the first start; the full text is one tap away. */
+export const POLICY_SHORT = [
+  "O IMUNIXX ajuda você a organizar, revisar e decidir; ele não promete visualizações, seguidores nem resultados.",
+  "Seus dados ficam com você: nada sai do aparelho sem você pedir, e antes de usar uma IA externa você vê o que vai ser enviado.",
+  "Você responde pelo que publica, como direitos autorais, publicidade e as regras de cada rede.",
+];
+
 export const POLICY_SECTIONS: PolicySection[] = [
   {
     title: "O que o IMUNIXX faz",

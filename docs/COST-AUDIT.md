@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.8.0
+# Auditoria de custo — IMUNIXX 0.9.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -6,9 +6,9 @@
 
 ## Resumo
 
-- Recursos registrados: 29 (22 liberados, 7 desativados).
+- Recursos registrados: 30 (23 liberados, 7 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
-- **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, IA de provedor externo.
+- **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, Assistente (conversa com a IA dentro do app), IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
 
 ## Recursos
@@ -30,6 +30,7 @@
 | Séries e lacunas do catálogo | P | A (Totalmente local) | liberado | — |
 | Experimentos de conteúdo | P | A (Totalmente local) | liberado | — |
 | Sugestões com IA e simulação de personas | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | IA escolhida pelo usuário: OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini |
+| Assistente (conversa com a IA dentro do app) | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | IA escolhida pelo usuário: OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini |
 | Atualizações do aplicativo | v1 | C (Serviço externo com acesso gratuito) | liberado | GitHub Releases (repositório público de instaladores, gratuito) |
 | Licença vitalícia e teste grátis de 15 dias | v1 | A (Totalmente local) + C (Serviço externo com acesso gratuito) | liberado | Chave de licença conferida no próprio computador (assinatura digital, sem internet); Microsoft Store, só nas cópias instaladas pela Store: o Windows informa a licença (gratuito) |
 | Sincronização entre celular e computador | Sync | C (Serviço externo com acesso gratuito) | liberado | Google OAuth (login com a conta Google do próprio usuário, permissão drive.appdata); Google Drive API: pasta oculta do IMUNIXX no Drive do usuário (gratuito; ocupa o espaço da conta dele) |
@@ -67,6 +68,7 @@
 ## Preço de APIs e cobranças ao usuário
 
 - Sugestões com IA e simulação de personas (liberado): Só se o usuário escolher um modelo pago no provedor que conectou
+- Assistente (conversa com a IA dentro do app) (liberado): Só se o usuário escolher um modelo pago no provedor que conectou
 - IA de provedor externo (liberado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
 - Reaproveitador de conteúdo (texto) (desativado): Só se o usuário escolher um provedor de IA externo pago
 - Sugestões de hashtags (desativado): Só se o usuário escolher um provedor de IA externo pago

@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { ANDROID_APK_URL } from "@/app/links";
-import { isAndroidApp, isDesktop, native, openExternal } from "./native";
+import { isAndroidApp, isDesktop, native } from "./native";
 
 /**
  * App updates (class C: free GitHub Releases, ADR 0006). The check asks the
@@ -12,7 +11,7 @@ export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "current"; checkedAt: number }
-  | { status: "available"; version: string; notes: string; date: string | null }
+  | { status: "available"; version: string; notes: string; date: string | null; problem?: string }
   | { status: "installing"; progress: number | null; step: "backup" | "download" | "install" }
   | { status: "error"; message: string };
 
@@ -68,7 +67,7 @@ export async function checkForUpdates({ silent = false } = {}): Promise<void> {
   set({ status: "checking" });
   try {
     if (isAndroidApp) {
-      // No installer inside the app on Android: read latest.json and offer the APK.
+      // Android: read latest.json; installUpdate downloads the APK and opens the installer.
       const [latest, status] = await Promise.all([
         native.call<{ version: string; notes: string; date: string | null }>("update_latest"),
         native.appStatus(),
@@ -103,14 +102,37 @@ export async function checkForUpdates({ silent = false } = {}): Promise<void> {
  */
 export async function installUpdate(): Promise<void> {
   if (isAndroidApp) {
-    // A backup first, then the browser downloads the APK; installing it over this
-    // copy keeps the data (same signature). The download notification opens it.
+    // A backup first; then the core downloads the APK of the version found and
+    // opens Android's installer. Installing over this copy keeps the data
+    // (same signature). No trip to GitHub in the browser.
+    if (state.status !== "available") return;
+    const version = state.version;
+    const back = { ...state, problem: undefined };
+    let unlisten: (() => void) | null = null;
     try {
-      await native.backupCreate();
+      set({ status: "installing", progress: null, step: "backup" });
+      try {
+        await native.backupCreate();
+      } catch (e) {
+        console.warn("backup before update failed:", e);
+      }
+      set({ status: "installing", progress: 0, step: "download" });
+      const { listen } = await import("@tauri-apps/api/event");
+      unlisten = await listen<{ received: number; total: number | null }>("update:download", (ev) => {
+        const { received, total } = ev.payload;
+        set({ status: "installing", progress: total ? received / total : null, step: "download" });
+      });
+      await native.call("update_install_apk", { version });
+      // Android's installer is on screen now; if the person cancels it, the
+      // button is still here to try again.
+      set(back);
     } catch (e) {
-      console.warn("backup before update failed:", e);
+      console.warn("android update failed:", e);
+      // The offer stays, with what went wrong: a second tap tries again.
+      set({ ...back, problem: e instanceof Error ? e.message : String(e) });
+    } finally {
+      unlisten?.();
     }
-    openExternal(ANDROID_APK_URL);
     return;
   }
   if (!pending) return;

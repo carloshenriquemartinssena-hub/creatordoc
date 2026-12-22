@@ -209,6 +209,22 @@ do vendedor em `docs/LICENCAS.md`.
       no Carousel Studio e slides na galeria
 - [x] Termos de uso e política de privacidade com TikTok no site
 
+### Atualização 0.9.0 — Assistente, interface amigável e atualização no celular
+- [x] **Assistente** (ADR 0018, `src/modules/assistant/`, `src-tauri/src/ai/stream.rs`):
+      conversa com a IA conectada, respostas aos poucos com Parar, fontes escolhidas
+      pelo usuário com "vai enviar", ações sugeridas aplicadas com um toque, conversas
+      sincronizadas com exclusão lógica (migração 0009)
+- [x] **Interface amigável**: menu curto com "Mais ferramentas" (opção para mostrar
+      tudo), explicações em português dos nomes, "Para que serve?" em cada tela,
+      Overview para iniciantes, aviso inicial curto, Configurações com Avançado
+      recolhido, etapas explicadas, tour atualizado
+- [x] **Android**: atualização baixada e instalada dentro do app (backup antes,
+      instalador do Android, permissão de instalar apps); links da tela liberados
+      (`opener:allow-default-urls`)
+- [x] Backups salvos recolhidos em Configurações
+- [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
+      seguro e local)
+
 ## Fase 2 — Workflow
 - [x] Asset Manager · Templates · Notificações locais · tema claro (0.4.0)
 - [x] Sincronização entre celular e computador pelo Google Drive do usuário

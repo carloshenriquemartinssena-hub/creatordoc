@@ -1,29 +1,32 @@
 //! AI connections: keys go into the OS vault and never come back out to the
 //! frontend; requests start only from a user action (docs/adr/0009).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 use serde_json::json;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::ai::oauth::{self, Callback};
 use crate::ai::vault::{check_key_shape, OsVault, SecretStore};
-use crate::ai::{self, Completion, CompletionRequest, ModelInfo, Provider};
+use crate::ai::{self, stream, Completion, CompletionRequest, ModelInfo, Provider};
 use crate::error::{AppError, AppResult};
 
 pub struct AiState {
     vault: Box<dyn SecretStore>,
     /// Cancels the sign-in that is waiting for the browser, if any.
     pending: Mutex<Option<Arc<AtomicBool>>>,
+    /// Answers being written right now, by the id the screen gave them, so
+    /// "Parar" can stop one.
+    streams: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 impl AiState {
     pub fn new() -> Self {
-        Self { vault: Box::new(OsVault), pending: Mutex::new(None) }
+        Self { vault: Box::new(OsVault), pending: Mutex::new(None), streams: Mutex::new(HashMap::new()) }
     }
 
     fn key(&self, p: Provider) -> AppResult<Option<String>> {
@@ -158,4 +161,43 @@ pub async fn ai_complete(state: State<'_, Arc<AiState>>, request: CompletionRequ
     }
     let client = ai::client().map_err(AppError::Other)?;
     ai::complete(&client, &request, key.as_deref()).await.map_err(AppError::Other)
+}
+
+#[derive(Clone, Serialize)]
+struct StreamPiece<'a> {
+    id: &'a str,
+    text: &'a str,
+}
+
+/// The Assistant: sends a conversation and emits `ai:stream` with each piece
+/// of the answer as the model writes it. Resolves with the whole answer.
+#[tauri::command]
+pub async fn ai_chat_stream(app: AppHandle, state: State<'_, Arc<AiState>>, request: CompletionRequest, stream_id: String) -> AppResult<Completion> {
+    if stream_id.is_empty() || stream_id.len() > 64 {
+        return Err(AppError::Invalid("Identificador de resposta inválido.".into()));
+    }
+    let key = state.key(request.provider)?;
+    if request.provider.needs_key() && key.is_none() {
+        return Err(AppError::Invalid("Conecte este provedor em Configurações → Conexões de IA.".into()));
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    state.streams.lock().unwrap().insert(stream_id.clone(), stop.clone());
+    let result = async {
+        let client = stream::client()?;
+        let id = stream_id.as_str();
+        stream::run(&client, &request, key.as_deref(), &|| stop.load(Ordering::SeqCst), &mut |text| {
+            let _ = app.emit("ai:stream", StreamPiece { id, text });
+        })
+        .await
+    }
+    .await;
+    state.streams.lock().unwrap().remove(&stream_id);
+    result.map_err(AppError::Other)
+}
+
+#[tauri::command]
+pub fn ai_chat_stop(state: State<'_, Arc<AiState>>, stream_id: String) {
+    if let Some(stop) = state.streams.lock().unwrap().get(&stream_id) {
+        stop.store(true, Ordering::SeqCst);
+    }
 }

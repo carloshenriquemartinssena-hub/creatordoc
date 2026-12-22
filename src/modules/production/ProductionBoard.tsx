@@ -13,6 +13,7 @@ import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
 import { fmt, localDate } from "@/lib/time";
 import {
+  STAGE_HINT,
   STAGE_LABEL,
   STAGES,
   listBoard,
@@ -212,7 +213,9 @@ export function ProductionBoard() {
               >
                 <header className="group flex h-10 shrink-0 items-center gap-2 px-3">
                   <StageGlyph stage={stage} />
-                  <h2 className="truncate text-[13px] font-medium">{STAGE_LABEL[stage]}</h2>
+                  <h2 className="truncate text-[13px] font-medium" title={STAGE_HINT[stage]}>
+                    {STAGE_LABEL[stage]}
+                  </h2>
                   <span className="text-xs text-ink-faint tabular">{cards.length}</span>
                   <IconButton
                     label={`Novo conteúdo em ${STAGE_LABEL[stage]}`}
@@ -241,11 +244,11 @@ export function ProductionBoard() {
                   {cards.length === 0 && (
                     <div
                       className={cn(
-                        "flex h-16 items-center justify-center rounded-[8px] border border-dashed text-xs",
+                        "flex min-h-16 items-center justify-center rounded-[8px] border border-dashed px-3 text-center text-xs",
                         drag ? "border-line-strong text-ink-muted" : "border-transparent text-ink-faint",
                       )}
                     >
-                      {drag ? "Soltar aqui" : filtered ? "Nada com este filtro" : ""}
+                      {drag ? "Soltar aqui" : filtered ? "Nada com este filtro" : STAGE_HINT[stage]}
                     </div>
                   )}
                 </div>

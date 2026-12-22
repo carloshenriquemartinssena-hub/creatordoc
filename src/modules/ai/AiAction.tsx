@@ -9,7 +9,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { ai, aiErrorMessage, aiSupported } from "@/services/ai/client";
-import { PROVIDER_INFO } from "@/services/ai/providers";
+import { PROVIDER_INFO, type AiProvider } from "@/services/ai/providers";
 import { outgoingSize, request, type AiTask, type OutgoingPart } from "@/services/ai/tasks";
 import { openExternal } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
@@ -27,7 +27,7 @@ export function summarizeParts(parts: OutgoingPart[]): string {
   return out.join(", ");
 }
 
-function PartsList({ parts }: { parts: OutgoingPart[] }) {
+export function PartsList({ parts }: { parts: OutgoingPart[] }) {
   return (
     <dl className="max-h-[40vh] space-y-2 overflow-y-auto rounded-ctl border border-line bg-canvas p-3 text-xs">
       {parts.map((p, i) => (
@@ -127,53 +127,84 @@ export function AiAction<T>({ taskKey, build, label, onResult, disabled }: Props
           <p className="mt-1 text-ink-faint">Mais as instruções da tarefa · {chars(outgoingSize(task.data as AiTask<unknown>))} no total.</p>
         </div>
       )}
-      <Dialog
+      <AiConsentDialog
         open={consent}
+        provider={active.provider}
+        parts={task.data?.parts ?? null}
         onClose={() => setConsent(false)}
-        title={`Enviar para ${info.name}?`}
-        description="É a primeira vez que o IMUNIXX envia conteúdo para este provedor. Confira o que sai do seu computador."
-        width={580}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConsent(false)}>
-              Cancelar
-            </Button>
-            <Button variant="primary" data-autofocus onClick={() => void agreeAndSend()}>
-              Concordo, enviar
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3 text-sm">
-          <ul className="space-y-1 text-ink-muted">
-            <li>
-              <span className="text-ink">Para onde vai:</span> {info.destination}.
-            </li>
-            <li>
-              <span className="text-ink">Custo:</span> {info.cost}
-            </li>
-            <li>
-              <span className="text-ink">Quando:</span> só quando você tocar em um botão como este. Nada roda em segundo plano.
-            </li>
-            <li>
-              <span className="text-ink">Guardado:</span> a resposta fica no IMUNIXX; o que o provedor faz com o pedido segue a{" "}
-              <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => openExternal(info.privacyUrl)}>
-                política dele
-              </button>
-              .
-            </li>
-          </ul>
-          {task.data && (
-            <>
-              <p className="text-xs text-ink-muted">Desta vez vai: {summarizeParts(task.data.parts)}.</p>
-              <PartsList parts={task.data.parts} />
-            </>
-          )}
-          <p className={cn("text-xs text-ink-faint")}>
-            Depois desta vez, cada botão de IA mostra uma linha com o que vai ser enviado. Você pode retirar este consentimento em Configurações → Conexões de IA.
-          </p>
-        </div>
-      </Dialog>
+        onAgree={() => void agreeAndSend()}
+      />
     </div>
+  );
+}
+
+/**
+ * First send to a provider: where it goes, what it costs, when, and exactly
+ * what goes this time. Shared by every AI action and the Assistant.
+ */
+export function AiConsentDialog({
+  open,
+  provider,
+  parts,
+  summary,
+  onClose,
+  onAgree,
+}: {
+  open: boolean;
+  provider: AiProvider;
+  parts: OutgoingPart[] | null;
+  summary?: string;
+  onClose: () => void;
+  onAgree: () => void;
+}) {
+  const info = PROVIDER_INFO[provider];
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={`Enviar para ${info.name}?`}
+      description="É a primeira vez que o IMUNIXX envia conteúdo para este provedor. Confira o que sai do seu computador."
+      width={580}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="primary" data-autofocus onClick={onAgree}>
+            Concordo, enviar
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-sm">
+        <ul className="space-y-1 text-ink-muted">
+          <li>
+            <span className="text-ink">Para onde vai:</span> {info.destination}.
+          </li>
+          <li>
+            <span className="text-ink">Custo:</span> {info.cost}
+          </li>
+          <li>
+            <span className="text-ink">Quando:</span> só quando você tocar em um botão como este. Nada roda em segundo plano.
+          </li>
+          <li>
+            <span className="text-ink">Guardado:</span> a resposta fica no IMUNIXX; o que o provedor faz com o pedido segue a{" "}
+            <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => openExternal(info.privacyUrl)}>
+              política dele
+            </button>
+            .
+          </li>
+        </ul>
+        {parts && (
+          <>
+            <p className="text-xs text-ink-muted">Desta vez vai: {summary ?? summarizeParts(parts)}.</p>
+            {parts.length > 0 && <PartsList parts={parts} />}
+          </>
+        )}
+        <p className={cn("text-xs text-ink-faint")}>
+          Depois desta vez, cada botão de IA mostra uma linha com o que vai ser enviado. Você pode retirar este consentimento em Configurações → Conexões de IA.
+        </p>
+      </div>
+    </Dialog>
   );
 }

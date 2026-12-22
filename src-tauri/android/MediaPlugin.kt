@@ -20,8 +20,10 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.util.Base64
 import androidx.activity.result.ActivityResult
+import androidx.core.content.FileProvider
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -53,6 +55,11 @@ class ShareArgs {
 class SaveImageArgs {
   var path: String = ""
   var name: String = ""
+}
+
+@InvokeArg
+class InstallArgs {
+  var path: String = ""
 }
 
 @TauriPlugin
@@ -254,6 +261,46 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
       // Only the entry this call created is removed: an unfinished image.
       resolver.delete(target, null, null)
       invoke.reject("not_saved")
+    }
+  }
+
+  /**
+   * Opens Android's installer on an APK the core downloaded into the app's
+   * cache (a new version of IMUNIXX). Android itself checks that it is signed
+   * with the same key before installing over this copy, so data stays.
+   * The first time, Android asks the person to allow installs from IMUNIXX:
+   * the settings page opens and this rejects with "unknown_sources".
+   */
+  @Command
+  fun installApk(invoke: Invoke) {
+    val args = invoke.parseArgs(InstallArgs::class.java)
+    val file = File(args.path)
+    if (!file.isFile || !file.canonicalPath.startsWith(activity.cacheDir.canonicalPath)) {
+      invoke.reject("not_found")
+      return
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
+      try {
+        activity.startActivity(
+          Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+      } catch (e: ActivityNotFoundException) {
+        // Some phones hide this page; the message tells where to find it.
+      }
+      invoke.reject("unknown_sources")
+      return
+    }
+    val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", file)
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+      setDataAndType(uri, "application/vnd.android.package-archive")
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    try {
+      activity.startActivity(intent)
+      invoke.resolve(ok())
+    } catch (e: ActivityNotFoundException) {
+      invoke.reject("no_app")
     }
   }
 }

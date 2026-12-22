@@ -1,7 +1,9 @@
 import { BrandLockup } from "@/components/ui/Brand";
 import { useQuery } from "@tanstack/react-query";
-import { Search, X } from "lucide-react";
-import { GROUP_LABEL, MODULES, STATUS_LABEL, type ModuleDef } from "@/app/modules";
+import { ChevronDown, Search, X } from "lucide-react";
+import { useState } from "react";
+import { useApp } from "@/app/session-context";
+import { ESSENTIAL_ORDER, GROUP_LABEL, hintText, MODULES, STATUS_LABEL, moduleById, type ModuleDef } from "@/app/modules";
 import { navigate, useRoute } from "@/app/router";
 import { qk } from "@/app/queries";
 import { ModuleStatusGlyph } from "@/components/ui/Glyph";
@@ -25,15 +27,19 @@ function NavItem({ m, active }: { m: ModuleDef; active: boolean }) {
       onClick={() => navigate({ module: m.id })}
       data-tour={`nav-${m.id}`}
       aria-current={active ? "page" : undefined}
-      title={muted ? `${m.name} · ${STATUS_LABEL[m.status]}` : m.name}
+      title={muted ? `${m.name} · ${STATUS_LABEL[m.status]}` : m.hint}
       className={cn(
-        "group flex h-[30px] w-full items-center gap-2.5 rounded-ctl px-2 text-left text-[13px] transition-colors",
+        "group flex min-h-[30px] w-full items-center gap-2.5 rounded-ctl px-2 text-left text-[13px] transition-colors max-md:py-1",
         active ? "bg-active text-ink" : "text-ink-muted hover:bg-hover hover:text-ink",
         muted && !active && "text-ink-faint",
       )}
     >
       <Icon size={15} strokeWidth={1.75} className={cn(active ? "text-tally" : muted ? "text-ink-faint" : "text-ink-muted group-hover:text-ink")} />
-      <span className="flex-1 truncate">{m.name}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{m.name}</span>
+        {/* Phones have no hover: the Portuguese explanation shows under the name. */}
+        {m.hint && m.hint !== m.name && <span className="block truncate text-[11px] text-ink-faint first-letter:uppercase md:hidden">{hintText(m)}</span>}
+      </span>
       <ModuleStatusGlyph status={m.status} />
     </button>
   );
@@ -74,10 +80,18 @@ function BackupStatus() {
 
 export function Sidebar({ onOpenPalette, open = false, onClose }: { onOpenPalette: () => void; open?: boolean; onClose?: () => void }) {
   const route = useRoute();
+  const { settings: prefs } = useApp();
+  const all = prefs["nav.allTools"];
+  const current = moduleById(route.module);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // A tool opened from search or a link shows where it lives.
+  const showMore = moreOpen || (!current.essential && current.id !== "settings");
   const groups = (["create", "improve", "distribute", "library"] as const).map((g) => ({
     g,
     items: MODULES.filter((m) => m.group === g),
   }));
+  const essentials = ESSENTIAL_ORDER.map((id) => moduleById(id));
+  const extras = MODULES.filter((m) => !m.essential && m.id !== "settings");
   const settings = MODULES.find((m) => m.id === "settings")!;
   return (
     <nav
@@ -114,16 +128,45 @@ export function Sidebar({ onOpenPalette, open = false, onClose }: { onOpenPalett
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-3 pt-2">
-        {groups.map(({ g, items }) => (
-          <div key={g}>
-            <div className="mb-1 px-2 text-[11.5px] font-medium text-ink-faint">{GROUP_LABEL[g]}</div>
+        {all ? (
+          groups.map(({ g, items }) => (
+            <div key={g}>
+              <div className="mb-1 px-2 text-[11.5px] font-medium text-ink-faint">{GROUP_LABEL[g]}</div>
+              <div className="space-y-px">
+                {items.map((m) => (
+                  <NavItem key={m.id} m={m} active={route.module === m.id} />
+                ))}
+              </div>
+            </div>
+          ))
+        ) : (
+          <>
             <div className="space-y-px">
-              {items.map((m) => (
+              {essentials.map((m) => (
                 <NavItem key={m.id} m={m} active={route.module === m.id} />
               ))}
             </div>
-          </div>
-        ))}
+            <div>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(!showMore)}
+                aria-expanded={showMore}
+                data-tour="nav-more"
+                className="flex h-7 w-full items-center gap-1.5 rounded-ctl px-2 text-left text-[11.5px] font-medium text-ink-faint hover:text-ink-muted"
+              >
+                <ChevronDown size={13} className={cn("transition-transform", !showMore && "-rotate-90")} aria-hidden />
+                Mais ferramentas
+              </button>
+              {showMore && (
+                <div className="mt-px space-y-px">
+                  {extras.map((m) => (
+                    <NavItem key={m.id} m={m} active={route.module === m.id} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="border-t border-line px-3 py-2">

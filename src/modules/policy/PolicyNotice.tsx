@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { fmt } from "@/lib/time";
 import { saveSetting } from "@/services/repos/settings";
-import { POLICY_SECTIONS, POLICY_SUMMARY, POLICY_VERSION, policyAccepted } from "./policy";
+import { POLICY_SECTIONS, POLICY_SHORT, POLICY_SUMMARY, POLICY_VERSION, policyAccepted } from "./policy";
 
 export function PolicyText() {
   return (
@@ -48,6 +48,7 @@ function useAccept() {
 export function PolicyNotice() {
   const { settings } = useApp();
   const [dismissed, setDismissed] = useState(false);
+  const [full, setFull] = useState(false);
   const accept = useAccept();
   const open = !dismissed && !policyAccepted(settings["policy.accepted"]);
   return (
@@ -55,7 +56,6 @@ export function PolicyNotice() {
       open={open}
       onClose={() => setDismissed(true)}
       title="Antes de começar"
-      description={POLICY_SUMMARY}
       width={560}
       footer={
         <>
@@ -68,8 +68,24 @@ export function PolicyNotice() {
         </>
       }
     >
-      <PolicyText />
-      <p className="mt-5 text-xs text-ink-faint">Você pode reler este aviso a qualquer momento em Settings → Avisos e uso.</p>
+      <ul className="space-y-2 text-sm leading-relaxed text-ink-muted">
+        {POLICY_SHORT.map((t) => (
+          <li key={t} className="flex gap-2">
+            <span className="mt-[9px] size-1 shrink-0 rounded-full bg-tally" aria-hidden />
+            {t}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => setFull(!full)} aria-expanded={full} className="mt-4 text-xs text-ink-muted underline underline-offset-2 hover:text-ink">
+        {full ? "Esconder o aviso completo" : "Ler o aviso completo"}
+      </button>
+      {full && (
+        <div className="mt-4 border-t border-line pt-4">
+          <p className="mb-4 text-sm text-ink-muted">{POLICY_SUMMARY}</p>
+          <PolicyText />
+        </div>
+      )}
+      <p className="mt-5 text-xs text-ink-faint">Você pode reler este aviso a qualquer momento em Configurações → Avançado → Avisos e uso.</p>
     </Dialog>
   );
 }

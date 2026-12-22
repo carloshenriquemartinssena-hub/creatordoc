@@ -197,12 +197,31 @@ export function Overview() {
             {totals.data && totals.data.contentPublished === 0 && <QuickCreateHint onStart={() => openDialog("quick-create")} />}
             <FirstSteps />
             <IdeaOfTheDayStrip />
-            <KpiRow bars={rhythm} totals={totals.data} streak={streak} />
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-              <RhythmChart bars={rhythm} />
-              <PipelinePanel />
-            </div>
+            {!isEmpty && (
+              <>
+                <KpiRow bars={rhythm} totals={totals.data} streak={streak} />
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+                  <RhythmChart bars={rhythm} />
+                  <PipelinePanel />
+                </div>
+              </>
+            )}
           </div>
+
+          {/* Someone just starting sees only what to do; charts come with data. */}
+          {isEmpty && (
+            <div className="mt-6 flex flex-wrap items-center gap-4 rounded-panel border border-dashed border-line-strong px-5 py-4">
+              <p className="min-w-[220px] flex-1 text-sm text-ink-muted">
+                O seu ritmo, o mapa do ano e as próximas publicações aparecem aqui assim que você criar a primeira ideia ou o primeiro conteúdo.
+              </p>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <Button onClick={() => openDialog("new-idea")}>Criar primeira ideia</Button>
+              </div>
+            </div>
+          )}
+
+          {!isEmpty && (
+          <>
 
           {/* Contributions — the year at a glance */}
           <section aria-labelledby="contrib-title" className="mt-10">
@@ -257,19 +276,6 @@ export function Overview() {
               </span>
             </div>
 
-            {isEmpty && (
-              <div className="mt-6 flex flex-wrap items-center gap-4 rounded-panel border border-dashed border-line-strong px-5 py-4">
-                <p className="min-w-[220px] flex-1 text-sm text-ink-muted">
-                  Seu ano começa aqui. Cada ideia criada e cada atividade registrada acende um dia.
-                </p>
-                <div className="ml-auto flex flex-wrap gap-2">
-                  <Button onClick={() => openDialog("log-activity")}>Registrar atividade</Button>
-                  <Button variant="primary" onClick={() => openDialog("new-idea")}>
-                    Criar primeira ideia
-                  </Button>
-                </div>
-              </div>
-            )}
           </section>
 
 
@@ -413,6 +419,8 @@ export function Overview() {
               </section>
             </aside>
           </div>
+          </>
+          )}
         </div>
       </div>
     </div>

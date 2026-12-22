@@ -19,8 +19,33 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: "nav-overview",
     route: { module: "overview" },
-    title: "Overview: o seu ritmo",
-    body: "Cada ideia, conteúdo e publicação vira um quadradinho no mapa do ano. Aqui também ficam as próximas publicações e as ideias prontas para produzir.",
+    title: "Overview: comece por aqui",
+    body: "A página inicial mostra o que fazer agora. Quando você começar a criar, aparecem o seu ritmo, o mapa do ano e as próximas publicações.",
+  },
+  {
+    target: "nav-assistant",
+    title: "Assistente",
+    body: "Converse com a IA que você conectou: peça ideias, roteiros e legendas. Ela só vê o que você escolher e nada muda sem você aplicar.",
+  },
+  {
+    target: "nav-ideavault",
+    title: "IdeaVault",
+    body: "Guarde ideias antes que elas sumam. Quando uma ficar pronta, transforme em conteúdo com um clique.",
+  },
+  {
+    target: "nav-production",
+    title: "Production Board",
+    body: "Acompanhe cada vídeo pelas etapas, do roteiro à publicação. Arraste o cartão quando o trabalho avançar (ou use Alt + setas).",
+  },
+  {
+    target: "nav-calendar",
+    title: "Content Calendar",
+    body: "Veja o que sai e quando, por mês, semana, dia ou lista. Arraste um conteúdo para mudar a data.",
+  },
+  {
+    target: "nav-more",
+    title: "Mais ferramentas",
+    body: "Revisão antes de publicar, séries, experimentos, metas, carrosséis, arquivos, modelos e resultados ficam aqui. Em cada tela, o botão Para que serve? explica tudo.",
   },
   {
     target: "search",
@@ -28,30 +53,9 @@ export const TOUR_STEPS: TourStep[] = [
     body: "Ctrl K abre a busca: ideias, conteúdos e ações num lugar só. De qualquer tela, N cria uma ideia e C cria um conteúdo.",
   },
   {
-    target: "nav-ideavault",
-    title: "IdeaVault",
-    body: "Guarde ideias antes que elas sumam: categorias, tags, séries e referências. Quando uma ficar pronta, transforme em conteúdo com um clique.",
-  },
-  {
-    target: "nav-calendar",
-    title: "Content Calendar",
-    body: "Planeje o que sai e quando, por mês, semana, dia ou lista. Arraste um conteúdo para mudar a data.",
-  },
-  {
-    target: "nav-production",
-    title: "Production Board",
-    body: "Acompanhe cada conteúdo do roteiro à publicação. Arraste entre as etapas ou use Alt + setas.",
-  },
-  {
-    target: "viral-web",
-    route: { module: "preflight" },
-    title: "Creator Preflight e The Viral Web",
-    body: "Revise um conteúdo antes de publicar. Em The Viral Web você aprende por que as pessoas param, ficam e compartilham, com 15 formatos explicados.",
-  },
-  {
     target: "nav-settings",
     title: "Settings",
-    body: "Backup, exportação dos seus dados, perfil do criador e licença. Em Settings → Ajuda você pode refazer este tour quando quiser.",
+    body: "Perfil, notificações, sincronização e conexões de IA. Backup e atualizações ficam em Avançado. Em Ajuda você pode refazer este tour.",
   },
 ];
 

@@ -11,6 +11,7 @@ import {
   House,
   Infinity as InfinityIcon,
   Lightbulb,
+  MessageCircle,
   Send,
   Gauge,
   Settings,
@@ -19,6 +20,7 @@ import {
 
 export type ModuleId =
   | "overview"
+  | "assistant"
   | "ideavault"
   | "suggestions"
   | "strategy"
@@ -50,6 +52,12 @@ export interface ModuleDef {
   summary: string;
   plan: string[];
   note?: string;
+  /** In the short menu (the rest sits under "Mais ferramentas"). */
+  essential: boolean;
+  /** One line in Portuguese, shown on hover over the (English) name. */
+  hint: string;
+  /** "Para que serve?": what it is for, in 2 or 3 sentences, and the first step. */
+  help: { what: string; first: string };
 }
 
 export const MODULES: ModuleDef[] = [
@@ -62,6 +70,28 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     summary: "Sua consistência em um olhar: heatmap, sequência e atividade recente.",
     plan: [],
+    essential: true,
+    hint: "Visão geral — seu ritmo e o que fazer agora",
+    help: {
+      what: "É a sua página inicial. Mostra o que fazer agora e, quando você começar a registrar conteúdos, o seu ritmo de trabalho ao longo das semanas.",
+      first: "Toque em Criação rápida para cadastrar o seu primeiro vídeo, ou siga os Primeiros passos.",
+    },
+  },
+  {
+    id: "assistant",
+    name: "Assistente",
+    icon: MessageCircle,
+    status: "available",
+    group: "create",
+    phase: 5,
+    summary: "Converse com a IA que você conectou, com os dados do app que você escolher.",
+    plan: [],
+    essential: true,
+    hint: "Converse com a IA sobre o seu conteúdo",
+    help: {
+      what: "Um chat com a IA que você conectou em Configurações. Ela pode ver o que você escolher (perfil, conteúdos, ideias, agenda) e sugerir criar ou mudar algo; nada muda sem você tocar em aplicar.",
+      first: "Conecte uma IA em Configurações → Conexões de IA e faça uma pergunta.",
+    },
   },
   {
     id: "ideavault",
@@ -72,6 +102,12 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     summary: "Guarde, organize e amadureça ideias até virarem conteúdo.",
     plan: [],
+    essential: true,
+    hint: "Cofre de ideias — guarde e organize ideias",
+    help: {
+      what: "Um lugar para guardar toda ideia que aparecer, antes que ela se perca. Dá para organizar por categoria, marcar favoritas e transformar uma ideia em conteúdo quando ela estiver pronta.",
+      first: "Toque em Nova ideia (ou aperte N) e escreva só o título; o resto pode vir depois.",
+    },
   },
   {
     id: "suggestions",
@@ -82,6 +118,12 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     summary: "Sugestões de conteúdo todo dia, montadas a partir do seu nicho, com abertura e roteiro.",
     plan: [],
+    essential: true,
+    hint: "Sugestões de conteúdo do seu nicho, todo dia",
+    help: {
+      what: "Sugestões de vídeos montadas a partir do nicho e do público do seu perfil, cada uma com uma frase de abertura e os passos para gravar. Nada é inventado sobre números ou tendências.",
+      first: "Preencha o seu nicho no perfil e guarde as sugestões que gostar como ideia.",
+    },
   },
   {
     id: "strategy",
@@ -96,6 +138,12 @@ export const MODULES: ModuleDef[] = [
       "Episódios ligados a ideias, conteúdos e tarefas do Production Board",
       "Lacunas encontradas no seu catálogo, sempre com os itens que as sustentam",
     ],
+    essential: false,
+    hint: "Estratégia — séries e o que falta no seu catálogo",
+    help: {
+      what: "Organize os seus conteúdos em séries (quadros que se repetem) e veja as lacunas do catálogo, sempre com os itens que mostram cada lacuna.",
+      first: "Crie uma série com um objetivo e uma frequência, e ligue a ela os episódios.",
+    },
   },
   {
     id: "calendar",
@@ -106,6 +154,12 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     summary: "Planeje quando cada conteúdo sai, em cada plataforma.",
     plan: [],
+    essential: true,
+    hint: "Calendário — quando cada conteúdo sai",
+    help: {
+      what: "Mostra no calendário o dia de cada conteúdo, em cada plataforma. Arraste um conteúdo para outro dia para remarcar.",
+      first: "Toque em um dia para marcar um conteúdo nele.",
+    },
   },
   {
     id: "production",
@@ -116,6 +170,12 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     summary: "Acompanhe cada conteúdo do roteiro à publicação.",
     plan: [],
+    essential: true,
+    hint: "Quadro de produção — do roteiro à publicação",
+    help: {
+      what: "Acompanhe cada vídeo pelas etapas: ideia, roteiro, gravação, edição e publicação. Cada coluna é uma etapa; arraste o cartão quando o trabalho avançar.",
+      first: "Toque em Novo conteúdo (ou aperte C) e coloque-o na etapa em que ele está.",
+    },
   },
   {
     id: "preflight",
@@ -130,6 +190,12 @@ export const MODULES: ModuleDef[] = [
       "Cada achado com evidência, motivo e o que fazer",
       "Revisões parciais, histórico de versões e aprovação antes do Publisher",
     ],
+    essential: false,
+    hint: "Revisão antes de publicar",
+    help: {
+      what: "Revisa título, descrição, roteiro, gancho e capa antes de você publicar, apontando problemas objetivos e oportunidades, sempre com o motivo.",
+      first: "Escolha um conteúdo e toque em Revisar.",
+    },
   },
   {
     id: "experiments",
@@ -144,6 +210,12 @@ export const MODULES: ModuleDef[] = [
       "Resultados reais digitados por você ou vindos das contas conectadas",
       "Conclusões cautelosas: nada de causa a partir de um antes e depois",
     ],
+    essential: false,
+    hint: "Experimentos — teste uma mudança e veja o resultado",
+    help: {
+      what: "Para testar uma mudança com cuidado (por exemplo, outro estilo de capa): você define o que muda, o que medir e depois anota o que aconteceu.",
+      first: "Crie um experimento com uma hipótese simples.",
+    },
   },
   {
     id: "productivity",
@@ -154,6 +226,12 @@ export const MODULES: ModuleDef[] = [
     phase: 2,
     summary: "Metas, sessões de trabalho e o tempo de cada etapa, medidos pelo que você fez.",
     plan: [],
+    essential: false,
+    hint: "Metas e tempo de trabalho",
+    help: {
+      what: "Metas, sessões de trabalho e quanto tempo cada etapa leva, medidos só pelo que você registrou no app. O computador nunca é monitorado.",
+      first: "Crie uma meta, como publicar 3 conteúdos por semana.",
+    },
   },
   {
     id: "publisher",
@@ -168,6 +246,12 @@ export const MODULES: ModuleDef[] = [
       "Conferência de limites antes de abrir o app da rede",
       "Envio direto pelas APIs oficiais quando as contas puderem ser conectadas (OAuth, sem senha)",
     ],
+    essential: true,
+    hint: "Publicação — prepare o post de cada rede",
+    help: {
+      what: "Prepare o texto, a data e os arquivos de cada publicação uma vez, ajuste por rede e confira os limites antes de abrir o app oficial (ou enviar para os rascunhos do TikTok).",
+      first: "Escolha um conteúdo pronto e toque em Preparar publicação.",
+    },
   },
   {
     id: "carousel",
@@ -182,6 +266,12 @@ export const MODULES: ModuleDef[] = [
       "Reordenar, duplicar e redimensionar slides",
       "Modelos reutilizáveis e exportação de imagens",
     ],
+    essential: false,
+    hint: "Estúdio de carrosséis para Instagram e TikTok",
+    help: {
+      what: "Monte carrosséis com imagens e textos, veja a prévia ao vivo e exporte as imagens.",
+      first: "Toque em Novo carrossel e escolha um tamanho.",
+    },
   },
   {
     id: "assets",
@@ -196,6 +286,12 @@ export const MODULES: ModuleDef[] = [
       "Tags, categorias e associação a conteúdos",
       "Detecção de arquivos movidos ou ausentes",
     ],
+    essential: false,
+    hint: "Biblioteca de arquivos — vídeos, imagens e áudios",
+    help: {
+      what: "Uma lista dos seus arquivos de mídia, sem copiar nada: o IMUNIXX guarda só onde cada arquivo está, com tags e ligação aos conteúdos.",
+      first: "Toque em Adicionar arquivos.",
+    },
   },
   {
     id: "templates",
@@ -206,6 +302,12 @@ export const MODULES: ModuleDef[] = [
     phase: 2,
     summary: "Pontos de partida reutilizáveis para novos conteúdos.",
     plan: [],
+    essential: false,
+    hint: "Modelos prontos para novos conteúdos",
+    help: {
+      what: "Modelos reutilizáveis: salve a estrutura de um conteúdo que dá certo e comece os próximos a partir dela.",
+      first: "Abra um conteúdo e salve-o como modelo, ou crie um modelo do zero.",
+    },
   },
   {
     id: "analytics",
@@ -219,6 +321,12 @@ export const MODULES: ModuleDef[] = [
       "Leitura direta das contas pelas APIs oficiais, quando puderem ser conectadas",
       "Retenção e comparação entre formatos",
     ],
+    essential: false,
+    hint: "Resultados — números dos relatórios que você exporta",
+    help: {
+      what: "Mostra visualizações, engajamento e os melhores posts a partir dos relatórios que você baixa de cada rede. Nenhum número é estimado.",
+      first: "Exporte o relatório da sua rede e toque em Importar.",
+    },
   },
   {
     id: "settings",
@@ -229,6 +337,12 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     summary: "Preferências, backup, exportação e informações do aplicativo.",
     plan: [],
+    essential: false,
+    hint: "Configurações",
+    help: {
+      what: "Perfil, notificações, sincronização, conexões de IA e, em Avançado, backup, exportação, licença e atualizações.",
+      first: "Comece preenchendo o seu perfil.",
+    },
   },
 ];
 
@@ -245,6 +359,14 @@ export const STATUS_LABEL: Record<ModuleStatus, string> = {
   building: "Em desenvolvimento",
   planned: "Planejado",
 };
+
+/** Shown on the short menu, in this order. */
+export const ESSENTIAL_ORDER: ModuleId[] = ["overview", "assistant", "ideavault", "suggestions", "production", "calendar", "publisher"];
+
+/** The explanation part of a hint ("Visão geral — seu ritmo…" → "seu ritmo…"). */
+export function hintText(m: ModuleDef): string {
+  return m.hint.split(" — ").pop() ?? "";
+}
 
 export function moduleById(id: string): ModuleDef {
   return MODULES.find((m) => m.id === id) ?? MODULES[0]!;

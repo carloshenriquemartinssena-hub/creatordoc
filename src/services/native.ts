@@ -179,7 +179,8 @@ export const native = {
 
 export function openExternal(url: string) {
   if (!/^https?:\/\//i.test(url)) return;
-  if (isDesktop) void native.openUrl(url);
+  // A refused link used to fail without a word; now it at least leaves a trace.
+  if (isDesktop) native.openUrl(url).catch((e) => console.warn("could not open link:", e));
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 
