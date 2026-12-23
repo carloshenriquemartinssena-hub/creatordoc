@@ -83,6 +83,17 @@ jobs:
           if [ "$key$secret" = "simsim" ]; then echo "::notice title=TikTok::credenciais do TikTok salvas"
           else echo "::warning title=TikTok::credenciais do TikTok ausentes (chave: $key, segredo: $secret); esta versão sai sem a conexão com o TikTok"; fi
 
+      # The donation button is optional: without the code it stays hidden.
+      - name: Pix code for donations (docs/DOACOES.md)
+        shell: bash
+        env:
+          PIX: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
+        run: |
+          pix="$(printf '%s' "$PIX" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          if [ -z "$pix" ]; then echo "::warning title=Doações::IMUNIXX_PIX_CODE ausente; esta versão sai sem o botão Apoie o IMUNIXX"
+          elif node scripts/check-pix.mjs "$pix"; then echo "::notice title=Doações::código Pix salvo e válido"
+          else echo "::error title=Doações::IMUNIXX_PIX_CODE não é um Pix copia e cola válido (o código de verificação no fim não confere). Copie de novo do app do banco."; exit 1; fi
+
   publish-windows:
     needs: verify
     runs-on: windows-latest
@@ -136,6 +147,7 @@ jobs:
           IMUNIXX_TIKTOK_CLIENT_KEY: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_KEY }}
           IMUNIXX_TIKTOK_CLIENT_SECRET: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_SECRET }}
           IMUNIXX_TIKTOK_REDIRECT_URI: ${{ vars.IMUNIXX_TIKTOK_REDIRECT_URI }}
+          IMUNIXX_PIX_CODE: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
         with:
           owner: carloshenriquemartinssena-hub
           repo: creatordoc-releases
@@ -194,6 +206,7 @@ jobs:
           ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
           ANDROID_SIGNING_CERT: ${{ secrets.ANDROID_SIGNING_CERT }}
           IMUNIXX_GOOGLE_CLIENT_ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
+          IMUNIXX_PIX_CODE: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           version="${GITHUB_REF_NAME#release/v}"

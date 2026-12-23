@@ -5,7 +5,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  Copy,
   ExternalLink,
+  Infinity as InfinityIcon,
+  Lightbulb,
+  ScanSearch,
   FileVideo,
   FolderOpen,
   GalleryHorizontal,
@@ -20,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { openDialog } from "@/app/actions";
+import { DIRECT_SEND } from "@/app/flags";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate, useRoute } from "@/app/router";
 import { useSession } from "@/app/session-context";
@@ -45,6 +50,7 @@ import {
   addTarget,
   captionFor,
   checkTarget,
+  copyParts,
   createPublication,
   getPublication,
   listPublications,
@@ -242,11 +248,66 @@ function PublicationList() {
 }
 
 function HandOffNote() {
+  if (!DIRECT_SEND) return <ComingSoonNote />;
   return (
     <p className="flex items-start gap-2 rounded-md bg-tally-soft px-3 py-2 text-[13px] text-ink-muted">
       <ExternalLink size={14} className="mt-0.5 shrink-0 text-tally" aria-hidden />
       <span>O IMUNIXX prepara e confere; o envio acontece no app oficial de cada rede. Nada é publicado em seu nome.</span>
     </p>
+  );
+}
+
+const STRENGTHS = [
+  { module: "preflight", label: "Creator Preflight", icon: ScanSearch },
+  { module: "suggestions", label: "Ideias sem fim", icon: InfinityIcon },
+  { module: "ideavault", label: "IdeaVault", icon: Lightbulb },
+] as const;
+
+/** While direct sending is paused: what is coming, what works now, and the app's best tools. */
+function ComingSoonNote() {
+  return (
+    <div className="grid gap-2 rounded-md bg-tally-soft px-3 py-2.5 text-[13px]">
+      <p>
+        <span className="font-medium">Em breve:</span> envie seu vídeo para várias plataformas com 1 clique.
+      </p>
+      <p className="text-ink-muted">Por enquanto, copie o título, a descrição e as hashtags com 1 clique e cole no app de cada rede.</p>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted">
+        <span>O melhor do IMUNIXX:</span>
+        {STRENGTHS.map(({ module, label, icon: Icon }) => (
+          <button key={module} type="button" onClick={() => navigate({ module })} className="inline-flex items-center gap-1 text-ink underline-offset-2 hover:underline">
+            <Icon size={13} className="text-tally" aria-hidden />
+            {label}
+          </button>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+/** One button per piece of text; each copies only its own piece. */
+function CopyButtons({ p, t }: { p: Publication; t: Target }) {
+  const parts = copyParts(p, t);
+  const items = [
+    { key: "title", label: "Copiar título", done: "Título copiado", text: parts.title },
+    { key: "description", label: t.platform === "youtube" ? "Copiar descrição" : "Copiar legenda", done: t.platform === "youtube" ? "Descrição copiada" : "Legenda copiada", text: parts.description },
+    { key: "hashtags", label: "Copiar hashtags", done: "Hashtags copiadas", text: parts.hashtags },
+  ];
+  const copy = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.ok(`${done}. Cole no app da rede.`);
+    } catch {
+      toast.error("Não deu para copiar. Selecione o texto e copie à mão.");
+    }
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map((i) => (
+        <Button key={i.key} size="sm" variant="secondary" icon={<Copy size={13} />} disabled={!i.text} onClick={() => void copy(i.text, i.done)}>
+          {i.label}
+        </Button>
+      ))}
+    </div>
   );
 }
 
@@ -581,11 +642,14 @@ function TargetCard({ p, t, run }: { p: Publication; t: Target; run: (fn: () => 
                 </ul>
               )}
 
-              {t.platform === "tiktok" && (
+              {DIRECT_SEND && t.platform === "tiktok" && (
                 <TikTokSend p={p} t={t} blocked={errors[0]?.text ?? null} onSent={() => run(() => setTargetStatus(session, p.id, t.id, "requires_user_action"))} />
               )}
 
+              {!DIRECT_SEND && <CopyButtons p={p} t={t} />}
+
               <div className="flex flex-wrap items-center gap-2">
+                {DIRECT_SEND && (
                 <Button
                   variant={t.status === "requires_user_action" ? "secondary" : "primary"}
                   size="sm"
@@ -600,10 +664,11 @@ function TargetCard({ p, t, run }: { p: Publication; t: Target; run: (fn: () => 
                 >
                   {t.status === "requires_user_action" ? "Abrir de novo" : `Concluir no ${PLATFORM_LABEL[t.platform]}`}
                 </Button>
+                )}
                 <Popover
                   width={300}
                   trigger={({ toggle }) => (
-                    <Button variant={t.status === "requires_user_action" ? "primary" : "secondary"} size="sm" icon={<Check size={13} />} onClick={toggle}>
+                    <Button variant={!DIRECT_SEND || t.status === "requires_user_action" ? "primary" : "secondary"} size="sm" icon={<Check size={13} />} onClick={toggle}>
                       Já publiquei
                     </Button>
                   )}
@@ -774,7 +839,7 @@ function Detail({ id }: { id: string }) {
                       <FolderOpen size={14} />
                     </IconButton>
                   )}
-                  {isAndroidApp && fileIsHere(p.filePath) && (
+                  {DIRECT_SEND && isAndroidApp && fileIsHere(p.filePath) && (
                     <IconButton label="Compartilhar com outro app" onClick={() => void native.share(p.filePath!, "any").catch((e) => toast.error(errorMessage(e)))}>
                       <Share2 size={14} />
                     </IconButton>
@@ -811,7 +876,7 @@ function Detail({ id }: { id: string }) {
               )}
             </div>
 
-            <div className="max-lg:hidden">
+            <div className={cn(DIRECT_SEND && "max-lg:hidden")}>
               <HandOffNote />
             </div>
           </section>

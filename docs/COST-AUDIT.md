@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.9.3
+# Auditoria de custo — IMUNIXX 0.10.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 30 (23 liberados, 7 desativados).
+- Recursos registrados: 32 (24 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, Assistente (conversa com a IA dentro do app), IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -16,6 +16,8 @@
 | Recurso | Etapa | Classe | Estado | Serviços externos |
 |---|---|---|---|---|
 | Perfil do criador | A | A (Totalmente local) | liberado | — |
+| Apoie o IMUNIXX (doação por Pix) | A | A (Totalmente local) | liberado | — |
+| Melhores horários no calendário | A | A (Totalmente local) | liberado | — |
 | Produtividade e metas | B | A (Totalmente local) | liberado | — |
 | Creator Preflight (revisão antes de publicar) | P | A (Totalmente local) | liberado | — |
 | The Viral Web (como as pessoas consomem conteúdo) | P | A (Totalmente local) | liberado | — |
@@ -41,7 +43,7 @@
 | Transcrição local para cortes | F2 | A (Totalmente local) | desativado | Download do modelo de transcrição, só com consentimento |
 | Conectar YouTube | C | C (Serviço externo com acesso gratuito) | desativado | Google OAuth; YouTube Data API; YouTube Analytics API |
 | Conectar Instagram | C | C (Serviço externo com acesso gratuito) + D (Infraestrutura do desenvolvedor) | desativado | Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto |
-| Enviar para o TikTok | C | C (Serviço externo com acesso gratuito) | liberado | No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX); Contas de teste (app em sandbox no TikTok for Developers): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login) |
+| Enviar para o TikTok | C | C (Serviço externo com acesso gratuito) | desativado | No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX); Contas de teste (app em sandbox no TikTok for Developers): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login) |
 | Creator Analytics | C | C (Serviço externo com acesso gratuito) | desativado | APIs oficiais das plataformas conectadas |
 | Sugestões de hashtags | E | A (Totalmente local) + B (Serviço externo pago pelo usuário) | desativado | IA configurada pelo usuário (local ou externa) |
 | Trend Radar (YouTube) | D | C (Serviço externo com acesso gratuito) | desativado | YouTube Data API com a chave gratuita do próprio usuário |
@@ -61,7 +63,7 @@
 
 - Conectar YouTube (desativado): Google OAuth; YouTube Data API; YouTube Analytics API
 - Conectar Instagram (desativado): Instagram API com login do Instagram; Serviço de troca de token no Cloudflare Workers (plano gratuito), conta do responsável pelo produto
-- Enviar para o TikTok (liberado): No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX); Contas de teste (app em sandbox no TikTok for Developers): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login)
+- Enviar para o TikTok (desativado): No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX); Contas de teste (app em sandbox no TikTok for Developers): TikTok Login Kit para desktop (login com a conta TikTok do próprio usuário; permissão user.info.basic); TikTok Content Posting API: vídeo como rascunho na caixa de entrada do usuário (permissão video.upload; gratuito); No celular: o app do TikTok do próprio aparelho, pelo compartilhamento do Android (sem login)
 - Creator Analytics (desativado): APIs oficiais das plataformas conectadas
 - Credenciais e tokens ficam no cofre do sistema operacional, nunca no SQLite nem no frontend.
 
@@ -77,7 +79,7 @@
 - Sincronização entre celular e computador (liberado): acesso gratuito; sujeito a cotas do provedor
 - Enviar sugestão (liberado): acesso gratuito; sujeito a cotas do provedor
 - Conectar YouTube (desativado): acesso gratuito; sujeito a cotas do provedor
-- Enviar para o TikTok (liberado): acesso gratuito; sujeito a cotas do provedor
+- Enviar para o TikTok (desativado): acesso gratuito; sujeito a cotas do provedor
 - Creator Analytics (desativado): acesso gratuito; sujeito a cotas do provedor
 - Trend Radar (YouTube) (desativado): acesso gratuito; sujeito a cotas do provedor
 
@@ -87,6 +89,7 @@
 - Transcrição local para cortes — liberação exige: Etapa F2 concluída e testada
 - Conectar YouTube — liberação exige: Verificação do app no Google (domínio próprio, política de privacidade, vídeo de demonstração)
 - Conectar Instagram — liberação exige: Revisão do app pela Meta; Serviço de troca de token publicado
+- Enviar para o TikTok — liberação exige: Decisão do responsável pelo produto de reativar o envio direto (DIRECT_SEND em src/app/flags.ts)
 - Creator Analytics — liberação exige: Etapa C concluída e testada; Ao menos uma plataforma liberada
 - Sugestões de hashtags — liberação exige: Etapa E concluída e testada
 - Trend Radar (YouTube) — liberação exige: Etapa D concluída e testada
@@ -97,4 +100,4 @@ Bibliotecas de código aberto, sem licença paga. Nenhuma faz chamadas de rede p
 
 **Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-notification, @tauri-apps/plugin-opener, @tauri-apps/plugin-process, @tauri-apps/plugin-updater, cmdk, date-fns, lucide-react, react, react-dom, sql.js
 
-**Núcleo (Rust):** base64, chrono, flate2, getrandom, keyring, log, reqwest, ring, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-notification, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization, webpki-root-certs, windows
+**Núcleo (Rust):** base64, chrono, flate2, getrandom, keyring, log, qrcode, reqwest, ring, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-notification, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization, webpki-root-certs, windows

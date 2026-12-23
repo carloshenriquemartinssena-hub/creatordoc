@@ -1,5 +1,8 @@
 import { BrandLockup } from "@/components/ui/Brand";
+import { MIN_POSTS, STUDIES } from "@/services/bestTimes";
+import { PLATFORM_LABEL, PLATFORMS } from "@/services/repos/content";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { DIRECT_SEND } from "@/app/flags";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Compass, FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
@@ -433,6 +436,37 @@ const SHORTCUTS: [string, string][] = [
   ["Esc", "Fechar janelas e o tour"],
 ];
 
+/** Where the calendar's best times come from (the calendar itself shows only the hours). */
+function BestTimesHelp() {
+  return (
+    <details className="mt-5 rounded-md border border-line px-3 py-2 text-sm">
+      <summary className="cursor-pointer font-medium">Melhores horários do calendário: de onde vêm</summary>
+      <div className="mt-2 grid gap-3 text-[13px] text-ink-muted">
+        <p>
+          No Content Calendar, escolha a plataforma em Melhores horários. As faixas destacadas vêm de estudos publicados em 2026, no horário local de quem
+          assiste (o calendário mostra no seu fuso). São uma referência geral, não uma garantia: teste e compare com os seus resultados.
+        </p>
+        <ul className="grid gap-2">
+          {PLATFORMS.map((p) => {
+            const st = STUDIES[p];
+            return (
+              <li key={p}>
+                <span className="font-medium text-ink">{PLATFORM_LABEL[p]}:</span> {st.publisher}, “{st.title}” ({st.published}), {st.sample}.
+                {st.note ? ` ${st.note}` : ""}
+              </li>
+            );
+          })}
+        </ul>
+        <p>
+          <span className="font-medium text-ink">Seus melhores (★):</span> aparecem quando você tem ao menos {MIN_POSTS} publicações marcadas como publicadas
+          no Publisher, ligadas a um conteúdo com visualizações em um relatório importado no Creator Analytics. O IMUNIXX agrupa por dia da semana em blocos de
+          2 horas (cada bloco com pelo menos 2 publicações) e mostra os 3 com mais visualizações em média. Nada é estimado.
+        </p>
+      </div>
+    </details>
+  );
+}
+
 function HelpSection() {
   const { settings } = useApp();
   const rec = settings["onboarding.tour"];
@@ -456,6 +490,7 @@ function HelpSection() {
           </Button>
         </div>
       </Row>
+      <BestTimesHelp />
       <h3 className="mt-5 text-sm font-medium">Atalhos de teclado</h3>
       <dl className="mt-2 divide-y divide-line border-y border-line">
         {SHORTCUTS.map(([k, label]) => (
@@ -584,7 +619,7 @@ const NAV = [
   { id: "notifications", label: "Notificações" },
   { id: "sync", label: "Sincronização" },
   { id: "ai", label: "Conexões de IA" },
-  { id: "tiktok", label: "TikTok" },
+  ...(DIRECT_SEND ? [{ id: "tiktok", label: "TikTok" }] : []),
   { id: "help", label: "Ajuda" },
 ];
 
@@ -734,6 +769,7 @@ export function Settings() {
             >
               <AiSection />
             </Section>
+            {DIRECT_SEND && (
             <Section
               id="tiktok"
               title="TikTok"
@@ -741,6 +777,7 @@ export function Settings() {
             >
               <TikTokSection />
             </Section>
+            )}
             <Section id="help" title="Ajuda" description="Um passeio pelas telas principais e os atalhos que poupam cliques.">
               <HelpSection />
             </Section>

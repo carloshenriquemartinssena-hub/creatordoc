@@ -26,6 +26,7 @@ import {
   type Schedule,
 } from "@/services/repos/content";
 import { ContentInspector } from "../content/ContentInspector";
+import { BestTimesBar, storeBestPlatform, storedBestPlatform, useBestTimes } from "./BestTimes";
 import { PlatformFilter } from "../content/PlatformFilter";
 import { periodLabel, step, visibleRange, type CalendarView } from "./dates";
 import { AgendaView, HOUR_PX, MonthView, TimeGridView, type DropTarget } from "./views";
@@ -85,6 +86,12 @@ export function ContentCalendar() {
   const [view, setViewState] = useState<CalendarView>(storedView);
   const [anchor, setAnchor] = useState(today);
   const [platform, setPlatform] = useState<Platform | null>(null);
+  const [bestPlatform, setBestPlatformState] = useState<Platform | null>(storedBestPlatform);
+  const setBestPlatform = (p: Platform | null) => {
+    setBestPlatformState(p);
+    storeBestPlatform(p);
+  };
+  const best = useBestTimes(bestPlatform);
   const [direction, setDirection] = useState<"upcoming" | "past">("upcoming");
   // Phones start with the "Sem data" rail closed: it would take most of the screen.
   const [railOpen, setRailOpen] = useState(() => !window.matchMedia("(max-width: 767px)").matches);
@@ -227,6 +234,7 @@ export function ContentCalendar() {
     target: drag?.target ?? null,
     onOpen: open,
     onDragStart: start,
+    best,
   };
 
   return (
@@ -306,6 +314,8 @@ export function ContentCalendar() {
           </div>
         </div>
       </div>
+
+      {view !== "list" && <BestTimesBar value={bestPlatform} onChange={setBestPlatform} best={best} />}
 
       <div className="relative flex min-h-0 flex-1">
         {showRail && (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, Clapperboard, ExternalLink, Film, ImageIcon, X } from "lucide-react";
+import { DIRECT_SEND } from "@/app/flags";
 import { useInvalidate } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useSession } from "@/app/session-context";
@@ -674,8 +675,9 @@ export function QuickCreateDialog({ open, onClose }: { open: boolean; onClose: (
           <p className="flex items-start gap-2 rounded-md bg-tally-soft px-3 py-2 text-[13px] text-ink-muted">
             <ExternalLink size={14} className="mt-0.5 shrink-0 text-tally" aria-hidden />
             <span>
-              Depois de criar, o Publisher mostra cada rede com o botão “Concluir”: ele copia o texto e abre o app oficial para você enviar. Nada é
-              publicado em seu nome.
+              {DIRECT_SEND
+                ? "Depois de criar, o Publisher mostra cada rede com o botão “Concluir”: ele copia o texto e abre o app oficial para você enviar. Nada é publicado em seu nome."
+                : "Depois de criar, o Publisher mostra cada rede com botões para copiar o título, a descrição e as hashtags com 1 clique; você cola no app da rede. Em breve: envio para várias plataformas com 1 clique."}
             </span>
           </p>
         </div>

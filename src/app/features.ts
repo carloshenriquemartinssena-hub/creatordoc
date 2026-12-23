@@ -70,6 +70,8 @@ export type FeatureId =
   | "ai_assistant_chat"
   | "app_updates"
   | "feedback"
+  | "donation"
+  | "best_times"
   | "license"
   | "device_sync"
   | "ai_local"
@@ -121,6 +123,28 @@ export const FEATURES: readonly FeatureDef[] = [
     costClasses: ["A"],
     released: true,
     requires: [],
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "donation",
+    name: "Apoie o IMUNIXX (doação por Pix)",
+    stage: "A",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    // The QR code is drawn on the device; the payment happens in the person's own bank app.
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "best_times",
+    name: "Melhores horários no calendário",
+    stage: "A",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    // Published studies built into the app, plus the person's own published posts.
     services: [],
     releaseRequirements: [],
   },
@@ -398,7 +422,9 @@ export const FEATURES: readonly FeatureDef[] = [
     name: "Enviar para o TikTok",
     stage: "C",
     costClasses: ["C"],
-    released: true,
+    // Paused on 23/12/2026 with every direct send (src/app/flags.ts DIRECT_SEND):
+    // the code stays for when the product invests in each network's terms.
+    released: false,
     requires: ["desktop"],
     services: [
       "No computador: a página de envio do TikTok no navegador do usuário (legenda copiada, vídeo mostrado na pasta; sem login no IMUNIXX)",
@@ -408,7 +434,7 @@ export const FEATURES: readonly FeatureDef[] = [
     ],
     developerCharges:
       "Nenhum: app gratuito no TikTok for Developers do responsável pelo produto, sem servidor; cada usuário conecta a própria conta",
-    releaseRequirements: [],
+    releaseRequirements: ["Decisão do responsável pelo produto de reativar o envio direto (DIRECT_SEND em src/app/flags.ts)"],
   },
   {
     id: "creator_analytics",

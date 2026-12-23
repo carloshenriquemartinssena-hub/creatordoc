@@ -398,6 +398,25 @@ export function captionFor(p: Publication, t: Target): string {
   return t.caption ?? p.caption;
 }
 
+/**
+ * The pieces a person copies one at a time into each network's own app while
+ * direct sending is off: the title (YouTube's own, else the publication's), the
+ * description without its hashtags, and the hashtags on one line, each once.
+ */
+export function copyParts(p: Publication, t: Target): { title: string; description: string; hashtags: string } {
+  const text = captionFor(p, t);
+  const tags = [...new Set(hashtags(text))];
+  const description = text
+    .replace(/(^|[^\p{L}\p{N}_&])#[\p{L}\p{N}_]+/gu, "$1")
+    .split("\n")
+    .map((l) => l.replace(/[ \t]+$/u, "").replace(/[ \t]{2,}/gu, " "))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const title = (t.platform === "youtube" ? t.title : "") || p.title;
+  return { title: title.trim(), description, hashtags: tags.join(" ") };
+}
+
 export type TargetIssue = { level: "error" | "warning"; text: string; source?: string };
 
 export const VIDEO_EXT = ["mp4", "mov", "webm", "m4v", "avi", "mkv", "mpeg", "mpg", "wmv", "flv", "3gp"];

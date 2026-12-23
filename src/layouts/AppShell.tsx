@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DonateDialog } from "@/modules/donate/DonateDialog";
 import { Menu } from "lucide-react";
 import { BrandLockup } from "@/components/ui/Brand";
 import { openDialog, useDialogState } from "@/app/actions";
@@ -160,6 +161,7 @@ export function AppShell() {
       <QuickCreateDialog open={dialog === "quick-create"} onClose={close} />
       <LogActivityDialog open={dialog === "log-activity"} onClose={close} initialDate={preset.date} />
       <LogSessionDialog open={dialog === "log-session"} onClose={close} initialDate={preset.date} initialContentId={preset.contentId} />
+      <DonateDialog open={dialog === "donate"} onClose={close} />
       <PolicyNotice />
       <Tour />
       <Toaster />
