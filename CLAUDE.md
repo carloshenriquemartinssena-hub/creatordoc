@@ -130,6 +130,12 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   `src/services/community.ts` (só com consentimento); foto/nome/@ no perfil
   (migração 0010); ferramentas escondidas em `nav.hidden`; cartão de stories do
   mês em `src/modules/recap/` com dados de `src/services/repos/recap.ts`.
+- Feed e candidaturas (0.13, ADR 0020): destaques e sorteio da Loja vêm de
+  `feed/imunixx.json` no creatordoc-releases (comando Rust `community_feed`,
+  hook `useFeed`), editado pelo painel `admin.html` do site; vitrine de 5 itens por
+  mês com `monthlyItems` (igual no painel); candidatura vai ao Discord pelo
+  webhook `IMUNIXX_DISCORD_WEBHOOK` (secret). Catálogo do painel:
+  `npx tsx scripts/export-catalog.ts`.
 - Interface: módulo novo em `src/app/modules.ts` com `essential`, `hint` (explicação
   em português) e `help` ("Para que serve?"). Configurações: seção nova em `NAV`
   (essencial) ou `ADVANCED`. Não rode o Prettier (o projeto não usa).

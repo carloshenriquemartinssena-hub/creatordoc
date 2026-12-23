@@ -1,19 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Crown, Flame, Medal, Sparkles, Star, UsersRound } from "lucide-react";
-import { qk, useInvalidate } from "@/app/queries";
+import { qk } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useApp } from "@/app/session-context";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { PlatformMark } from "@/components/ui/Glyph";
-import { errorMessage, toast } from "@/components/ui/Toast";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
-import { currentEdition, monthLabel, PROFILE_URL, type HighlightedCreator } from "@/services/community";
+import { monthLabel, PROFILE_URL, type HighlightedCreator } from "@/services/community";
+import { useFeed } from "@/app/useFeed";
+import { ApplyCard } from "./ApplyCard";
 import { openExternal } from "@/services/native";
 import { PLATFORMS } from "@/services/repos/content";
 import { getProfile } from "@/services/repos/profile";
-import { saveSetting } from "@/services/repos/settings";
 
 function Handles({ handles }: { handles: HighlightedCreator["handles"] }) {
   return (
@@ -61,24 +61,15 @@ function Banner({ c, rank, preview }: { c: HighlightedCreator; rank?: number; pr
 }
 
 export function Community() {
-  const { session, settings } = useApp();
-  const invalidate = useInvalidate();
+  const { session } = useApp();
   const profile = useQuery({ queryKey: qk.profile, queryFn: () => getProfile(session) });
-  const edition = currentEdition();
+  const { feed } = useFeed();
+  const edition = feed.community;
   const p = profile.data;
-  const optIn = settings["community.optIn"];
   const ready = !!p && !!p.avatar && !!p.displayName && Object.keys(p.handles).length > 0;
   const missing = p ? [!p.avatar && "foto", !p.displayName && "nome", Object.keys(p.handles).length === 0 && "@ de uma rede"].filter(Boolean) : [];
 
-  async function setOptIn(v: boolean) {
-    try {
-      await saveSetting(session, "community.optIn", v);
-      await invalidate("settings");
-      if (v) toast.ok("Anotado! Quando a Comunidade abrir, você poderá concorrer aos destaques.");
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  }
+
 
   return (
     <div className="flex h-full flex-col">
@@ -101,7 +92,7 @@ export function Community() {
                 Os criadores mais dedicados do mês, em destaque para todo mundo ver.
               </h2>
               <p className="mt-3 max-w-[640px] text-[14.5px] text-ink-muted">
-                Todo mês, uma atualização do IMUNIXX vai trazer um banner grande com os criadores que mais se empenharam no mês anterior: foto, nome,
+                Todo mês, o IMUNIXX vai trazer um banner grande com os criadores que mais se empenharam no mês anterior: foto, nome,
                 nicho e o @ de cada rede, para a comunidade conhecer e seguir. O destaque fica no ar o mês inteiro, até a próxima turma.
               </p>
               <ul className="mt-5 grid gap-3 md:grid-cols-3">
@@ -119,6 +110,8 @@ export function Community() {
               </ul>
             </section>
           )}
+
+          {p && <ApplyCard profile={p} ready={ready} />}
 
           <section>
             <h3 className="condensed text-[20px] font-semibold">Como o seu destaque vai aparecer</h3>
@@ -150,10 +143,7 @@ export function Community() {
               <Button variant={ready ? "secondary" : "primary"} onClick={() => navigate({ module: "settings", item: "profile" })}>
                 {ready ? "Editar o meu perfil" : "Preparar o meu perfil"}
               </Button>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={optIn} onChange={(e) => void setOptIn(e.target.checked)} className="size-4 accent-[var(--color-tally)]" />
-                Quero concorrer aos destaques
-              </label>
+
             </div>
           </section>
         </div>

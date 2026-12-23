@@ -20,6 +20,7 @@ import {
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate, useRoute } from "@/app/router";
 import { useSession } from "@/app/session-context";
+import { FilterRail } from "@/components/ui/FilterRail";
 import { Button, IconButton } from "@/components/ui/Button";
 import { AutoTextarea } from "@/components/ui/Field";
 import { MenuItem, Popover } from "@/components/ui/Popover";
@@ -554,10 +555,7 @@ export function AssetManager() {
       </PageHeader>
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">
-        <nav
-          aria-label="Filtros"
-          className="w-[212px] shrink-0 overflow-y-auto border-r border-line px-3 py-3 max-md:flex max-md:w-full max-md:items-center max-md:gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:border-r-0 max-md:border-b max-md:px-4 max-md:py-2 max-md:[&>*]:shrink-0"
-        >
+        <FilterRail current={tag ? `#${tag}` : missingOnly ? "Arquivos sumidos" : kind ? ASSET_KIND_LABEL[kind] : "Todos"}>
           <RailItem active={!kind && !missingOnly && !tag} onClick={() => (setKind(null), setMissingOnly(false), setTag(null))} label="Todos" count={s?.total} />
           <RailItem
             active={missingOnly}
@@ -599,7 +597,7 @@ export function AssetManager() {
               </div>
             </>
           )}
-        </nav>
+        </FilterRail>
 
         <section aria-label="Arquivos" className="@container flex min-w-0 flex-1 flex-col">
           {assets.isSuccess && list.length === 0 ? (

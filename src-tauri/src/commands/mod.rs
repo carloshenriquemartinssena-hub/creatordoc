@@ -4,6 +4,7 @@
 pub mod ai;
 pub mod backup;
 pub mod db;
+pub mod community;
 pub mod donation;
 pub mod license;
 pub mod system;

@@ -39,6 +39,12 @@ export interface Settings {
   "store.wishlist": string[];
   /** The person wants to be considered for the monthly highlights (0.12). Nothing is sent by the app. */
   "community.optIn": boolean;
+  /** Read the highlights and the monthly showcase from the internet (0.13). */
+  "community.online": boolean;
+  /** Last feed read, so the screens work offline. */
+  "community.feed": { text: string; at: number } | null;
+  /** Month the person already applied for, and when. */
+  "community.applied": { month: string; at: number } | null;
   /** What the Assistant may read and send with each question. */
   "assistant.context": AssistantContextChoice;
 }
@@ -67,6 +73,9 @@ export const DEFAULT_SETTINGS: Settings = {
   "nav.hidden": [],
   "store.wishlist": [],
   "community.optIn": false,
+  "community.online": true,
+  "community.feed": null,
+  "community.applied": null,
   "assistant.context": { profile: true, contents: true, ideas: true, calendar: true },
 };
 
