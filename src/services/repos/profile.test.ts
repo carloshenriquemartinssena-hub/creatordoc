@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testSession } from "@/test/memoryDb";
 import { ValidationError } from "../session";
-import { cleanTopics, EMPTY_PROFILE, getProfile, PROFILE_ID, profileIsFilled, saveProfile } from "./profile";
+import { cleanTopics, EMPTY_PROFILE, getProfile, MAX_AVATAR_CHARS, PROFILE_ID, profileIsFilled, saveProfile } from "./profile";
 
 describe("Creator Profile", () => {
   it("reads as empty before the first save", async () => {
@@ -110,5 +110,30 @@ describe("cleanTopics", () => {
   it("trims, collapses spaces, drops blanks and caps the list", () => {
     expect(cleanTopics(["  política ", "", "Politica", "fofoca  de  famosos"])).toEqual(["política", "fofoca de famosos"]);
     expect(cleanTopics(Array.from({ length: 30 }, (_, i) => `tema ${i}`))).toHaveLength(20);
+  });
+});
+
+describe("creator identity (0.12)", () => {
+  it("saves name, @ per network and photo, cleaning links and the @", async () => {
+    const { session } = await testSession();
+    await saveProfile(session, { mainNiche: "Culinária" });
+    const avatar = "data:image/jpeg;base64,/9j/AAAA";
+    const p = await saveProfile(session, {
+      displayName: "  Carlos   Sena ",
+      handles: { youtube: "@CarlosCozinha", tiktok: "https://www.tiktok.com/@carlos.cozinha?lang=pt", instagram: " " },
+      avatar,
+    });
+    expect(p).toMatchObject({ displayName: "Carlos Sena", handles: { youtube: "CarlosCozinha", tiktok: "carlos.cozinha" }, avatar });
+    const again = await getProfile(session);
+    expect(again.handles).toEqual({ youtube: "CarlosCozinha", tiktok: "carlos.cozinha" });
+    expect(again.mainNiche).toBe("Culinária");
+    expect(again.avatar).toBe(avatar);
+  });
+
+  it("refuses a bad @, a non-image photo and a photo too large", async () => {
+    const { session } = await testSession();
+    await expect(saveProfile(session, { handles: { youtube: "meu canal!" } })).rejects.toThrow(/só pode ter/);
+    await expect(saveProfile(session, { avatar: "https://x.com/a.png" })).rejects.toThrow(/JPEG, PNG ou WebP/);
+    await expect(saveProfile(session, { avatar: `data:image/jpeg;base64,${"A".repeat(MAX_AVATAR_CHARS)}` })).rejects.toThrow(/grande demais/);
   });
 });

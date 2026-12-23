@@ -4,6 +4,8 @@ import { Check, ChevronDown } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { useSession } from "@/app/session-context";
 import { PlatformMark } from "@/components/ui/Glyph";
+import { Avatar, readAvatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { AutoTextarea, Input } from "@/components/ui/Field";
 import { MenuItem, Popover } from "@/components/ui/Popover";
 import { TagInput } from "@/components/ui/TagInput";
@@ -154,6 +156,60 @@ function useDraft(saved: string, commit: (v: string) => void) {
   };
 }
 
+/** How the creator appears: photo, name and @ on each network (0.12). */
+function IdentityBlock({ p, save }: { p: CreatorProfile; save: (patch: ProfilePatch) => Promise<void> }) {
+  const name = useDraft(p.displayName, (v) => void save({ displayName: v }));
+  const yt = useDraft(p.handles.youtube ?? "", (v) => void save({ handles: { ...p.handles, youtube: v } }));
+  const tt = useDraft(p.handles.tiktok ?? "", (v) => void save({ handles: { ...p.handles, tiktok: v } }));
+  const ig = useDraft(p.handles.instagram ?? "", (v) => void save({ handles: { ...p.handles, instagram: v } }));
+  const drafts = { youtube: yt, tiktok: tt, instagram: ig };
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    try {
+      await save({ avatar: await readAvatar(file) });
+      toast.ok("Foto do perfil salva");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  return (
+    <>
+      <Field label="Foto do perfil" hint="Fica só no seu aparelho (e na sua sincronização).">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar src={p.avatar} name={p.displayName} size={72} />
+          <label className="inline-flex h-8 cursor-pointer items-center rounded-ctl border border-line-strong px-3 text-sm hover:bg-hover focus-within:outline-2 focus-within:outline-tally">
+            {p.avatar ? "Trocar foto" : "Escolher foto"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+          </label>
+          {p.avatar && (
+            <Button size="sm" variant="ghost" onClick={() => void save({ avatar: "" })}>
+              Remover
+            </Button>
+          )}
+        </div>
+      </Field>
+      <Field label="Seu nome" hint="Como você quer aparecer." htmlFor="profile-name">
+        <Input id="profile-name" placeholder="Ex.: Ana Souza" maxLength={60} {...name} />
+      </Field>
+      <Field label="Seu @ nas redes" hint="Sem o @; também aceita o link do perfil.">
+        <div className="grid gap-2">
+          {PLATFORMS.map((pl) => (
+            <label key={pl} className="flex items-center gap-2">
+              <span className="flex w-[96px] shrink-0 items-center gap-1.5 text-sm text-ink-muted">
+                <PlatformMark platform={pl} /> {PLATFORM_LABEL[pl]}
+              </span>
+              <span className="text-ink-faint">@</span>
+              <Input aria-label={`Seu @ no ${PLATFORM_LABEL[pl]}`} placeholder="seuperfil" maxLength={120} {...drafts[pl]} />
+            </label>
+          ))}
+        </div>
+      </Field>
+    </>
+  );
+}
+
 export function ProfileSection() {
   const session = useSession();
   const invalidate = useInvalidate();
@@ -190,6 +246,7 @@ export function ProfileSection() {
   return (
     <div>
       <div className="divide-y divide-line">
+        <IdentityBlock p={p} save={save} />
         <Field
           label="Nicho principal"
           hint="O assunto central do seu conteúdo."

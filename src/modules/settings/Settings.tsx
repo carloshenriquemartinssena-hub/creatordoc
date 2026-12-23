@@ -24,6 +24,7 @@ import { saveSetting } from "@/services/repos/settings";
 import { applyTheme } from "@/services/theme";
 import { availability, COST_CLASS_LABEL, DEV_FEATURES_BUILD, FEATURES, STATE_LABEL } from "@/app/features";
 import { ProfileSection } from "./ProfileSection";
+import { HIDEABLE, MODULES } from "@/app/modules";
 import { NotificationsSection } from "./NotificationsSection";
 import { AiSection } from "@/modules/ai/AiSection";
 import { SyncSection } from "@/modules/sync/SyncSection";
@@ -739,6 +740,32 @@ export function Settings() {
                     { value: "all", label: "Todas as ferramentas" },
                   ]}
                 />
+              </Row>
+              <Row label="Ferramentas no menu" hint="Desmarque o que você não usa para deixar o menu limpo. Nada é apagado: a ferramenta continua na busca e volta quando você marcar de novo.">
+                <div role="group" aria-label="Ferramentas visíveis no menu" className="flex flex-wrap gap-1.5">
+                  {MODULES.filter((m) => HIDEABLE(m.id)).map((m) => {
+                    const on = !settings["nav.hidden"].includes(m.id);
+                    const Icon = m.icon;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={async () => {
+                          const hidden = settings["nav.hidden"];
+                          await saveSetting(session, "nav.hidden", on ? [...hidden, m.id] : hidden.filter((x) => x !== m.id));
+                          await invalidate("settings");
+                        }}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors",
+                          on ? "border-tally/60 bg-tally-soft text-ink" : "border-line text-ink-faint line-through decoration-ink-faint/60 hover:text-ink-muted",
+                        )}
+                      >
+                        <Icon size={13} aria-hidden /> {m.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </Row>
             </Section>
             <Section

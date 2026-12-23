@@ -235,6 +235,11 @@ do vendedor em `docs/LICENCAS.md`.
       Guardar e Outra ideia; melhor horário de hoje; evolução do Preflight; meta
       da semana; sequência de dias; ideia parada no IdeaVault; do vídeo ao post),
       menu novo e barra de atalhos no celular, cantos e animações novos
+- [x] 0.12.0: Loja (vitrine de 60 recursos extras opcionais, em breve), Comunidade
+  (destaques do mês, em breve), foto/nome/@ no perfil, esconder ferramentas do
+  menu e o cartão "Meu mês no IMUNIXX" para os stories (ADR 0019).
+  Próximo: abrir as compras (pagamento + chave de desbloqueio), primeira edição
+  de destaques, comunidade no Discord.
 - [ ] Visual novo nas outras telas (Ideias sem fim, IdeaVault, Preflight, Calendário, Publisher)
 - [ ] Reativar o envio direto para várias redes com 1 clique (quando houver investimento)
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito

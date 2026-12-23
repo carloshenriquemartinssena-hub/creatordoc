@@ -83,16 +83,18 @@ export function Sidebar({ onOpenPalette, open = false, onClose }: { onOpenPalett
   const route = useRoute();
   const { settings: prefs } = useApp();
   const all = prefs["nav.allTools"];
+  const hidden = new Set(prefs["nav.hidden"]);
+  const shown = (m: { id: string }) => !hidden.has(m.id) || m.id === route.module;
   const current = moduleById(route.module);
   const [moreOpen, setMoreOpen] = useState(false);
   // A tool opened from search or a link shows where it lives.
   const showMore = moreOpen || (!current.essential && current.id !== "settings");
   const groups = (["create", "improve", "distribute", "library"] as const).map((g) => ({
     g,
-    items: MODULES.filter((m) => m.group === g),
+    items: MODULES.filter((m) => m.group === g && shown(m)),
   }));
-  const essentials = ESSENTIAL_ORDER.map((id) => moduleById(id));
-  const extras = MODULES.filter((m) => !m.essential && m.id !== "settings");
+  const essentials = ESSENTIAL_ORDER.map((id) => moduleById(id)).filter(shown);
+  const extras = MODULES.filter((m) => !m.essential && m.id !== "settings" && shown(m));
   const settings = MODULES.find((m) => m.id === "settings")!;
   return (
     <nav
@@ -130,7 +132,7 @@ export function Sidebar({ onOpenPalette, open = false, onClose }: { onOpenPalett
 
       <div className="flex-1 space-y-4 overflow-y-auto px-3 pt-2">
         {all ? (
-          groups.map(({ g, items }) => (
+          groups.filter(({ items }) => items.length).map(({ g, items }) => (
             <div key={g}>
               <div className="mb-1 px-2 text-[11.5px] font-medium text-ink-faint">{GROUP_LABEL[g]}</div>
               <div className="space-y-px">

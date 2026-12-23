@@ -118,7 +118,7 @@ await step("communication style", async () => {
   await page.keyboard.press("Tab");
 });
 
-for (const module of ["today", "overview", "ideavault", "strategy", "strategy/gaps", "calendar", "production", "preflight", "experiments", "productivity", "settings", "settings/ai"]) {
+for (const module of ["today", "overview", "ideavault", "strategy", "strategy/gaps", "calendar", "production", "preflight", "experiments", "productivity", "settings", "settings/ai", "store", "community"]) {
   await step(`open ${module}`, async () => {
     await page.evaluate((m) => (window.location.hash = `#/${m}`), module);
     await page.waitForTimeout(800);

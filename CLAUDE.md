@@ -31,7 +31,9 @@ pagamento único, sem conta obrigatória. Idioma da interface: pt-BR.
   D custo do desenvolvedor — D nunca liberada sem autorização). Nada de IA em
   segundo plano; antes de enviar conteúdo a um provedor externo, mostrar o que sai.
 - Licença vitalícia: todas as atualizações e módulos futuros inclusos, sem cobrança
-  recorrente (decisão do responsável pelo produto, 17/12/2026).
+  recorrente (decisão do responsável pelo produto, 17/12/2026). Exceção decidida em
+  23/12/2026 (ADR 0019): a **Loja** vende recursos extras opcionais (R$ 2,99–14,90);
+  nada já entregue vira pago, e compra nunca se perde ao atualizar.
 
 ## Arquitetura em uma tela (ADR 0001)
 - **Rust (`src-tauri/`)** é dono da conexão SQLite, migrações, backups, restauração,
@@ -123,6 +125,11 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
 - Tela Hoje (0.11): módulo `today` é a página inicial (`src/modules/today/`),
   dados em `src/services/repos/today.ts`; a meta da semana é o `postsPerWeek` do
   perfil. Visual e animações: `docs/DESIGN.md` → Tela Hoje.
+- Loja, Comunidade e Meu mês (0.12, ADR 0019): catálogo em `src/services/store.ts`
+  (preços únicos, testado), vitrine "em breve"; destaques mensais em
+  `src/services/community.ts` (só com consentimento); foto/nome/@ no perfil
+  (migração 0010); ferramentas escondidas em `nav.hidden`; cartão de stories do
+  mês em `src/modules/recap/` com dados de `src/services/repos/recap.ts`.
 - Interface: módulo novo em `src/app/modules.ts` com `essential`, `hint` (explicação
   em português) e `help` ("Para que serve?"). Configurações: seção nova em `NAV`
   (essencial) ou `ADVANCED`. Não rode o Prettier (o projeto não usa).
