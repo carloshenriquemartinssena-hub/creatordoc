@@ -11,6 +11,9 @@ import { cn } from "@/lib/cn";
 import { saveSetting } from "@/services/repos/settings";
 import { priceLabel, STORE_CATEGORIES, STORE_ITEMS, type StoreCategory, type StoreItem } from "@/services/store";
 import { StoreArt } from "./StoreArt";
+import { useFeed } from "@/app/useFeed";
+import { zonedDate } from "@/lib/zoned";
+import { monthLabel, monthlyItems } from "@/services/community";
 
 const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -21,6 +24,9 @@ export function Store() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<StoreItem | null>(null);
   const wish = settings["store.wishlist"];
+  const { feed } = useFeed();
+  const month = zonedDate(session.now(), session.tz()).slice(0, 7);
+  const monthly = useMemo(() => monthlyItems(month, feed.storePool), [month, feed.storePool]);
 
   const items = useMemo(() => {
     const f = fold(q.trim());
@@ -64,7 +70,34 @@ export function Store() {
             </p>
           </section>
 
-          <div className="mt-6 flex flex-wrap items-center gap-2">
+          <section className="mt-8">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-[13px] font-medium text-tally">Vitrine de {monthLabel(month).toLowerCase()}</p>
+                <h2 className="condensed text-[26px] font-semibold tracking-[-0.02em]">5 recursos escolhidos para este mês</h2>
+              </div>
+              <p className="text-[13px] text-ink-muted">Todo mês a vitrine sorteia 5 novos. Os outros voltam em outros meses.</p>
+            </div>
+            <ul className="mt-4 grid grid-cols-5 gap-3 max-xl:grid-cols-3 max-md:grid-cols-1">
+              {monthly.map((i, n) => (
+                <li key={i.id} className={cn("today-card overflow-hidden rounded-[18px] border border-tally/40 bg-raised", n === 0 && "max-xl:col-span-3 max-md:col-span-1")} style={{ animationDelay: `${n * 60}ms` }}>
+                  <button type="button" onClick={() => setOpen(i)} className="block w-full text-left" aria-label={`Ver detalhes de ${i.title}`}>
+                    <StoreArt item={i} className="aspect-[16/10] w-full" />
+                    <div className="p-3.5">
+                      <h3 className="text-[14.5px] leading-snug font-semibold">{i.title}</h3>
+                      <div className="mt-2 flex items-center gap-2">
+                        <span className="condensed text-[17px] font-semibold">{priceLabel(i.priceCents)}</span>
+                        <span className="rounded-full bg-tally-soft px-2 py-0.5 text-[11px] text-tally">Do mês</span>
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <h2 className="condensed mt-10 text-[20px] font-semibold">Todo o catálogo</h2>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <label className="relative max-md:w-full">
               <Search size={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-ink-faint" aria-hidden />
               <input className={cn(inputClass, "w-[240px] pl-8 max-md:w-full")} placeholder="Buscar recurso" aria-label="Buscar recurso" value={q} onChange={(e) => setQ(e.target.value)} />

@@ -8,6 +8,7 @@ import { useSession } from "@/app/session-context";
 import { Button, IconButton } from "@/components/ui/Button";
 import { IdeaStatusGlyph } from "@/components/ui/Glyph";
 import { Kbd } from "@/components/ui/Kbd";
+import { FilterRail } from "@/components/ui/FilterRail";
 import { PageHeader } from "@/layouts/PageHeader";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/time";
@@ -199,10 +200,7 @@ export function IdeaVault() {
       </PageHeader>
 
       <div className="flex min-h-0 flex-1 max-md:flex-col">
-        <nav
-          aria-label="Filtros"
-          className="w-[212px] shrink-0 overflow-y-auto border-r border-line px-3 py-3 max-md:flex max-md:w-full max-md:gap-1 max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-2"
-        >
+        <FilterRail current={facet?.label ?? (view === "all" ? "Todas" : view === "favorites" ? "Favoritas" : view === "converted" ? "Viraram conteúdo" : IDEA_STATUS_LABEL[view as keyof typeof IDEA_STATUS_LABEL])}>
           <RailItem active={view === "all" && !facet} onClick={() => (setView("all"), setFacet(null))} label="Todas" count={c?.all} />
           <RailItem
             active={view === "favorites"}
@@ -274,7 +272,7 @@ export function IdeaVault() {
               </div>
             </>
           )}
-        </nav>
+        </FilterRail>
 
         <section aria-label="Ideias" className="@container flex min-w-0 flex-1 flex-col">
           {facet && (

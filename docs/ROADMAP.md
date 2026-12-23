@@ -240,6 +240,10 @@ do vendedor em `docs/LICENCAS.md`.
   menu e o cartão "Meu mês no IMUNIXX" para os stories (ADR 0019).
   Próximo: abrir as compras (pagamento + chave de desbloqueio), primeira edição
   de destaques, comunidade no Discord.
+- [x] 0.13.0: destaques e vitrine mensal da Loja (5 itens sorteados) chegando
+  sozinhos pelo feed, painel de administração no site, candidatura pelo Discord,
+  Configurações e filtros sem rolagem lateral no celular, site com novidades
+  (ADR 0020).
 - [ ] Visual novo nas outras telas (Ideias sem fim, IdeaVault, Preflight, Calendário, Publisher)
 - [ ] Reativar o envio direto para várias redes com 1 clique (quando houver investimento)
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito

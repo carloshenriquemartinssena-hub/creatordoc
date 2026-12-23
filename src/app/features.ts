@@ -155,11 +155,12 @@ export const FEATURES: readonly FeatureDef[] = [
     id: "community",
     name: "Comunidade: destaques do mês (em breve) e foto de perfil",
     stage: "A",
-    costClasses: ["A"],
+    costClasses: ["A", "C"],
     released: true,
     requires: [],
-    // Highlights ship inside each monthly version; the photo and @ stay in the local profile.
-    services: [],
+    // Highlights and the monthly showcase come from a public file on GitHub (free);
+    // an application goes to the community's Discord webhook only when the person sends it.
+    services: ["GitHub (arquivo público do feed)", "Discord (webhook da comunidade)"],
     releaseRequirements: [],
   },
   {

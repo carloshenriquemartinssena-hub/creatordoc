@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.12.0
+# Auditoria de custo — IMUNIXX 0.13.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -18,7 +18,7 @@
 | Perfil do criador | A | A (Totalmente local) | liberado | — |
 | Apoie o IMUNIXX (doação por Pix) | A | A (Totalmente local) | liberado | — |
 | Loja de recursos extras (vitrine, compras em breve) | A | A (Totalmente local) | liberado | — |
-| Comunidade: destaques do mês (em breve) e foto de perfil | A | A (Totalmente local) | liberado | — |
+| Comunidade: destaques do mês (em breve) e foto de perfil | A | A (Totalmente local) + C (Serviço externo com acesso gratuito) | liberado | GitHub (arquivo público do feed); Discord (webhook da comunidade) |
 | Tela Hoje (ideia do dia, sequência, meta da semana, melhor horário) | A | A (Totalmente local) | liberado | — |
 | Melhores horários no calendário | A | A (Totalmente local) | liberado | — |
 | Produtividade e metas | B | A (Totalmente local) | liberado | — |
@@ -77,6 +77,7 @@
 - IA de provedor externo (liberado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
 - Reaproveitador de conteúdo (texto) (desativado): Só se o usuário escolher um provedor de IA externo pago
 - Sugestões de hashtags (desativado): Só se o usuário escolher um provedor de IA externo pago
+- Comunidade: destaques do mês (em breve) e foto de perfil (liberado): acesso gratuito; sujeito a cotas do provedor
 - Atualizações do aplicativo (liberado): acesso gratuito; sujeito a cotas do provedor
 - Licença vitalícia e teste grátis de 15 dias (liberado): acesso gratuito; sujeito a cotas do provedor
 - Sincronização entre celular e computador (liberado): acesso gratuito; sujeito a cotas do provedor

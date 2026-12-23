@@ -6,7 +6,7 @@ import { DIRECT_SEND } from "@/app/flags";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Compass, FolderSearch, HardDrive, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
-import { useRoute } from "@/app/router";
+import { navigate, useRoute } from "@/app/router";
 import { useApp } from "@/app/session-context";
 import { Button } from "@/components/ui/Button";
 import { BetaBadge } from "@/components/ui/BetaBadge";
@@ -49,12 +49,12 @@ function Section({ id, title, description, children }: { id: string; title: stri
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-6 py-2.5 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-2">
-      <div className="min-w-0 flex-1 max-md:min-w-[55%]">
-        <div className="text-sm">{label}</div>
+    <div className="flex items-center gap-6 py-3 max-md:flex-col max-md:items-stretch max-md:gap-2">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium">{label}</div>
         {hint && <div className="mt-0.5 text-xs text-ink-faint">{hint}</div>}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="max-w-full min-w-0 shrink-0 max-md:shrink">{children}</div>
     </div>
   );
 }
@@ -71,7 +71,7 @@ function Segmented<T extends string | number>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-ctl border border-line p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-ctl border border-line p-0.5">
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -542,7 +542,7 @@ function AboutSection() {
           ],
         ] as [string, ReactNode][])
       : []),
-    ["ID desta instalação", <span key="id" className="font-mono text-xs">{session.deviceId}</span>],
+    ["ID desta instalação", <span key="id" className="font-mono text-xs break-all">{session.deviceId}</span>],
   ];
   return (
     <>
@@ -659,10 +659,35 @@ export function Settings() {
     <div className="flex h-full flex-col">
       <PageHeader title="Settings" />
       <div className="flex min-h-0 flex-1 max-md:flex-col">
-        <nav
-          aria-label="Seções"
-          className="w-[212px] shrink-0 border-r border-line px-3 py-3 max-md:flex max-md:w-full max-md:gap-1 max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-2 max-md:[&>a]:shrink-0"
-        >
+        {/* Phones: one menu instead of a strip that scrolls sideways. */}
+        <div className="border-b border-line px-4 py-2.5 md:hidden">
+          <label className="relative block">
+            <span className="sr-only">Ir para a seção</span>
+            <select
+              value={current}
+              onChange={(e) => {
+                const id = e.target.value;
+                if (isAdvanced(id)) setAdvanced(true);
+                setCurrent(id);
+                navigate({ module: "settings", item: id });
+              }}
+              className="h-10 w-full appearance-none rounded-ctl border border-line-strong bg-raised pr-9 pl-3 text-[14px] font-medium text-ink"
+            >
+              <optgroup label="Essencial">
+                {NAV.map((n) => (
+                  <option key={n.id} value={n.id}>{n.label}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Avançado">
+                {ADVANCED.map((n) => (
+                  <option key={n.id} value={n.id}>{n.label}</option>
+                ))}
+              </optgroup>
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted" aria-hidden />
+          </label>
+        </div>
+        <nav aria-label="Seções" className="w-[212px] shrink-0 overflow-y-auto border-r border-line px-3 py-3 max-md:hidden">
           {NAV.map((n) => (
             <a
               key={n.id}
@@ -694,7 +719,7 @@ export function Settings() {
             </a>
           ))}
         </nav>
-        <div ref={scroller} className="flex-1 overflow-y-auto">
+        <div ref={scroller} className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
           <div className="max-w-[760px] px-10 py-6 max-md:px-4">
             <Section id="general" title="Geral">
               <Row label="Aparência" hint="Sistema acompanha o modo claro ou escuro do aparelho.">
@@ -738,6 +763,20 @@ export function Settings() {
                   options={[
                     { value: "short", label: "Essencial" },
                     { value: "all", label: "Todas as ferramentas" },
+                  ]}
+                />
+              </Row>
+              <Row label="Comunidade e vitrine online" hint="Busca no GitHub do IMUNIXX os destaques do mês e a vitrine da Loja, ao abrir o app e a cada 3 horas. Só baixa; nada seu é enviado.">
+                <Segmented
+                  label="Comunidade e vitrine online"
+                  value={settings["community.online"] ? "on" : "off"}
+                  onChange={async (v) => {
+                    await saveSetting(session, "community.online", v === "on");
+                    await invalidate("settings");
+                  }}
+                  options={[
+                    { value: "on", label: "Ligado" },
+                    { value: "off", label: "Desligado" },
                   ]}
                 />
               </Row>

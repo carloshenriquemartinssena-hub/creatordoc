@@ -1,6 +1,6 @@
 [package]
 name = "creatordoc"
-version = "0.12.0"
+version = "0.13.0"
 description = "IMUNIXX — Your Personal Content Operating System"
 authors = ["IMUNIXX"]
 edition = "2021"
@@ -29,7 +29,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 sha2 = "0.10"
 tauri-plugin-process = "2"
 # AI connections (docs/adr/0009): HTTPS from the core, keys in the OS vault.
-reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls-no-provider", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 # Root certificates for HTTPS on Android, where the platform verifier is not set up (src/net.rs).
 webpki-root-certs = "1"

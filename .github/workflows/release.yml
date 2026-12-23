@@ -147,6 +147,7 @@ jobs:
           IMUNIXX_TIKTOK_CLIENT_SECRET: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_SECRET }}
           IMUNIXX_TIKTOK_REDIRECT_URI: ${{ vars.IMUNIXX_TIKTOK_REDIRECT_URI }}
           IMUNIXX_PIX_CODE: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
+          IMUNIXX_DISCORD_WEBHOOK: ${{ secrets.IMUNIXX_DISCORD_WEBHOOK }}
         with:
           owner: carloshenriquemartinssena-hub
           repo: creatordoc-releases
@@ -216,6 +217,7 @@ jobs:
           ANDROID_SIGNING_CERT: ${{ secrets.ANDROID_SIGNING_CERT }}
           IMUNIXX_GOOGLE_CLIENT_ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
           IMUNIXX_PIX_CODE: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
+          IMUNIXX_DISCORD_WEBHOOK: ${{ secrets.IMUNIXX_DISCORD_WEBHOOK }}
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           version="${GITHUB_REF_NAME#release/v}"

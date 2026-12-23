@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Loja: vitrine do mês > draws the same 5 distinct items for everyone in a month, from varied categories 1`] = `
+[
+  "thumb-studio",
+  "collab-planner",
+  "media-kit",
+  "subtitle-pack",
+  "asset-packs",
+]
+`;
