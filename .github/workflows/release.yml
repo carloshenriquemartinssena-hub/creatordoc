@@ -89,10 +89,9 @@ jobs:
         env:
           PIX: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
         run: |
-          pix="$(printf '%s' "$PIX" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-          if [ -z "$pix" ]; then echo "::warning title=Doações::IMUNIXX_PIX_CODE ausente; esta versão sai sem o botão Apoie o IMUNIXX"
-          elif node scripts/check-pix.mjs "$pix"; then echo "::notice title=Doações::código Pix salvo e válido"
-          else echo "::error title=Doações::IMUNIXX_PIX_CODE não é um Pix copia e cola válido (o código de verificação no fim não confere). Copie de novo do app do banco."; exit 1; fi
+          if [ -z "$(printf '%s' "$PIX" | tr -d '[:space:]')" ]; then echo "::warning title=Doações::IMUNIXX_PIX_CODE ausente; esta versão sai sem o botão Apoie o IMUNIXX"
+          elif why="$(node scripts/check-pix.mjs "$PIX")"; then echo "::notice title=Doações::código Pix salvo e válido"
+          else echo "::error title=Doações::IMUNIXX_PIX_CODE não é um Pix copia e cola válido. ${why}. Copie de novo do app do banco (Pix → Receber/Cobrar → QR Code sem valor → Copiar código)."; exit 1; fi
 
   publish-windows:
     needs: verify
@@ -194,6 +193,16 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      # Gradle's downloads (the Android project is generated on each run, so the
+      # key follows the Tauri and plugin versions): Maven Central answers 429
+      # "Too Many Requests" when every run fetches them again.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'src-tauri/Cargo.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android

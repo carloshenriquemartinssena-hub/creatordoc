@@ -9,7 +9,9 @@ use serde::Serialize;
 /// The code as saved in GitHub, if any. Pasting often adds line breaks or
 /// spaces at the ends; spaces inside belong to the code (the receiver's name).
 fn clean(raw: &str) -> String {
-    raw.chars().filter(|c| *c != '\n' && *c != '\r').collect::<String>().trim().to_string()
+    let s: String = raw.chars().filter(|c| *c != '\n' && *c != '\r').collect();
+    let quotes: &[char] = &['"', '\'', '“', '”'];
+    s.trim().trim_matches(quotes).trim().to_string()
 }
 
 fn built_in() -> Option<String> {
@@ -32,17 +34,24 @@ fn crc16(data: &[u8]) -> u16 {
 /// arrangement and ends with a valid checksum. Anything else is not shown, so a
 /// bad paste never becomes a QR code that the bank refuses.
 pub fn is_pix_code(code: &str) -> bool {
-    if !code.is_ascii() || code.len() < 30 || code.len() > 512 || !code.starts_with("000201") {
+    // Some banks keep accents in the receiver's name or city; the checksum is
+    // then over the UTF-8 bytes (or, rarely, Latin-1).
+    if code.len() < 30 || code.len() > 1024 || !code.starts_with("000201") {
         return false;
     }
     if !code.to_ascii_lowercase().contains("br.gov.bcb.pix") {
+        return false;
+    }
+    if !code.is_char_boundary(code.len() - 4) {
         return false;
     }
     let (body, crc) = code.split_at(code.len() - 4);
     if !body.ends_with("6304") {
         return false;
     }
-    u16::from_str_radix(crc, 16).map(|c| c == crc16(body.as_bytes())).unwrap_or(false)
+    let Ok(want) = u16::from_str_radix(crc, 16) else { return false };
+    let latin1: Option<Vec<u8>> = body.chars().map(|c| u8::try_from(c as u32).ok()).collect();
+    want == crc16(body.as_bytes()) || latin1.is_some_and(|b| want == crc16(&b))
 }
 
 #[derive(Serialize)]
@@ -91,6 +100,14 @@ mod tests {
     fn keeps_the_spaces_inside_the_code() {
         let pasted = format!("  {}\r\n", &BCB_EXAMPLE[..60]) + &BCB_EXAMPLE[60..] + "\n";
         assert_eq!(clean(&pasted), BCB_EXAMPLE);
+    }
+
+    #[test]
+    fn accepts_accents_and_surrounding_quotes() {
+        let body = "00020126330014br.gov.bcb.pix0111123456789015204000053039865802BR5913José da Silva6009São Paulo62070503***6304";
+        let code = format!("{body}{:04X}", crc16(body.as_bytes()));
+        assert!(is_pix_code(&code));
+        assert_eq!(clean(&format!("\"{code}\"\n")), code);
     }
 
     #[test]
