@@ -71,6 +71,7 @@ export type FeatureId =
   | "app_updates"
   | "feedback"
   | "donation"
+  | "today"
   | "best_times"
   | "license"
   | "device_sync"
@@ -134,6 +135,17 @@ export const FEATURES: readonly FeatureDef[] = [
     released: true,
     requires: [],
     // The QR code is drawn on the device; the payment happens in the person's own bank app.
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "today",
+    name: "Tela Hoje (ideia do dia, sequência, meta da semana, melhor horário)",
+    stage: "A",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    // Built only from the local database and the embedded best-time studies.
     services: [],
     releaseRequirements: [],
   },

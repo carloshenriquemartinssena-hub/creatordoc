@@ -63,8 +63,8 @@
   --text-xl: 28px;
 
   --radius-chip: 4px;
-  --radius-ctl: 6px;
-  --radius-panel: 10px;
+  --radius-ctl: 8px;
+  --radius-panel: 14px;
 
   --shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.06);
 
@@ -149,6 +149,107 @@
 }
 @utility animate-pop {
   animation: pop-in 140ms var(--ease-out);
+}
+
+/* Hoje (0.11): cards enter in turn, the idea swaps softly, the ring fills,
+   the week's squares pop, a milestone streak glows. Reduced motion stops all
+   of it (base layer rule above), and every element's resting style is final. */
+@keyframes today-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes today-swap {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes today-ring {
+  from {
+    stroke-dashoffset: var(--ring-from);
+  }
+}
+@keyframes today-grow {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes today-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes today-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 122 69 / 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(255 122 69 / 0.22);
+  }
+}
+.today-card {
+  animation: today-rise 520ms var(--ease-out) both;
+}
+.today-swap {
+  animation: today-swap 320ms var(--ease-out);
+}
+.today-ring {
+  animation: today-ring 1100ms var(--ease-out) 200ms both;
+}
+.today-bar {
+  transform-origin: bottom;
+  animation: today-grow 500ms var(--ease-out) both;
+}
+.today-day {
+  animation: today-pop 420ms var(--ease-out) both;
+}
+.today-cheer {
+  animation: today-pop 500ms var(--ease-out);
+}
+.today-glow {
+  animation: today-glow 2.4s ease-in-out infinite;
+}
+.today-btn {
+  transition:
+    transform 140ms var(--ease-out),
+    filter 140ms;
+}
+.today-btn:hover {
+  transform: translateY(-1px);
+}
+.today-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .today-card,
+  .today-swap,
+  .today-ring,
+  .today-bar,
+  .today-day,
+  .today-cheer,
+  .today-glow {
+    animation: none !important;
+  }
 }
 
 /* The Viral Web: the highlighted word of "Legendas dinâmicas". */

@@ -45,7 +45,7 @@ const acceptPolicy = async () => {
 // Second run (ADR 0008): the data folder was renamed to the old CreatorDoc one
 // before starting, so IMUNIXX has to bring the profile and the idea back.
 if (process.argv[3] === "check-import") {
-  await page.getByText("Overview").first().waitFor({ timeout: 30_000 });
+  await page.getByText("Bora criar?").first().waitFor({ timeout: 30_000 });
   const status = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("app_status"));
   console.log(`legacyDataImported: ${status.legacyDataImported}, data: ${status.database.dataDir}`);
   await step("the idea created under the old name is there", async () => {
@@ -63,7 +63,7 @@ if (process.argv[3] === "check-import") {
   process.exit(status.legacyDataImported && !problems.some((p) => p.startsWith("page error")) ? 0 : 1);
 }
 
-await page.getByText("Overview").first().waitFor({ timeout: 30_000 });
+await page.getByText("Bora criar?").first().waitFor({ timeout: 30_000 });
 await step("accept the usage policy", acceptPolicy);
 const profileStep = page.getByRole("button", { name: /^Preencher o perfil/ });
 await profileStep.waitFor({ timeout: 30_000 });
@@ -118,7 +118,7 @@ await step("communication style", async () => {
   await page.keyboard.press("Tab");
 });
 
-for (const module of ["overview", "ideavault", "strategy", "strategy/gaps", "calendar", "production", "preflight", "experiments", "productivity", "settings", "settings/ai"]) {
+for (const module of ["today", "overview", "ideavault", "strategy", "strategy/gaps", "calendar", "production", "preflight", "experiments", "productivity", "settings", "settings/ai"]) {
   await step(`open ${module}`, async () => {
     await page.evaluate((m) => (window.location.hash = `#/${m}`), module);
     await page.waitForTimeout(800);

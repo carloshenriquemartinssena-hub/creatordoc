@@ -120,6 +120,9 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
 - Doações por Pix (`docs/DOACOES.md`) e melhores horários do calendário
   (`src/services/bestTimes.ts`: estudos de 2026 embutidos + os resultados do
   próprio usuário; as fontes ficam só em Configurações → Ajuda).
+- Tela Hoje (0.11): módulo `today` é a página inicial (`src/modules/today/`),
+  dados em `src/services/repos/today.ts`; a meta da semana é o `postsPerWeek` do
+  perfil. Visual e animações: `docs/DESIGN.md` → Tela Hoje.
 - Interface: módulo novo em `src/app/modules.ts` com `essential`, `hint` (explicação
   em português) e `help` ("Para que serve?"). Configurações: seção nova em `NAV`
   (essencial) ou `ADVANCED`. Não rode o Prettier (o projeto não usa).

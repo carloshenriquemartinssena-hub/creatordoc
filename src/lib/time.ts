@@ -28,6 +28,7 @@ const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short
 const dateShortFmt = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
 const dateTimeFmt = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" });
 const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const weekdayFmt = new Intl.DateTimeFormat("pt-BR", { weekday: "long" });
 const longDayFmt = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
 export const fmt = {
@@ -36,6 +37,7 @@ export const fmt = {
   dateTime: (ts: number | Date) => dateTimeFmt.format(ts),
   time: (ts: number | Date) => timeFmt.format(ts),
   longDay: (ts: number | Date) => longDayFmt.format(ts),
+  weekday: (ts: number | Date) => weekdayFmt.format(ts),
   relative(ts: number, now = Date.now()): string {
     const diff = ts - now;
     const abs = Math.abs(diff);

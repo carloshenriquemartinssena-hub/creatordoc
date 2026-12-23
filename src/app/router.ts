@@ -10,10 +10,10 @@ export interface Route {
 // Hash-based so a reload (or a crash restart) returns to the same place.
 function parse(): Route {
   const [module, item] = window.location.hash.replace(/^#\/?/, "").split("/");
-  return { module: (module || "overview") as ModuleId, item: item ? decodeURIComponent(item) : undefined };
+  return { module: (module || "today") as ModuleId, item: item ? decodeURIComponent(item) : undefined };
 }
 
-let current = typeof window !== "undefined" ? parse() : { module: "overview" as ModuleId };
+let current = typeof window !== "undefined" ? parse() : { module: "today" as ModuleId };
 const listeners = new Set<() => void>();
 
 if (typeof window !== "undefined") {
