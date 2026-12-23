@@ -94,14 +94,34 @@ sombras genéricas em cards, terracota/creme, verde ácido.
   plano, nunca uma tela falsa.
 - Conteúdo alinhado à esquerda. Listas densas com linhas de 36px. Edição inline
   no inspector com salvamento automático (sem botão "Salvar" para campos de texto).
-- Raio por hierarquia: 4px (chips, células), 6px (controles), 10px (painéis
-  flutuantes, diálogos).
+- Raio por hierarquia: 4px (chips, células), 8px (controles), 14px (painéis
+  flutuantes, diálogos), 20–22px (cartões da tela Hoje). Desde a 0.11.
 - Bordas de 1px em `line` estruturam; sombras só em elementos flutuantes.
 
 ## Movimento
 
 - Respostas a ações (abrir diálogo, salvar, mover) com 120–160ms, `ease-out`.
-- Nenhuma animação de entrada em seções. `prefers-reduced-motion` respeitado.
+- Nas telas de ferramenta, nenhuma animação de entrada em seções.
+  `prefers-reduced-motion` respeitado sempre.
+
+## Tela Hoje (0.11, aprovada pelo responsável pelo produto em 23/12/2026)
+
+A página inicial é a exceção à regra de "nada de cards": é feita para dar
+vontade de abrir o app todo dia.
+
+- Cartões grandes em `raised`, raio 22px, um só cartão de destaque em `tally`
+  (a ideia do dia), títulos com Instrument Sans condensada 20–40px.
+- Animações curtas (`today-*` em `globals.css`): os cartões entram em sequência,
+  o anel do Preflight se enche, os dias da meta "saltam", a sequência brilha
+  em marcos (7, 14, 30… dias). Todas param com `prefers-reduced-motion`, e o
+  estilo final de cada elemento é o de repouso.
+- Verde `ok` só para progresso concluído (dia com publicação, pontos
+  resolvidos, semana fechada). O laranja da chama (#ff7a45) só no ícone da
+  sequência.
+- Barras e números só com dados reais: a faixa de horas marca as janelas do
+  estudo ou as suas; nada de valores decorativos.
+- No celular, barra de atalhos embaixo (Hoje, Ideias, +, Agenda, Preflight);
+  o "+" abre a Criação rápida.
 
 ## Escrita
 

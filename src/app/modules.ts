@@ -15,10 +15,12 @@ import {
   Send,
   Gauge,
   Settings,
+  Sun,
   Target,
 } from "lucide-react";
 
 export type ModuleId =
+  | "today"
   | "overview"
   | "assistant"
   | "ideavault"
@@ -62,6 +64,22 @@ export interface ModuleDef {
 
 export const MODULES: ModuleDef[] = [
   {
+    id: "today",
+    name: "Hoje",
+    icon: Sun,
+    status: "available",
+    group: "create",
+    phase: 1,
+    summary: "O que fazer hoje: a ideia do dia, o melhor horário, a meta da semana e a sua sequência.",
+    plan: [],
+    essential: true,
+    hint: "Hoje — a ideia do dia e o que fazer agora",
+    help: {
+      what: "É a sua página inicial. Traz uma ideia nova do seu nicho todo dia (vire roteiro ou guarde com um toque), o melhor horário para postar hoje, a meta da semana, a sua sequência de dias criando e ideias paradas no IdeaVault.",
+      first: "Toque em Virar roteiro na ideia do dia, ou em Outra ideia até achar uma que combine com você.",
+    },
+  },
+  {
     id: "overview",
     name: "Overview",
     icon: House,
@@ -70,10 +88,10 @@ export const MODULES: ModuleDef[] = [
     phase: 1,
     summary: "Sua consistência em um olhar: heatmap, sequência e atividade recente.",
     plan: [],
-    essential: true,
-    hint: "Visão geral — seu ritmo e o que fazer agora",
+    essential: false,
+    hint: "Visão geral — seu ritmo e o mapa do ano",
     help: {
-      what: "É a sua página inicial. Mostra o que fazer agora e, quando você começar a registrar conteúdos, o seu ritmo de trabalho ao longo das semanas.",
+      what: "Mostra o seu ritmo de trabalho ao longo das semanas: o mapa do ano, as atividades recentes, as próximas publicações e as ideias aprovadas.",
       first: "Toque em Criação rápida para cadastrar o seu primeiro vídeo, ou siga os Primeiros passos.",
     },
   },
@@ -190,7 +208,7 @@ export const MODULES: ModuleDef[] = [
       "Cada achado com evidência, motivo e o que fazer",
       "Revisões parciais, histórico de versões e aprovação antes do Publisher",
     ],
-    essential: false,
+    essential: true,
     hint: "Revisão antes de publicar",
     help: {
       what: "Revisa título, descrição, roteiro, gancho e capa antes de você publicar, apontando problemas objetivos e oportunidades, sempre com o motivo.",
@@ -361,7 +379,7 @@ export const STATUS_LABEL: Record<ModuleStatus, string> = {
 };
 
 /** Shown on the short menu, in this order. */
-export const ESSENTIAL_ORDER: ModuleId[] = ["overview", "assistant", "ideavault", "suggestions", "production", "calendar", "publisher"];
+export const ESSENTIAL_ORDER: ModuleId[] = ["today", "suggestions", "ideavault", "preflight", "production", "calendar", "publisher", "assistant"];
 
 /** The explanation part of a hint ("Visão geral — seu ritmo…" → "seu ritmo…"). */
 export function hintText(m: ModuleDef): string {

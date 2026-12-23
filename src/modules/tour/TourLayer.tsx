@@ -172,7 +172,7 @@ function TourOffer() {
   return (
     <aside
       aria-labelledby="tour-offer-title"
-      className="fixed right-6 bottom-6 z-40 w-[320px] rounded-panel border border-line-strong bg-raised p-4 shadow-float"
+      className="fixed right-6 bottom-6 z-40 max-md:right-3 max-md:bottom-[calc(80px+env(safe-area-inset-bottom))] max-md:left-3 max-md:w-auto w-[320px] rounded-panel border border-line-strong bg-raised p-4 shadow-float"
     >
       <div className="flex items-center gap-2">
         <Compass size={16} className="text-tally" aria-hidden />

@@ -231,6 +231,11 @@ do vendedor em `docs/LICENCAS.md`.
 - [x] 0.10.0: envio direto às redes pausado (DIRECT_SEND), com botões de copiar
       título, descrição e hashtags e o aviso "em breve"; doação por Pix (QR +
       copia e cola); melhores horários por plataforma no Content Calendar
+- [x] 0.11.0: tela Hoje como página inicial (ideia do dia com Virar roteiro,
+      Guardar e Outra ideia; melhor horário de hoje; evolução do Preflight; meta
+      da semana; sequência de dias; ideia parada no IdeaVault; do vídeo ao post),
+      menu novo e barra de atalhos no celular, cantos e animações novos
+- [ ] Visual novo nas outras telas (Ideias sem fim, IdeaVault, Preflight, Calendário, Publisher)
 - [ ] Reativar o envio direto para várias redes com 1 clique (quando houver investimento)
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
       seguro e local)

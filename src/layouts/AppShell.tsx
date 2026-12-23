@@ -13,6 +13,7 @@ import { IdeaVault } from "@/modules/ideavault/IdeaVault";
 import { NewIdeaDialog } from "@/modules/ideavault/NewIdeaDialog";
 import { LogActivityDialog } from "@/modules/overview/LogActivityDialog";
 import { Overview } from "@/modules/overview/Overview";
+import { Today } from "@/modules/today/Today";
 import { PlannedModule } from "@/modules/planned/PlannedModule";
 import { ProductionBoard } from "@/modules/production/ProductionBoard";
 import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
@@ -34,6 +35,7 @@ import { useApp } from "@/app/session-context";
 import { checkForUpdates, currentUpdateState } from "@/services/updates";
 import { useNotifier } from "@/services/useNotifier";
 import { CommandPalette } from "./CommandPalette";
+import { MobileTabBar } from "./MobileTabBar";
 import { Sidebar } from "./Sidebar";
 
 function ModuleView() {
@@ -41,6 +43,8 @@ function ModuleView() {
   const m = moduleById(route.module);
   if (m.status !== "available") return <PlannedModule module={m} />;
   switch (m.id) {
+    case "today":
+      return <Today />;
     case "overview":
       return <Overview />;
     case "ideavault":
@@ -155,6 +159,7 @@ export function AppShell() {
       <main className="min-h-0 min-w-0 flex-1 max-md:overflow-x-auto">
         <ModuleView />
       </main>
+      <MobileTabBar />
       <CommandPalette open={dialog === "palette"} onClose={close} />
       <NewIdeaDialog open={dialog === "new-idea"} onClose={close} />
       <NewContentDialog open={dialog === "new-content"} onClose={close} preset={preset} />

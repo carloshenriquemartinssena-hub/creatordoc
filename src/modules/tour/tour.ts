@@ -17,10 +17,10 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   {
-    target: "nav-overview",
-    route: { module: "overview" },
-    title: "Overview: comece por aqui",
-    body: "A página inicial mostra o que fazer agora. Quando você começar a criar, aparecem o seu ritmo, o mapa do ano e as próximas publicações.",
+    target: "nav-today",
+    route: { module: "today" },
+    title: "Hoje: comece por aqui",
+    body: "Todo dia uma ideia nova do seu nicho, o melhor horário para postar, a meta da semana e a sua sequência. Vire a ideia em roteiro com um toque.",
   },
   {
     target: "nav-assistant",
@@ -45,7 +45,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: "nav-more",
     title: "Mais ferramentas",
-    body: "Revisão antes de publicar, séries, experimentos, metas, carrosséis, arquivos, modelos e resultados ficam aqui. Em cada tela, o botão Para que serve? explica tudo.",
+    body: "O seu ritmo (Overview), séries, experimentos, metas, carrosséis, arquivos, modelos e resultados ficam aqui. Em cada tela, o botão Para que serve? explica tudo.",
   },
   {
     target: "search",

@@ -53,7 +53,7 @@ export function Toaster() {
     () => items,
   );
   return (
-    <div aria-live="polite" className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2">
+    <div aria-live="polite" className="pointer-events-none fixed bottom-4 left-1/2 z-50 max-md:bottom-[calc(76px+env(safe-area-inset-bottom))] flex -translate-x-1/2 flex-col items-center gap-2">
       {list.map((t) => (
         <div
           key={t.id}

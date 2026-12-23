@@ -30,8 +30,8 @@ function NavItem({ m, active }: { m: ModuleDef; active: boolean }) {
       aria-current={active ? "page" : undefined}
       title={muted ? `${m.name} · ${STATUS_LABEL[m.status]}` : m.hint}
       className={cn(
-        "group flex min-h-[30px] w-full items-center gap-2.5 rounded-ctl px-2 text-left text-[13px] transition-colors max-md:py-1",
-        active ? "bg-active text-ink" : "text-ink-muted hover:bg-hover hover:text-ink",
+        "group flex min-h-[34px] w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13.5px] transition-colors max-md:py-1",
+        active ? "bg-active font-medium text-ink" : "text-ink-muted hover:bg-hover hover:text-ink",
         muted && !active && "text-ink-faint",
       )}
     >
