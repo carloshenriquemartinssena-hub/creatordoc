@@ -179,7 +179,7 @@ function IdentityBlock({ p, save }: { p: CreatorProfile; save: (patch: ProfilePa
       <Field label="Foto do perfil" hint="Fica só no seu aparelho (e na sua sincronização).">
         <div className="flex flex-wrap items-center gap-4">
           <Avatar src={p.avatar} name={p.displayName} size={72} />
-          <label className="inline-flex h-8 cursor-pointer items-center rounded-ctl border border-line-strong px-3 text-sm hover:bg-hover focus-within:outline-2 focus-within:outline-tally">
+          <label className="relative inline-flex h-8 cursor-pointer items-center rounded-ctl border border-line-strong px-3 text-sm hover:bg-hover focus-within:outline-2 focus-within:outline-tally">
             {p.avatar ? "Trocar foto" : "Escolher foto"}
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
           </label>
