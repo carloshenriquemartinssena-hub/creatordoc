@@ -1,4 +1,5 @@
 import { BrandLockup } from "@/components/ui/Brand";
+import { DonateButton } from "@/modules/donate/DonateDialog";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Search, X } from "lucide-react";
 import { useState } from "react";
@@ -170,6 +171,7 @@ export function Sidebar({ onOpenPalette, open = false, onClose }: { onOpenPalett
       </div>
 
       <div className="border-t border-line px-3 py-2">
+        <DonateButton />
         <NavItem m={settings} active={route.module === "settings"} />
         <div className="mt-1.5 px-2 pb-1 text-[11.5px] text-ink-faint">
           <TrialChip />

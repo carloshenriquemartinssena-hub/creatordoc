@@ -5,6 +5,7 @@ import { createContent } from "./content";
 import {
   addTarget,
   checkTarget,
+  copyParts,
   createPublication,
   getPublication,
   listPublications,
@@ -18,6 +19,27 @@ import {
 } from "./publisher";
 
 describe("Publisher repository", () => {
+  it("splits the text into title, description and hashtags to copy one by one", async () => {
+    const { session } = await testSession();
+    const id = await createPublication(session, {
+      title: "Pão caseiro",
+      caption: "Receita completa #pao #receita\n\nPasso a passo no vídeo #pao\nE-mail: a#b",
+      targets: [
+        { platform: "youtube", format: "video" },
+        { platform: "tiktok", format: "video" },
+      ],
+    });
+    const yt = (await getPublication(session, id))!.targets[0]!;
+    await updateTarget(session, id, yt.id, { title: "Pão caseiro em 3 passos" });
+    const p = (await getPublication(session, id))!;
+    expect(copyParts(p, p.targets[0]!)).toEqual({
+      title: "Pão caseiro em 3 passos",
+      description: "Receita completa\n\nPasso a passo no vídeo\nE-mail: a#b",
+      hashtags: "#pao #receita",
+    });
+    expect(copyParts(p, p.targets[1]!).title).toBe("Pão caseiro");
+  });
+
   it("starts from a content: title, description and one destination per platform", async () => {
     const { session } = await testSession();
     const c = await createContent(session, {

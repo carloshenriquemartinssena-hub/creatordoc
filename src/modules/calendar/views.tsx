@@ -1,4 +1,6 @@
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
+import { windowsOn, type BestTimes } from "./BestTimes";
+import { windowLabel } from "@/services/bestTimes";
 import { Plus } from "lucide-react";
 import { openDialog } from "@/app/actions";
 import { IconButton } from "@/components/ui/Button";
@@ -32,6 +34,8 @@ export interface ViewProps {
   target: DropTarget | null;
   onOpen: (id: string) => void;
   onDragStart: (e: React.PointerEvent<HTMLElement>, item: ContentItem) => void;
+  /** Best times to post of the chosen platform, drawn behind the content. */
+  best?: BestTimes | null;
 }
 
 const draggable = (item: ContentItem) => item.stage !== "published";
@@ -99,6 +103,7 @@ export function MonthView({
   onOpen,
   onDragStart,
   onShowDay,
+  best,
 }: ViewProps & { anchorMonth: number; weekStartsOn: 0 | 1; onShowDay: (date: string) => void }) {
   const byDay = useMemo(() => {
     const m = new Map<string, ContentItem[]>();
@@ -141,7 +146,7 @@ export function MonthView({
               <div className="flex h-[22px] shrink-0 items-center justify-between px-1">
                 <span
                   className={cn(
-                    "flex h-[20px] min-w-[20px] items-center justify-center rounded-full px-1 text-xs tabular",
+                    "flex h-[20px] min-w-[20px] shrink-0 items-center justify-center rounded-full px-1 text-xs whitespace-nowrap tabular",
                     d === today ? "bg-tally font-semibold text-tally-ink" : outside ? "text-ink-faint/70" : "text-ink-muted",
                   )}
                 >
@@ -154,6 +159,7 @@ export function MonthView({
                     date.getDate()
                   )}
                 </span>
+                <BestLabel best={best} date={d} />
                 <IconButton
                   label={`Novo conteúdo em ${fmt.date(date)}`}
                   onClick={() => openDialog("new-content", { date: d })}
@@ -186,6 +192,51 @@ export function MonthView({
         })}
       </div>
     </div>
+  );
+}
+
+/** The first best window of the day, in the month cell's header (wide cells only). */
+function BestLabel({ best, date }: { best?: BestTimes | null; date: string }) {
+  const { study, own } = windowsOn(best, date);
+  if (!study.length && !own.length) return null;
+  const first = study[0] ?? own[0]!.window;
+  return (
+    <span
+      className="mr-auto ml-1.5 hidden truncate text-[10.5px] text-tally tabular @min-[110px]:inline"
+      title={[...study.map((w) => `Melhor horário: ${windowLabel(w)}`), ...own.map((o) => `Seu melhor horário: ${windowLabel(o.window)}`)].join("\n")}
+    >
+      {own.length ? "★ " : ""}
+      {windowLabel(first)}
+    </span>
+  );
+}
+
+/** Shaded hours behind a day column: the study's windows, and the person's own best blocks outlined. */
+function BestBands({ best, date }: { best?: BestTimes | null; date: string }) {
+  const { study, own } = windowsOn(best, date);
+  return (
+    <>
+      {study.map(([from, to]) => (
+        <div
+          key={`s${from}`}
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 z-0 bg-tally-soft"
+          style={{ top: (from / 60) * HOUR_PX, height: ((to - from) / 60) * HOUR_PX }}
+        >
+          <span className="absolute top-0.5 right-1 text-[10px] text-tally/80">melhor horário</span>
+        </div>
+      ))}
+      {own.map((o) => (
+        <div
+          key={`o${o.window[0]}`}
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0.5 z-0 rounded-[4px] border border-dashed border-tally/70"
+          style={{ top: (o.window[0] / 60) * HOUR_PX, height: ((o.window[1] - o.window[0]) / 60) * HOUR_PX }}
+        >
+          <span className="absolute bottom-0.5 right-1 text-[10px] text-tally">★ seu melhor</span>
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -230,6 +281,7 @@ export function TimeGridView({
   target,
   onOpen,
   onDragStart,
+  best,
 }: ViewProps & { nowMinutes: number }) {
   const scroller = useRef<HTMLDivElement>(null);
   const single = days.length === 1;
@@ -315,6 +367,7 @@ export function TimeGridView({
               target={target?.kind === "slot" && target.date === d ? (target.minutes as number) : null}
               onOpen={onOpen}
               onDragStart={onDragStart}
+              best={best}
             />
           ))}
         </div>
@@ -334,7 +387,9 @@ function DayColumn({
   target,
   onOpen,
   onDragStart,
+  best,
 }: {
+  best?: BestTimes | null;
   date: string;
   items: ContentItem[];
   isToday: boolean;
@@ -360,6 +415,7 @@ function DayColumn({
         backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_PX - 1}px, var(--color-line) ${HOUR_PX - 1}px, var(--color-line) ${HOUR_PX}px)`,
       }}
     >
+      <BestBands best={best} date={date} />
       {target != null && (
         <div
           aria-hidden

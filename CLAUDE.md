@@ -113,6 +113,13 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   sai das fontes que o usuário marcou (`src/services/assistant/context.ts`) e as
   mudanças sugeridas pela IA (blocos ```imunixx) só são aplicadas com um toque,
   nunca apagam. Streaming pelo comando `ai_chat_stream` (evento `ai:stream`).
+- Envio direto às redes pausado (23/12/2026): `DIRECT_SEND = false` em
+  `src/app/flags.ts` esconde o envio ao TikTok, o compartilhamento para apps e o
+  "Concluir no app oficial"; o Publisher só copia título, descrição e hashtags
+  (`copyParts`). O código continua; reativar é mudar a constante.
+- Doações por Pix (`docs/DOACOES.md`) e melhores horários do calendário
+  (`src/services/bestTimes.ts`: estudos de 2026 embutidos + os resultados do
+  próprio usuário; as fontes ficam só em Configurações → Ajuda).
 - Interface: módulo novo em `src/app/modules.ts` com `essential`, `hint` (explicação
   em português) e `help` ("Para que serve?"). Configurações: seção nova em `NAV`
   (essencial) ou `ADVANCED`. Não rode o Prettier (o projeto não usa).

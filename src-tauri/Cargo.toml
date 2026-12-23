@@ -1,6 +1,6 @@
 [package]
 name = "creatordoc"
-version = "0.9.3"
+version = "0.10.0"
 description = "IMUNIXX — Your Personal Content Operating System"
 authors = ["IMUNIXX"]
 edition = "2021"
@@ -40,6 +40,7 @@ ring = "0.17"
 tauri-plugin-notification = "2"
 # Sync files are gzip JSON (docs/adr/0016-sincronizacao.md).
 flate2 = "1"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
 # Desktop only. Android has no system vault the app trusts yet (AI connections
 # wait there) and no in-app updater: new APKs come from GitHub (docs/ANDROID.md).

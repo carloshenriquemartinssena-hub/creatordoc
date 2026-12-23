@@ -228,6 +228,10 @@ do vendedor em `docs/LICENCAS.md`.
       direto para rascunhos só para as contas de teste do sandbox
 - [x] 0.9.3: links abertos pelo núcleo (comando `open_link`, com aviso e cópia do link
       se o sistema recusar); The Viral Web com 3 referências em todos os 15 formatos
+- [x] 0.10.0: envio direto às redes pausado (DIRECT_SEND), com botões de copiar
+      título, descrição e hashtags e o aviso "em breve"; doação por Pix (QR +
+      copia e cola); melhores horários por plataforma no Content Calendar
+- [ ] Reativar o envio direto para várias redes com 1 clique (quando houver investimento)
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
       seguro e local)
 - [ ] Convide e ganhe (programa de indicação): ideia aprovada para quando o app
