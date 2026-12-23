@@ -193,6 +193,16 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      # Gradle's downloads (the Android project is generated on each run, so the
+      # key follows the Tauri and plugin versions): Maven Central answers 429
+      # "Too Many Requests" when every run fetches them again.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'src-tauri/Cargo.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
