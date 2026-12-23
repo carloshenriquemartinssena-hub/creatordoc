@@ -7,6 +7,8 @@ import { navigate } from "@/app/router";
 import { useApp } from "@/app/session-context";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
+import { Avatar } from "@/components/ui/Avatar";
+import { RecapDialog } from "@/modules/recap/RecapDialog";
 import { addDays, fmt, localDate, parseLocalDate } from "@/lib/time";
 import { allActiveDates } from "@/services/repos/activities";
 import { createContent, PLATFORM_LABEL, PLATFORMS, type Platform } from "@/services/repos/content";
@@ -404,6 +406,9 @@ function WaitingIdeaCard() {
 
 export function Today() {
   const { session } = useApp();
+  const profile = useQuery({ queryKey: qk.profile, queryFn: () => getProfile(session) });
+  const [recapOpen, setRecapOpen] = useState(false);
+  const first = profile.data?.displayName.split(" ")[0] ?? "";
   const now = new Date(session.now());
   const active = useQuery({ queryKey: [...qk.activities, "active-dates"], queryFn: () => allActiveDates(session) });
   const streak = streaks(active.data ?? [], now);
@@ -413,11 +418,14 @@ export function Today() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex max-w-[1180px] flex-col gap-5 px-10 pt-9 pb-14 max-md:px-4 max-md:pt-5 max-md:pb-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-[13px] text-ink-muted first-letter:uppercase">{fmt.longDay(now)}</div>
-            <h1 className="condensed mt-1 text-[40px] leading-[1.08] font-semibold tracking-[-0.025em] max-md:text-[28px]">
-              {greeting(now.getHours())} <span className="text-tally">Bora criar?</span>
-            </h1>
+          <div className="flex items-center gap-4">
+            {profile.data?.avatar && <Avatar src={profile.data.avatar} name={profile.data.displayName} size={56} className="max-md:hidden" />}
+            <div>
+              <div className="text-[13px] text-ink-muted first-letter:uppercase">{fmt.longDay(now)}</div>
+              <h1 className="condensed mt-1 text-[40px] leading-[1.08] font-semibold tracking-[-0.025em] max-md:text-[28px]">
+                {first ? `${greeting(now.getHours()).slice(0, -1)}, ${first}.` : greeting(now.getHours())} <span className="text-tally">Bora criar?</span>
+              </h1>
+            </div>
           </div>
           <div
             className={cn("flex items-center gap-2.5 rounded-full bg-raised px-4 py-2.5", milestone && "today-glow")}
@@ -442,6 +450,30 @@ export function Today() {
         </div>
 
         <FirstSteps />
+
+        <section
+          aria-label="Meu mês no IMUNIXX"
+          className="today-card relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[20px] px-6 py-5"
+          style={{ animationDelay: "260ms", background: "radial-gradient(120% 180% at 100% 0%, rgb(245 184 61 / 0.35), transparent 60%), var(--color-raised)" }}
+        >
+          <div className="flex min-w-[240px] flex-1 items-center gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-tally text-tally-ink">
+              <Sparkles size={22} aria-hidden />
+            </span>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-semibold">Meu mês no IMUNIXX</span>
+              <span className="text-sm text-ink-muted">Seu mês em um cartão para os stories: publicações, dias criando, horas e sequência. Mostre a sua dedicação!</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRecapOpen(true)}
+            className="today-btn inline-flex min-h-[46px] items-center gap-2 rounded-[14px] bg-tally px-5 text-[15px] font-semibold text-tally-ink"
+          >
+            Gerar o meu cartão
+          </button>
+        </section>
+        <RecapDialog open={recapOpen} onClose={() => setRecapOpen(false)} />
 
         <section
           aria-label="Do vídeo ao post"

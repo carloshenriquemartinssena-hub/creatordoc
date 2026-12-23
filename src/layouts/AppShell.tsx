@@ -14,6 +14,8 @@ import { NewIdeaDialog } from "@/modules/ideavault/NewIdeaDialog";
 import { LogActivityDialog } from "@/modules/overview/LogActivityDialog";
 import { Overview } from "@/modules/overview/Overview";
 import { Today } from "@/modules/today/Today";
+import { Store } from "@/modules/store/Store";
+import { Community } from "@/modules/community/Community";
 import { PlannedModule } from "@/modules/planned/PlannedModule";
 import { ProductionBoard } from "@/modules/production/ProductionBoard";
 import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
@@ -75,6 +77,10 @@ function ModuleView() {
       return <Publisher />;
     case "analytics":
       return <Analytics />;
+    case "store":
+      return <Store />;
+    case "community":
+      return <Community />;
     case "settings":
       return <Settings />;
     default:

@@ -33,6 +33,12 @@ export interface Settings {
   "suggestions.dismissed": string[];
   /** Every module in the menu, instead of the short menu plus "Mais ferramentas". */
   "nav.allTools": boolean;
+  /** Tools the person chose to hide from the menu (0.12). Still open from search; nothing is turned off. */
+  "nav.hidden": string[];
+  /** Store items the person marked "Quero" while the Store is a showcase (0.12). */
+  "store.wishlist": string[];
+  /** The person wants to be considered for the monthly highlights (0.12). Nothing is sent by the app. */
+  "community.optIn": boolean;
   /** What the Assistant may read and send with each question. */
   "assistant.context": AssistantContextChoice;
 }
@@ -58,6 +64,9 @@ export const DEFAULT_SETTINGS: Settings = {
   "ai.consents": {},
   "suggestions.dismissed": [],
   "nav.allTools": false,
+  "nav.hidden": [],
+  "store.wishlist": [],
+  "community.optIn": false,
   "assistant.context": { profile: true, contents: true, ideas: true, calendar: true },
 };
 

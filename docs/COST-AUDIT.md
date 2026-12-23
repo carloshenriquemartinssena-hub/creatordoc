@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.11.0
+# Auditoria de custo — IMUNIXX 0.12.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -6,7 +6,7 @@
 
 ## Resumo
 
-- Recursos registrados: 33 (25 liberados, 8 desativados).
+- Recursos registrados: 35 (27 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
 - **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, Assistente (conversa com a IA dentro do app), IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
@@ -17,6 +17,8 @@
 |---|---|---|---|---|
 | Perfil do criador | A | A (Totalmente local) | liberado | — |
 | Apoie o IMUNIXX (doação por Pix) | A | A (Totalmente local) | liberado | — |
+| Loja de recursos extras (vitrine, compras em breve) | A | A (Totalmente local) | liberado | — |
+| Comunidade: destaques do mês (em breve) e foto de perfil | A | A (Totalmente local) | liberado | — |
 | Tela Hoje (ideia do dia, sequência, meta da semana, melhor horário) | A | A (Totalmente local) | liberado | — |
 | Melhores horários no calendário | A | A (Totalmente local) | liberado | — |
 | Produtividade e metas | B | A (Totalmente local) | liberado | — |

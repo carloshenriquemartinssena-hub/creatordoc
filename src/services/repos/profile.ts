@@ -70,6 +70,10 @@ export interface CreatorProfile {
   communicationStyle: string;
   /** "Learn From My Content" (§8): off until the user turns it on. */
   learnFromContent: boolean;
+  /** How the creator appears (0.12): name, @ per network, photo (JPEG data URL). */
+  displayName: string;
+  handles: Partial<Record<Platform, string>>;
+  avatar: string;
   updatedAt: number | null;
 }
 
@@ -86,6 +90,9 @@ export const EMPTY_PROFILE: CreatorProfile = {
   avoidTopics: [],
   communicationStyle: "",
   learnFromContent: false,
+  displayName: "",
+  handles: {},
+  avatar: "",
   updatedAt: null,
 };
 
@@ -102,6 +109,9 @@ interface ProfileRow {
   avoid_topics: string;
   communication_style: string;
   learn_from_content: number;
+  display_name: string;
+  handles: string;
+  avatar: string;
   updated_at: number;
 }
 
@@ -144,8 +154,37 @@ export async function getProfile(s: Session): Promise<CreatorProfile> {
     avoidTopics: list(r.avoid_topics),
     communicationStyle: r.communication_style,
     learnFromContent: r.learn_from_content === 1,
+    displayName: r.display_name,
+    handles: handlesFrom(r.handles),
+    avatar: r.avatar.startsWith("data:image/") ? r.avatar : "",
     updatedAt: r.updated_at,
   };
+}
+
+/** Largest photo accepted (characters of the data URL): a 256 px JPEG is ~15–40 KB. */
+export const MAX_AVATAR_CHARS = 200_000;
+
+function handlesFrom(json: string): Partial<Record<Platform, string>> {
+  try {
+    const v: unknown = JSON.parse(json);
+    if (!v || typeof v !== "object") return {};
+    const out: Partial<Record<Platform, string>> = {};
+    for (const p of PLATFORMS) {
+      const h = (v as Record<string, unknown>)[p];
+      if (typeof h === "string" && h) out[p] = h;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** "@Fulano.Tal", a profile link or " fulano " → the @ without "@" (case kept). */
+export function cleanHandle(raw: string): string {
+  let h = raw.trim();
+  const url = h.match(/(?:youtube\.com\/@?|tiktok\.com\/@|instagram\.com\/)([^/?#\s]+)/i);
+  if (url) h = url[1]!;
+  return h.replace(/^@+/, "").replace(/\s+/g, "").slice(0, 40);
 }
 
 /** True when the creator has told IMUNIXX enough for recommendations to use. */
@@ -207,6 +246,22 @@ export function applyProfilePatch(current: CreatorProfile, patch: ProfilePatch):
   if (patch.avoidTopics !== undefined) next.avoidTopics = cleanTopics(patch.avoidTopics);
   if (patch.communicationStyle !== undefined) next.communicationStyle = clean(patch.communicationStyle, LONG);
   if (patch.learnFromContent !== undefined) next.learnFromContent = patch.learnFromContent;
+  if (patch.displayName !== undefined) next.displayName = clean(patch.displayName, 60);
+  if (patch.handles !== undefined) {
+    const h: Partial<Record<Platform, string>> = {};
+    for (const [k, v] of Object.entries(patch.handles)) {
+      if (!(PLATFORMS as readonly string[]).includes(k)) throw new ValidationError(`Plataforma inválida: ${k}.`);
+      const c = cleanHandle(v ?? "");
+      if (c && !/^[\p{L}\p{N}._-]+$/u.test(c)) throw new ValidationError("O @ só pode ter letras, números, ponto, traço e sublinhado.");
+      if (c) h[k as Platform] = c;
+    }
+    next.handles = h;
+  }
+  if (patch.avatar !== undefined) {
+    if (patch.avatar && !/^data:image\/(jpeg|png|webp);base64,/.test(patch.avatar)) throw new ValidationError("A foto precisa ser uma imagem JPEG, PNG ou WebP.");
+    if (patch.avatar.length > MAX_AVATAR_CHARS) throw new ValidationError("A foto ficou grande demais. Escolha outra imagem.");
+    next.avatar = patch.avatar;
+  }
   return next;
 }
 
@@ -228,20 +283,24 @@ export async function saveProfile(s: Session, patch: ProfilePatch): Promise<Crea
     JSON.stringify(p.avoidTopics),
     p.communicationStyle,
     p.learnFromContent ? 1 : 0,
+    p.displayName,
+    JSON.stringify(p.handles),
+    p.avatar,
   ];
   await s.driver.batch([
     {
       sql: `INSERT INTO creator_profiles (id, main_niche, secondary_niches, audience, language, region, platforms,
               formats, objectives, posts_per_week, avoid_topics, communication_style, learn_from_content,
-              created_at, updated_at, device_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              display_name, handles, avatar, created_at, updated_at, device_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (id) DO UPDATE SET
               main_niche = excluded.main_niche, secondary_niches = excluded.secondary_niches,
               audience = excluded.audience, language = excluded.language, region = excluded.region,
               platforms = excluded.platforms, formats = excluded.formats, objectives = excluded.objectives,
               posts_per_week = excluded.posts_per_week, avoid_topics = excluded.avoid_topics,
               communication_style = excluded.communication_style,
-              learn_from_content = excluded.learn_from_content, deleted_at = NULL,
+              learn_from_content = excluded.learn_from_content, display_name = excluded.display_name,
+              handles = excluded.handles, avatar = excluded.avatar, deleted_at = NULL,
               updated_at = excluded.updated_at, version = creator_profiles.version + 1,
               device_id = excluded.device_id`,
       params: [PROFILE_ID, ...values, now, now, s.deviceId],

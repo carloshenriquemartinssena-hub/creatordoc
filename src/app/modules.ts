@@ -16,6 +16,8 @@ import {
   Gauge,
   Settings,
   Sun,
+  Store,
+  UsersRound,
   Target,
 } from "lucide-react";
 
@@ -36,6 +38,8 @@ export type ModuleId =
   | "assets"
   | "templates"
   | "analytics"
+  | "store"
+  | "community"
   | "settings";
 
 /**
@@ -364,6 +368,44 @@ export const MODULES: ModuleDef[] = [
   },
 ];
 
+MODULES.splice(MODULES.length - 1, 0,
+  {
+    id: "store",
+    name: "Loja",
+    icon: Store,
+    status: "available",
+    group: "library",
+    phase: 1,
+    summary: "Recursos extras opcionais para turbinar o app do seu jeito. Em breve.",
+    plan: [],
+    essential: true,
+    hint: "Loja — recursos extras opcionais (em breve)",
+    help: {
+      what: "Uma vitrine de recursos extras e opcionais, para você escolher só o que faz sentido para o seu conteúdo. Tudo o que o app já faz continua incluso. As compras ainda não estão abertas: por enquanto você conhece os recursos e marca os que quer.",
+      first: "Filtre por categoria e toque num recurso para ver para que serve e para quem é ideal.",
+    },
+  },
+  {
+    id: "community",
+    name: "Comunidade",
+    icon: UsersRound,
+    status: "available",
+    group: "library",
+    phase: 1,
+    summary: "Em breve: os criadores mais dedicados do mês em destaque, com foto e @.",
+    plan: [],
+    essential: true,
+    hint: "Comunidade — destaques do mês (em breve)",
+    help: {
+      what: "Em breve, todo mês uma atualização traz os criadores mais dedicados do mês anterior em destaque, com foto, nome e @. Para aparecer, preencha a foto e o seu @ no perfil.",
+      first: "Toque em Preparar o meu perfil e coloque a sua foto e o seu @.",
+    },
+  },
+);
+
+/** Modules the person may hide from the menu (the start screen and Settings stay). */
+export const HIDEABLE = (id: ModuleId) => id !== "today" && id !== "settings";
+
 export const GROUP_LABEL: Record<ModuleDef["group"], string> = {
   create: "Criar",
   improve: "Melhorar",
@@ -379,7 +421,7 @@ export const STATUS_LABEL: Record<ModuleStatus, string> = {
 };
 
 /** Shown on the short menu, in this order. */
-export const ESSENTIAL_ORDER: ModuleId[] = ["today", "suggestions", "ideavault", "preflight", "production", "calendar", "publisher", "assistant"];
+export const ESSENTIAL_ORDER: ModuleId[] = ["today", "suggestions", "ideavault", "preflight", "production", "calendar", "publisher", "assistant", "store", "community"];
 
 /** The explanation part of a hint ("Visão geral — seu ritmo…" → "seu ritmo…"). */
 export function hintText(m: ModuleDef): string {

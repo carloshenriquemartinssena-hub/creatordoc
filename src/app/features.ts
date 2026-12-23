@@ -72,6 +72,8 @@ export type FeatureId =
   | "feedback"
   | "donation"
   | "today"
+  | "store"
+  | "community"
   | "best_times"
   | "license"
   | "device_sync"
@@ -135,6 +137,28 @@ export const FEATURES: readonly FeatureDef[] = [
     released: true,
     requires: [],
     // The QR code is drawn on the device; the payment happens in the person's own bank app.
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "store",
+    name: "Loja de recursos extras (vitrine, compras em breve)",
+    stage: "A",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    // A catalog built into the app; the wish list stays in local settings. Nothing is sold yet.
+    services: [],
+    releaseRequirements: [],
+  },
+  {
+    id: "community",
+    name: "Comunidade: destaques do mês (em breve) e foto de perfil",
+    stage: "A",
+    costClasses: ["A"],
+    released: true,
+    requires: [],
+    // Highlights ship inside each monthly version; the photo and @ stay in the local profile.
     services: [],
     releaseRequirements: [],
   },

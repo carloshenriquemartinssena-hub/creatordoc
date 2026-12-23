@@ -48,8 +48,13 @@ export function Popover({ trigger, children, align = "start", width = 220 }: Pop
       }
     };
     // A fixed panel would drift away from its trigger on scroll: close instead.
+    // Only when the trigger really moved: a scroll event that arrives just after
+    // opening (a container finishing its own scroll) must not close the panel.
+    const start = ref.current?.getBoundingClientRect();
     const onScroll = (e: Event) => {
-      if (!panel.current?.contains(e.target as Node)) setOpen(false);
+      if (panel.current?.contains(e.target as Node)) return;
+      const now = ref.current?.getBoundingClientRect();
+      if (e.type === "resize" || !start || !now || Math.abs(now.top - start.top) > 2 || Math.abs(now.left - start.left) > 2) setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey, true);
