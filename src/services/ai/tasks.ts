@@ -1,4 +1,4 @@
-import { formatLabel, PLATFORM_LABEL } from "../repos/content";
+import { formatLabel, PLATFORM_LABEL, type Platform } from "../repos/content";
 import type { Persona } from "../repos/personas";
 import { CONTENT_OBJECTIVES, LANGUAGES, type CreatorProfile } from "../repos/profile";
 import { runQuality } from "../preflight/quality";
@@ -257,4 +257,84 @@ export function personaTask(i: PreflightInputs, profile: CreatorProfile, persona
       return drafts;
     },
   };
+}
+
+// ─── Desflopa: reading what is said and rebuilding the script ───────────────
+
+export interface AutopsyContext {
+  title: string;
+  platform: Platform | null;
+  intention: string;
+  duration: number;
+  script: string;
+  caption: string;
+  drops: { from: number; to: number; loss: number }[];
+  findings: string[];
+  verdict: "video" | "distribution" | "incomplete";
+}
+
+const AI_FACTORS = ["hook", "script", "comprehension", "cta", "aesthetic", "pace", "speech"] as const;
+
+/**
+ * Text only: no frame, no screenshot and no file leaves the device. The AI
+ * reads what is said against where the audience left (docs/adr/0021).
+ */
+export function autopsyTask(c: AutopsyContext, profile: CreatorProfile): AiTask<Omit<AiReadingResult, "provider" | "at">> {
+  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  const parts: OutgoingPart[] = [
+    ...(c.platform ? [{ label: "Plataforma", text: PLATFORM_LABEL[c.platform] }] : []),
+    { label: "Título", text: c.title },
+    ...(c.intention.trim() ? [{ label: "Intenção do vídeo", text: c.intention }] : []),
+    { label: "Duração", text: `${Math.round(c.duration)} s` },
+    { label: "Fala ou roteiro", text: c.script },
+    ...(c.caption.trim() ? [{ label: "Legenda", text: c.caption }] : []),
+    ...(c.drops.length ? [{ label: "Quedas da retenção", text: c.drops.map((d) => `${mmss(d.from)}–${mmss(d.to)}: ${Math.round(d.loss)} pontos`).join("\n") }] : []),
+    ...(c.findings.length ? [{ label: "Medições do aparelho", text: c.findings.join("\n") }] : []),
+    ...profileParts(profile).map((p) => ({ ...p, label: `Perfil: ${p.label}` })),
+  ];
+  const content = parts.filter((p) => !p.label.startsWith("Perfil:"));
+  const healthy = c.verdict === "distribution";
+  return {
+    name: "Ler o roteiro e reescrever (Desflopa)",
+    parts,
+    system: systemPrompt(
+      profile,
+      [
+        "Tarefa: fazer a autópsia do que é dito num vídeo que não performou, ligando o texto às quedas de retenção informadas.",
+        "Fatores possíveis: hook (gancho), script (promessa não cumprida, enrolação, ordem confusa, final sem conclusão), comprehension (trecho confuso, salto de assunto, informação que falta), cta (ausente, cedo demais ou genérico), aesthetic (muita beleza e pouca informação), pace, speech.",
+        "Aponte no máximo 4 causas prováveis, só as que o texto sustenta, citando o trecho. Nunca afirme certeza nem prometa visualizações.",
+        healthy
+          ? "As medições indicam que o vídeo está bom e o problema provável foi a distribuição: não invente problema. Deixe causes vazio se nada no texto justificar, e sugira só uma nova primeira frase para a legenda."
+          : "Depois, reescreva o roteiro mantendo exatamente a mesma ideia e intenção, na voz do criador: gancho mais forte nos primeiros 2 segundos, ritmo melhor, sem enrolação, CTA claro no fim.",
+      ].join("\n"),
+    ),
+    user: `${block(content)}\n\nFormato da resposta: {"causes":[{"factor":"${AI_FACTORS.join("|")}","title":"curto","from":segundos ou null,"to":segundos ou null,"evidence":"o trecho citado e por quê","confidence":"média|baixa","fix":"o que fazer"}],"script":"${healthy ? "" : "o roteiro novo completo"}","captionLine":"uma primeira frase de legenda melhor"}`,
+    maxTokens: healthy ? 800 : 2200,
+    temperature: 0.5,
+    parse(text, model) {
+      const v = extractJson(text);
+      const causes = list(v.causes)
+        .map((x) => {
+          const factor = AI_FACTORS.includes(x.factor as (typeof AI_FACTORS)[number]) ? (x.factor as (typeof AI_FACTORS)[number]) : "script";
+          const from = typeof x.from === "number" && x.from >= 0 && x.from <= c.duration ? x.from : null;
+          const to = typeof x.to === "number" && from !== null && x.to >= from && x.to <= c.duration + 1 ? x.to : from;
+          return { factor, title: str(x.title, 120), from, to, evidence: str(x.evidence, 500), confidence: (str(x.confidence, 10) === "média" ? "média" : "baixa") as "média" | "baixa", fix: str(x.fix, 500) };
+        })
+        .filter((x) => x.title && x.evidence)
+        .slice(0, 4);
+      const script = healthy ? "" : str(v.script, 8000);
+      const captionLine = str(v.captionLine, 300).replace(/\n/g, " ");
+      if (!causes.length && !script && !captionLine) throw new AiAnswerError("A IA não trouxe nada que dê para usar. Tente de novo.");
+      return { model, causes, script, captionLine };
+    },
+  };
+}
+
+export interface AiReadingResult {
+  provider: string;
+  model: string;
+  at: number;
+  causes: { factor: (typeof AI_FACTORS)[number]; title: string; from: number | null; to: number | null; evidence: string; confidence: "média" | "baixa"; fix: string }[];
+  script: string;
+  captionLine: string;
 }

@@ -70,6 +70,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "creator_identity",
         sql: include_str!("../../migrations/0010_creator_identity.sql"),
     },
+    Migration {
+        version: 11,
+        name: "desflopa",
+        sql: include_str!("../../migrations/0011_desflopa.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {
