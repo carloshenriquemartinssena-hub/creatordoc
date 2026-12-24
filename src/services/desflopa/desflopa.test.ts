@@ -141,6 +141,8 @@ describe("diagnose", () => {
     expect(top.evidence.join(" ")).toContain("1,3 s");
     expect(d.comparison.find((c) => c.label === "Primeiro corte")).toEqual({ label: "Primeiro corte", mine: "4,3 s", hit: "1,3 s" });
     expect(summary(d)).toContain("gancho lento");
+    const still = { ...hit, measurements: video({ duration: 30, cutsAt: [], motion: 0.05 }) };
+    expect(diagnose({ ...empty, measurements: m, retention: points, hit: still }).comparison[0]).toEqual({ label: "Primeiro corte", mine: "4,3 s", hit: "sem corte" });
     expect(d.notEvaluated.some((n) => n.includes("conecte uma IA"))).toBe(true);
   });
 

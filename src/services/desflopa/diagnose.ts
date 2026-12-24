@@ -215,7 +215,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
     const still = { from: 0, to: Math.min(f.firstCut, D) };
     const c = hookCurve(still);
     const ev = [`De 0:00 a ${clock(f.firstCut)} são ${secs(round(f.firstCut, 1))} sem corte e quase nada muda na imagem.`, ...c.evidence];
-    if (hitF) ev.push(`No seu vídeo que deu certo, o primeiro corte vem em ${secs(round(hitF.firstCut, 1))}.`);
+    if (hitF?.cuts.length) ev.push(`No seu vídeo que deu certo, o primeiro corte vem em ${secs(round(hitF.firstCut, 1))}.`);
     add({
       id: "hook.slow",
       factor: "hook",
@@ -305,7 +305,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   const slowAgainstHit = hitF ? f.avgShot >= 2 * hitF.avgShot && f.avgShot >= 3 : false;
   if ((short && f.avgShot > SLOW_SHOT) || slowAgainstHit) {
     const ev = [`${f.cuts.length} ${f.cuts.length === 1 ? "corte" : "cortes"} em ${clock(D)}: um corte a cada ${secs(round(f.avgShot, 1))}.`];
-    if (hitF) ev.push(`No seu vídeo que deu certo, um corte a cada ${secs(round(hitF.avgShot, 1))}.`);
+    if (hitF?.cuts.length) ev.push(`No seu vídeo que deu certo, um corte a cada ${secs(round(hitF.avgShot, 1))}.`);
     const slope = firstPt && lastPt && points.length >= 2 ? (firstPt.pct - lastPt.pct) / Math.max(1, lastPt.t) : null;
     add({
       id: "pace.slow",
@@ -495,10 +495,11 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   const comparison: Comparison[] = [];
   if (input.hit) {
     if (hitF) {
-      comparison.push({ label: "Primeiro corte", mine: secs(round(f.firstCut, 1)), hit: secs(round(hitF.firstCut, 1)) });
-      comparison.push({ label: "Um corte a cada", mine: secs(round(f.avgShot, 1)), hit: secs(round(hitF.avgShot, 1)) });
+      const cutText = (r: FrameReading, v: number) => (r.cuts.length ? secs(round(v, 1)) : "sem corte");
+      comparison.push({ label: "Primeiro corte", mine: cutText(f, f.firstCut), hit: cutText(hitF, hitF.firstCut) });
+      comparison.push({ label: "Um corte a cada", mine: cutText(f, f.avgShot), hit: cutText(hitF, hitF.avgShot) });
     }
-    if (a?.lufs != null && hitA?.lufs != null) comparison.push({ label: "Volume médio", mine: `${a.lufs} LUFS`, hit: `${hitA.lufs} LUFS` });
+    if (a?.lufs != null && hitA?.lufs != null) comparison.push({ label: "Volume médio", mine: `${a.lufs.toLocaleString("pt-BR")} LUFS`, hit: `${hitA.lufs.toLocaleString("pt-BR")} LUFS` });
     if (hookLoss !== null && hitAt3 !== null) comparison.push({ label: "Ainda assistindo em 0:03", mine: pct(100 - hookLoss), hit: pct(hitAt3) });
     const hm = input.hit.metrics;
     if (input.metrics.completionPct != null && hm.completionPct != null) comparison.push({ label: "Viram até o fim", mine: pct(input.metrics.completionPct), hit: pct(hm.completionPct) });
