@@ -238,7 +238,7 @@ const STEPS: Record<Platform, { steps: Step[]; note?: string }> = {
       { text: <>Abra o vídeo no seu perfil e toque nos <b>três pontinhos ⋯</b>.</>, screen: <VideoScreen more />, label: "Vídeo aberto, com os três pontinhos destacados" },
       { text: <>Toque em <b>Análises</b>.</>, screen: <SheetScreen />, label: "Menu do vídeo, com Análises destacado" },
       {
-        text: <>Tire um <b>print</b> do gráfico <b>Taxa de retenção</b> e anote <b>visualizações</b> e <b>tempo médio assistido</b>.</>,
+        text: <>Tire um <b>print</b> da tela com a <b>Taxa de retenção</b> e os números. Se não couber, tire dois.</>,
         screen: <StatsScreen tabs={["Visão geral", "Espectadores", "Engajamento"]} chart="Taxa de retenção" numbers={["Visualizações", "Tempo médio assistido"]} shot />,
         label: "Tela de análises, com o gráfico de retenção e os dois números destacados",
       },
@@ -249,12 +249,12 @@ const STEPS: Record<Platform, { steps: Step[]; note?: string }> = {
       { text: <>No seu perfil, abra a aba <b>Reels</b> e toque no vídeo.</>, screen: <ProfileScreen />, label: "Perfil com a aba Reels e um vídeo destacados" },
       { text: <>Toque em <b>Ver insights</b>, embaixo do vídeo.</>, screen: <VideoScreen insights />, label: "Reels aberto, com Ver insights destacado" },
       {
-        text: <>Tire um <b>print</b> do gráfico de <b>Retenção</b> e anote <b>visualizações</b> e <b>tempo médio de visualização</b>.</>,
+        text: <>Tire um <b>print</b> da tela com a <b>Retenção</b> e os números. Se não couber, tire dois.</>,
         screen: <StatsScreen chart="Retenção" numbers={["Visualizações", "Tempo médio de visualização"]} shot />,
         label: "Insights do Reels, com o gráfico de retenção e os dois números destacados",
       },
     ],
-    note: "Os insights aparecem em conta profissional (Criador ou Comercial), que é gratuita. Se a sua conta ainda não mostra o gráfico de retenção, só os dois números já ajudam.",
+    note: "Os insights aparecem em conta profissional (Criador ou Comercial), que é gratuita. Se a sua conta ainda não mostra o gráfico de retenção, os números já mudam o diagnóstico.",
   },
   youtube: {
     steps: [
@@ -265,7 +265,7 @@ const STEPS: Record<Platform, { steps: Step[]; note?: string }> = {
         label: "Análises do Short, com a aba Engajamento destacada",
       },
       {
-        text: <>Tire um <b>print</b> da <b>Retenção do público</b> e anote <b>visualizações</b> e <b>duração média da visualização</b>.</>,
+        text: <>Tire um <b>print</b> da <b>Retenção do público</b> e outro da <b>Visão geral</b>, com os números.</>,
         screen: <StatsScreen tabs={["Visão geral", "Alcance", "Engajamento"]} chart="Retenção do público" numbers={["Visualizações", "Duração média"]} shot />,
         label: "Aba Engajamento, com o gráfico de retenção e os dois números destacados",
       },
@@ -302,7 +302,7 @@ export function HowTo({ open, onClose, platform, done, onReadPrint }: { open: bo
       open={open}
       onClose={onClose}
       title="Onde achar os números"
-      description="Três passos no app da rede. O print fica só no seu aparelho."
+      description="Três passos no app da rede. Depois é só mandar o print: o IMUNIXX lê o gráfico e os números sozinho, aqui no aparelho."
       width={760}
       footer={
         <>
@@ -317,7 +317,7 @@ export function HowTo({ open, onClose, platform, done, onReadPrint }: { open: bo
               onReadPrint();
             }}
           >
-            Já tenho o print
+            Mandar o print
           </Button>
         </>
       }
@@ -352,9 +352,9 @@ export function HowTo({ open, onClose, platform, done, onReadPrint }: { open: bo
       </ol>
       {guide.note && <p className="mt-3 text-xs leading-relaxed text-ink-muted">{guide.note}</p>}
       <div className="mt-4 rounded-ctl border border-line p-3">
-        <p className="text-sm font-semibold">O que a Autópsia precisa</p>
+        <p className="text-sm font-semibold">O que o print precisa mostrar</p>
         <ul className="mt-2 space-y-1.5 text-sm">
-          <Essential done={done.curve}>O print do gráfico de retenção</Essential>
+          <Essential done={done.curve}>O gráfico de retenção</Essential>
           <Essential done={done.views}>Visualizações</Essential>
           <Essential done={done.avg}>{AVG_NAME[p]}</Essential>
         </ul>

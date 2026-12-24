@@ -53,7 +53,7 @@ function TapGuide({ current }: { current: number }) {
  * (two corners and the line), then the line is followed column by column.
  * The screenshot is only read here and never saved.
  */
-export function CurveReader({ open, onClose, duration, onDone }: { open: boolean; onClose: () => void; duration: number; onDone: (points: RetentionPoint[]) => void }) {
+export function CurveReader({ open, onClose, duration, onDone, file }: { open: boolean; onClose: () => void; duration: number; onDone: (points: RetentionPoint[]) => void; file?: File | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [img, setImg] = useState<{ raster: Raster; url: string } | null>(null);
   const [taps, setTaps] = useState<{ x: number; y: number }[]>([]);
@@ -66,8 +66,13 @@ export function CurveReader({ open, onClose, duration, onDone }: { open: boolean
     if (!open) {
       setImg(null);
       setTaps([]);
-    } else setSeconds(String(Math.round(duration)));
-  }, [open, duration]);
+    } else {
+      setSeconds(String(Math.round(duration)));
+      // Opened to fix an automatic reading: start on the same print.
+      if (file) void pick(file);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, duration, file]);
 
   const step: Step = taps.length === 0 ? "start" : taps.length === 1 ? "end" : taps.length === 2 ? "line" : "done";
   const box: ChartBox | null =

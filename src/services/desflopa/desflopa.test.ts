@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dominantColor, findDrops, formatRetention, parseRetention, parseTime, retentionAt, traceCurve, type Raster } from "./curve";
-import { diagnose, summary, wordsPerMinute } from "./diagnose";
+import { diagnose, summary, whatChanged, wordsPerMinute } from "./diagnose";
 import { blankPicture, NO_PICTURE_NOTE } from "./extract";
 import { integratedLoudness, readAudio, readFrames, summarizeAudio, type FrameSample, type Measurements } from "./measure";
 
@@ -235,6 +235,32 @@ describe("diagnose", () => {
     const real = video({ duration: 20, cutsAt: [5], tailBlack: 3 }).frames;
     expect(blankPicture(real)).toBe(false);
     expect(blankPicture([])).toBe(false);
+  });
+
+  it("lets the platform numbers change the diagnosis, even without the curve", () => {
+    const m = video({ duration: 20, cutsAt: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], motion: 0.05 });
+    const before = diagnose({ ...empty, measurements: m, retention: [] });
+    expect(before.partial).toBe(true);
+    // Most people gone in 4 of 20 seconds: the opening is to blame.
+    const low = diagnose({ ...empty, measurements: m, retention: [], metrics: { avgWatchSeconds: 4, views: 1000, likes: 10 } });
+    expect(low.partial).toBe(false);
+    expect(low.verdict).toBe("video");
+    expect(low.causes[0]!.id).toBe("numbers.early");
+    expect(low.causes[0]!.evidence[0]).toContain("20%");
+    expect(low.numbers.find((n) => n.label === "Retenção média")).toMatchObject({ value: "20%", tone: "bad" });
+    expect(low.numbers.find((n) => n.label === "Interações por visualização")).toMatchObject({ value: "1%", tone: "bad" });
+    expect(whatChanged(before, low)).toContain("A maioria sai cedo");
+    // Watched 13 of 20 seconds and liked a lot: the video is fine, the reach was not.
+    const high = diagnose({ ...empty, measurements: m, retention: [], metrics: { avgWatchSeconds: 13, views: 400, likes: 30, shares: 4, saves: 3 } });
+    expect(high.verdict).toBe("distribution");
+    expect(high.numbers.find((n) => n.label === "Compartilhados e salvos")).toMatchObject({ value: "17,5 a cada mil", tone: "good" });
+    expect(high.distributionNotes.join(" ")).toContain("Quem viu gostou");
+    expect(whatChanged(before, high)).toContain("distribuição");
+    // A curve that looks healthy does not win over an average that says most left early.
+    const { points } = parseRetention("0:00 100\n0:03 82\n0:10 70\n0:20 55");
+    expect(diagnose({ ...empty, measurements: m, retention: points }).verdict).toBe("distribution");
+    expect(diagnose({ ...empty, measurements: m, retention: points, metrics: { avgWatchSeconds: 5 } }).verdict).toBe("video");
+    expect(whatChanged(high, high)).toBeNull();
   });
 
   it("counts words per minute only with enough text", () => {
