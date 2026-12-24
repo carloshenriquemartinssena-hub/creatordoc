@@ -143,6 +143,13 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   0011) guarda medições e o que o criador digitou, nunca o arquivo. Mudar regra
   ou limite sobe `METHODOLOGY` e atualiza `docs/DESFLOPA-METODOLOGIA.md`. IA só
   com texto, via `autopsyTask` + `AiAction`; causa da IA nunca passa de "média".
+  Desde a 0.15: print lido sem toques (`screenshot.ts`: `findCurve` + `readMetricsText`;
+  OCR Tesseract empacotado pelo plugin `ocrAssets` do `vite.config.ts`, nunca CDN);
+  números entram no veredito (`numbers`, `whatChanged`); outro formato em `formats.ts`.
+- IA no celular (0.15): cofre do Android = `VaultPlugin.kt` (Keystore) atrás de
+  `OsVault` (`ai/vault.rs`, `#[cfg(mobile)]`); comandos que tocam o cofre são
+  `async` (o plugin precisa da thread principal livre). Todo `AiAction` oferece
+  "no app da sua IA" (`AppBridge`, `promptForApp`): o app só copia o pedido.
 - Interface: módulo novo em `src/app/modules.ts` com `essential`, `hint` (explicação
   em português) e `help` ("Para que serve?"). Configurações: seção nova em `NAV`
   (essencial) ou `ADVANCED`. Não rode o Prettier (o projeto não usa).

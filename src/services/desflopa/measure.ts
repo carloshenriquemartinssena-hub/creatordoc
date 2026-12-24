@@ -8,7 +8,7 @@
  * means bumping METHODOLOGY there and here.
  */
 
-export const METHODOLOGY = 2;
+export const METHODOLOGY = 3;
 
 /** One sampled frame, measured on a small grayscale copy (64×36). */
 export interface FrameSample {

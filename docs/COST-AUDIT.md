@@ -1,4 +1,4 @@
-# Auditoria de custo — IMUNIXX 0.14.1
+# Auditoria de custo — IMUNIXX 0.15.0
 
 > Gerado por `pnpm audit:cost` a partir de `src/app/features.ts`, `package.json` e
 > `src-tauri/Cargo.toml`. Não edite à mão: um teste falha se este arquivo
@@ -23,7 +23,7 @@
 | Melhores horários no calendário | A | A (Totalmente local) | liberado | — |
 | Produtividade e metas | B | A (Totalmente local) | liberado | — |
 | Creator Preflight (revisão antes de publicar) | P | A (Totalmente local) | liberado | — |
-| Desflopa (autópsia do vídeo que flopou e Vacina) | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | Opcional: IA escolhida pelo usuário para ler o roteiro (OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini) |
+| Desflopa (autópsia do vídeo que flopou e Vacina) | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | Opcional: IA escolhida pelo usuário para ler o roteiro (OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini), ou o app de IA dele, levado pelo próprio usuário |
 | The Viral Web (como as pessoas consomem conteúdo) | P | A (Totalmente local) | liberado | — |
 | Asset Manager (biblioteca de arquivos) | W | A (Totalmente local) | liberado | — |
 | Templates de conteúdo | W | A (Totalmente local) | liberado | — |
@@ -104,6 +104,6 @@
 
 Bibliotecas de código aberto, sem licença paga. Nenhuma faz chamadas de rede por conta própria.
 
-**Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-notification, @tauri-apps/plugin-opener, @tauri-apps/plugin-process, @tauri-apps/plugin-updater, cmdk, date-fns, lucide-react, react, react-dom, sql.js
+**Interface (npm):** @fontsource-variable/instrument-sans, @tanstack/react-query, @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/plugin-notification, @tauri-apps/plugin-opener, @tauri-apps/plugin-process, @tauri-apps/plugin-updater, @tesseract.js-data/eng, @tesseract.js-data/por, cmdk, date-fns, lucide-react, react, react-dom, sql.js, tesseract.js, tesseract.js-core
 
 **Núcleo (Rust):** base64, chrono, flate2, getrandom, keyring, log, qrcode, reqwest, ring, rusqlite, rustls, serde, serde_json, sha2, tauri, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-notification, tauri-plugin-opener, tauri-plugin-process, tauri-plugin-updater, thiserror, tokio, unicode-normalization, webpki-root-certs, windows

@@ -24,10 +24,21 @@ Decisão registrada no ADR 0014.
 - Publisher: **Enviar para o TikTok** copia o texto e abre o app do TikTok com o
   vídeo; **Compartilhar** manda o arquivo para qualquer app.
 
+## IA no celular (0.15.0)
+- **Cofre**: `VaultPlugin.kt` cria uma chave AES-256-GCM no Android Keystore e
+  guarda só a chave de API cifrada, nas preferências privadas do app. O núcleo
+  Rust é o único que pede o segredo (`ai/vault.rs`, `#[cfg(mobile)]`); a
+  interface só sabe se há chave. Se o Keystore perder a chave (celular
+  restaurado), o segredo antigo é descartado e a pessoa conecta de novo.
+- **Login do OpenRouter** e chaves de API funcionam como no computador. O Ollama
+  não aparece (roda só no computador).
+- **"Usar o app da sua IA"**: em todo botão de IA, o app copia o pedido; a pessoa
+  cola no ChatGPT, Gemini, Claude ou Copilot e traz a resposta. Nada é enviado
+  pelo IMUNIXX, então não há chave nem consentimento de provedor.
+
 ## O que ainda não funciona no celular (e por quê)
 | Recurso | Motivo | O que a tela mostra |
 |---|---|---|
-| Conexões de IA | O Android não tem um cofre de senhas do sistema que o app use com segurança hoje (a biblioteca existente se declara experimental). Chave de IA nunca vai para o banco. | Aviso em Ajustes → Conexões de IA e nas ações de IA |
 | Atualização automática | O atualizador assinado é do Windows. No Android o app baixa o APK da versão nova (GitHub Releases), confere o arquivo e abre o instalador do Android por cima (os dados ficam). | Configurações → Avançado → Atualizações → Atualizar. Na primeira vez o Android pede a permissão "instalar apps desconhecidos" para o IMUNIXX. Quem está na 0.8.0 instala a 0.9.0 uma vez pelo navegador (o botão antigo não funcionava). |
 | Restaurar de um arquivo escolhido / abrir pasta | O restaurador lê caminhos de arquivo comuns, não links `content://`; o Android não tem "mostrar na pasta". | Botões escondidos |
 | Conectar a conta do TikTok | O login do TikTok no Android exige o SDK deles (ADR 0017). Não faz falta: o envio usa o compartilhamento do Android. | Ajustes → TikTok explica |
