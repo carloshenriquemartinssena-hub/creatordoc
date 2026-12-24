@@ -39,6 +39,7 @@ export const EXPORT_TABLES = [
   "analytics_rows",
   "assistant_threads",
   "assistant_messages",
+  "autopsies",
 ] as const;
 
 export async function buildJsonExport(s: Session, appVersion: string): Promise<string> {

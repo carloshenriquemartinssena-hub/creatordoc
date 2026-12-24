@@ -1,0 +1,81 @@
+# Desflopa — metodologia (METHODOLOGY = 1)
+
+Critérios da Autópsia. Mudar qualquer regra ou limite exige subir `METHODOLOGY`
+em `src/services/desflopa/measure.ts` e registrar aqui. Decisão: ADR 0021.
+
+## 1. Leitura do vídeo (`extract.ts`)
+- Amostras: a cada `clamp(duração / 600, 0,25 s, 2 s)`, no máximo 600.
+- Cada amostra: quadro reduzido a 64 px no lado maior, em tons de cinza.
+  Mede brilho médio, brilho do centro (x 25–75%, y 20–70%, onde costuma estar o
+  rosto), contraste (desvio padrão), diferença média para a amostra anterior e
+  distância de histograma (32 faixas, L1/2).
+- Até 60 quadros de prévia (160 px, JPEG) para a tela.
+- Som: decodificado no aparelho (até 15 min); RMS em dB por janela de 0,1 s;
+  loudness integrado ITU-R BS.1770 (filtro K para qualquer taxa, blocos de
+  400 ms com 75% de sobreposição, portões −70 LUFS e −10 LU); picos e trechos
+  cortados (≥ 3 amostras seguidas em ≥ 0,999).
+
+## 2. Medições (`measure.ts`)
+| Medida | Regra |
+|---|---|
+| Corte | histograma ≥ 0,38 **e** diferença ≥ 0,08, com 0,4 s entre cortes |
+| Trecho parado | plano ≥ 5 s com movimento médio < 0,02 |
+| Escuro | brilho do centro < 0,28; trecho escuro ≥ 2 s |
+| Preto no fim | brilho < 0,06 nos últimos quadros |
+| Silêncio | abaixo de `min(−40, max(−60, p95 − 30))` dB; no meio, ≥ 1,2 s |
+
+## 3. Curva de retenção (`curve.ts`)
+- Cada linha "0:04 62%" é um ponto; toda curva começa em 100% em 0:00.
+- **Queda forte**: grade de 0,5 s, janelas de até 3 s, perda ≥ 8 pontos e pelo
+  menos 2× o ritmo médio de perda do vídeo; janelas vizinhas se juntam e as
+  pontas planas são aparadas.
+- Leitura do print: cor da linha tocada (ou a cor saturada dominante), topo da
+  linha em cada coluna, um ponto a cada 0,5 s (8 a 40 pontos).
+
+## 4. Causas (`diagnose.ts`)
+Pontuação = gravidade × peso da confiança (alta 3, média 2, baixa 1).
+
+| Causa | Quando | Gravidade |
+|---|---|---|
+| Gancho lento | primeiro corte > 2,5 s e movimento até ele < 0,03 | 1 |
+| Começa em silêncio | silêncio inicial ≥ 0,8 s | 0,9 |
+| Trecho parado | plano parado ≥ 5 s | 0,8 |
+| Ritmo lento | plano médio > 6 s (vídeos até 3 min) ou plano médio ≥ 3 s e 2× o do acerto | 0,7 |
+| Silêncio no meio | ≥ 1,2 s | 0,7 |
+| Imagem escura | centro escuro em ≥ 50% do vídeo ou brilho médio do centro < 0,25 (senão, até 2 trechos escuros, 0,4) | 0,6 |
+| Áudio baixo | loudness < −20 LUFS | 0,6 |
+| Áudio cortado | picos cortados | 0,5 |
+| Preto no fim | ≥ 0,4 s | 0,5 |
+| Fala lenta ou corrida | < 110 ou > 200 palavras por minuto (≥ 20 palavras) | 0,4 |
+| Imagem lavada | contraste médio < 0,1 | 0,3 |
+| Áudio alto demais | loudness > −8 LUFS | 0,3 |
+| Final congelado | ≥ 1 s parado no fim | 0,35 |
+| Cintilação | variação de brilho > 0,035 | 0,35 |
+| Queda sem causa | queda ≥ 10 pontos que nenhuma causa explica (confiança baixa) | perda / 30 |
+
+### Confiança e a curva
+- Uma queda **responde** a um problema quando começa até 1,5 s depois do fim
+  do problema e termina depois do começo dele (+0,25 s). Nunca uma queda que
+  acabou antes do problema começar.
+- Com queda que responde: confiança **alta**, e a queda entra como evidência.
+- Gancho: sem queda, perda até 0:03 ≥ 30 pontos → alta; ≥ 20 → média; menos →
+  baixa.
+- Curva quase parada no trecho (perda < 4 pontos em trecho ≥ 2 s): **baixa**.
+- O acerto do criador muito melhor no mesmo ponto sobe um nível.
+- Causas da IA: no máximo **média**.
+
+## 5. Veredito
+- **Distribuição**: perda até 0:03 ≤ 35 pontos, nenhuma queda depois de 0:03
+  acima de 15 pontos, nenhuma causa objetiva alta e, com acerto, retenção em
+  0:03 no máximo 15 pontos abaixo dele e "viram até o fim" pelo menos 80% do
+  dele. Todas as causas objetivas passam a baixa.
+- **Vídeo**: qualquer outro caso. Sem curva, a tela marca "diagnóstico
+  parcial" e não decide entre vídeo e distribuição.
+- **Incompleto**: sem o vídeo medido.
+- Para Você abaixo de 30% das visualizações gera uma nota de distribuição em
+  qualquer veredito.
+
+## 6. Não avaliado (sempre listado)
+Curva ausente; som não lido; fala sem texto; roteiro, compreensão, call to
+action e "estético demais" sem IA; texto na tela, zona segura, cenário e ângulo
+de câmera (leitura automática em breve).

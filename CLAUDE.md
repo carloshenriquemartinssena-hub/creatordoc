@@ -7,8 +7,9 @@
 > `docs/DESIGN.md` (design system), `docs/adr/` (decisões de arquitetura),
 > `docs/RELEASING.md` (publicar versões), `docs/STORE.md` (Microsoft Store),
 > `docs/LICENCAS.md` (venda e entrega de licenças), `docs/CONVIDE-E-GANHE.md`
-> (programa de indicação aprovado para depois) e
-> `docs/PREFLIGHT-METHODOLOGY.md` (critérios do Creator Preflight).
+> (programa de indicação aprovado para depois),
+> `docs/PREFLIGHT-METHODOLOGY.md` (critérios do Creator Preflight) e
+> `docs/DESFLOPA-METODOLOGIA.md` (critérios do Desflopa).
 
 ## O produto
 **IMUNIXX** (nome oficial desde 18/12/2026; ADR 0008 — o código e os repositórios
@@ -136,6 +137,12 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   mês com `monthlyItems` (igual no painel); candidatura vai ao Discord pelo
   webhook `IMUNIXX_DISCORD_WEBHOOK` (secret). Catálogo do painel:
   `npx tsx scripts/export-catalog.ts`.
+- Desflopa (0.14, ADR 0021): vídeo e prints lidos só no aparelho
+  (`src/services/desflopa/`: `extract` lê, `measure` mede, `curve` lê a curva,
+  `diagnose` ranqueia, `diff` compara roteiros); tabela `autopsies` (migração
+  0011) guarda medições e o que o criador digitou, nunca o arquivo. Mudar regra
+  ou limite sobe `METHODOLOGY` e atualiza `docs/DESFLOPA-METODOLOGIA.md`. IA só
+  com texto, via `autopsyTask` + `AiAction`; causa da IA nunca passa de "média".
 - Interface: módulo novo em `src/app/modules.ts` com `essential`, `hint` (explicação
   em português) e `help` ("Para que serve?"). Configurações: seção nova em `NAV`
   (essencial) ou `ADVANCED`. Não rode o Prettier (o projeto não usa).

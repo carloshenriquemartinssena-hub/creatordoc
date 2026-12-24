@@ -16,6 +16,7 @@ import {
   Gauge,
   Settings,
   Sun,
+  Syringe,
   Store,
   UsersRound,
   Target,
@@ -31,6 +32,7 @@ export type ModuleId =
   | "calendar"
   | "production"
   | "preflight"
+  | "desflopa"
   | "experiments"
   | "productivity"
   | "publisher"
@@ -217,6 +219,26 @@ export const MODULES: ModuleDef[] = [
     help: {
       what: "Revisa título, descrição, roteiro, gancho e capa antes de você publicar, apontando problemas objetivos e oportunidades, sempre com o motivo.",
       first: "Escolha um conteúdo e toque em Revisar.",
+    },
+  },
+  {
+    id: "desflopa",
+    name: "Desflopa",
+    icon: Syringe,
+    status: "available",
+    group: "improve",
+    phase: 5,
+    summary: "Autópsia do vídeo que flopou e a Vacina para postar de novo, melhor.",
+    plan: [
+      "Autópsia: o vídeo e as métricas apontam onde o público desistiu e por quê",
+      "Medições no aparelho, sem internet: luz, ritmo, cortes, áudio, gancho e final",
+      "Vacina: correções, roteiro novo, plano de gravação e comparação da versão 1 com a 2",
+    ],
+    essential: true,
+    hint: "Desflopa — dê uma segunda chance ao vídeo que flopou",
+    help: {
+      what: "Você envia o vídeo que não performou e os números da plataforma; o app mostra onde o público desistiu, as causas prováveis com a evidência e um plano para refazer o mesmo conteúdo melhor.",
+      first: "Toque em Nova Autópsia e escolha o vídeo em MP4.",
     },
   },
   {
@@ -421,7 +443,7 @@ export const STATUS_LABEL: Record<ModuleStatus, string> = {
 };
 
 /** Shown on the short menu, in this order. */
-export const ESSENTIAL_ORDER: ModuleId[] = ["today", "suggestions", "ideavault", "preflight", "production", "calendar", "publisher", "assistant", "store", "community"];
+export const ESSENTIAL_ORDER: ModuleId[] = ["today", "suggestions", "ideavault", "preflight", "desflopa", "production", "calendar", "publisher", "assistant", "store", "community"];
 
 /** The explanation part of a hint ("Visão geral — seu ritmo…" → "seu ritmo…"). */
 export function hintText(m: ModuleDef): string {

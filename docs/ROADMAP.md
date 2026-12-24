@@ -244,6 +244,16 @@ do vendedor em `docs/LICENCAS.md`.
   sozinhos pelo feed, painel de administração no site, candidatura pelo Discord,
   Configurações e filtros sem rolagem lateral no celular, site com novidades
   (ADR 0020).
+- [x] 0.14.0: **Desflopa** (ADR 0021, migração 0011): Autópsia do vídeo que
+  flopou medida no aparelho (luz, cortes, ritmo, trechos parados, silêncio,
+  loudness, final), curva de retenção digitada ou lida do print, quedas ligadas
+  ao trecho, causas ranqueadas com evidência e confiança, régua pessoal, caso
+  "foi a distribuição", leitura opcional com IA (só texto) e Vacina (correções,
+  roteiro lado a lado, plano no Production Board, Raio-X no Preflight, v1 × v2
+  em Experiments). Critérios em docs/DESFLOPA-METODOLOGIA.md.
+  Em breve: OCR dos números do print, transcrição no aparelho, IA no celular,
+  análise do celular feita no computador; texto na tela, zona segura, cenário e
+  ângulo de câmera.
 - [ ] Visual novo nas outras telas (Ideias sem fim, IdeaVault, Preflight, Calendário, Publisher)
 - [ ] Reativar o envio direto para várias redes com 1 clique (quando houver investimento)
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito
