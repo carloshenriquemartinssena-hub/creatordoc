@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dominantColor, findDrops, formatRetention, parseRetention, retentionAt, traceCurve, type Raster } from "./curve";
+import { dominantColor, findDrops, formatRetention, parseRetention, parseTime, retentionAt, traceCurve, type Raster } from "./curve";
 import { diagnose, summary, wordsPerMinute } from "./diagnose";
+import { blankPicture, NO_PICTURE_NOTE } from "./extract";
 import { integratedLoudness, readAudio, readFrames, summarizeAudio, type FrameSample, type Measurements } from "./measure";
 
 /** A synthetic video: `shots` gives each shot's length; `still` makes shots motionless. */
@@ -81,6 +82,15 @@ describe("retention curve", () => {
     ]);
     expect(formatRetention(points.slice(0, 2))).toBe("0:00 100%\n0:04 62%");
     expect(retentionAt(points, 2)).toBe(81);
+  });
+
+  it("reads the average watch time the way each platform writes it", () => {
+    expect(parseTime("8,6 s")).toBe(8.6);
+    expect(parseTime("8.6s")).toBe(8.6);
+    expect(parseTime("0:24")).toBe(24);
+    expect(parseTime("1:05")).toBe(65);
+    expect(parseTime("12 segundos")).toBe(12);
+    expect(parseTime("muito")).toBeNull();
   });
 
   it("keeps tenths of a second when writing points back", () => {
@@ -191,6 +201,40 @@ describe("diagnose", () => {
     const ai = d.causes.find((c) => c.source === "ai")!;
     expect(ai.confidence).toBe("média");
     expect(ai.evidence.at(-1)).toContain("modelo");
+  });
+
+  it("still works when the picture did not open: sound, curve and numbers only, no image cause", () => {
+    const rate = 8000;
+    const parts = [new Float32Array(rate * 2), sine(18, 0.3, rate, 300)];
+    const x = new Float32Array(rate * 20);
+    x.set(parts[0]!, 0);
+    x.set(parts[1]!, rate * 2);
+    const sound = summarizeAudio([x], rate);
+    const m: Measurements = { v: 1, duration: 20, width: 0, height: 0, step: 0, frames: [], audio: sound, imageNote: NO_PICTURE_NOTE, previews: [] };
+    const { points } = parseRetention("0:00 100\n0:01 90\n0:03 55\n0:12 50\n0:14 30\n0:20 25");
+    const hit = { name: "hit", measurements: video({ duration: 20, cutsAt: [1, 3, 5], motion: 0.05 }), metrics: {}, retention: [] };
+    const d = diagnose({ ...empty, measurements: m, retention: points, hit });
+    expect(d.verdict).toBe("video");
+    expect(d.frames).toBeNull();
+    expect(d.causes.map((c) => c.factor)).not.toContain("visual");
+    expect(d.causes.some((c) => ["hook.slow", "light.dark", "pace.slow", "ending.black", "ending.frozen"].includes(c.id))).toBe(false);
+    // The silent start is still found, and tied to the drop it comes before.
+    const silent = d.causes.find((c) => c.id === "hook.silent")!;
+    expect(silent.confidence).toBe("alta");
+    const drop = d.causes.find((c) => c.id.startsWith("drop."))!;
+    expect(drop.title).toBe("Queda entre 0:12 e 0:14 sem causa no som");
+    expect(drop.evidence.join(" ")).toContain("a imagem não foi lida");
+    expect(d.notEvaluated[0]).toContain(NO_PICTURE_NOTE);
+    expect(d.comparison.some((c) => c.label === "Primeiro corte")).toBe(false);
+  });
+
+  it("treats a picture that came out all black and flat as not read", () => {
+    const black = Array.from({ length: 40 }, (_, i) => ({ t: i * 0.5, luma: 0, center: 0, contrast: 0, diff: 0, hist: 0 }));
+    expect(blankPicture(black)).toBe(true);
+    // A real video that starts or ends in black is still a picture.
+    const real = video({ duration: 20, cutsAt: [5], tailBlack: 3 }).frames;
+    expect(blankPicture(real)).toBe(false);
+    expect(blankPicture([])).toBe(false);
   });
 
   it("counts words per minute only with enough text", () => {

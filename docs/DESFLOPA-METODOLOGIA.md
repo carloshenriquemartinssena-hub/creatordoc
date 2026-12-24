@@ -1,4 +1,4 @@
-# Desflopa — metodologia (METHODOLOGY = 1)
+# Desflopa — metodologia (METHODOLOGY = 2)
 
 Critérios da Autópsia. Mudar qualquer regra ou limite exige subir `METHODOLOGY`
 em `src/services/desflopa/measure.ts` e registrar aqui. Decisão: ADR 0021.
@@ -14,6 +14,14 @@ em `src/services/desflopa/measure.ts` e registrar aqui. Decisão: ADR 0021.
   loudness integrado ITU-R BS.1770 (filtro K para qualquer taxa, blocos de
   400 ms com 75% de sobreposição, portões −70 LUFS e −10 LU); picos e trechos
   cortados (≥ 3 amostras seguidas em ≥ 0,999).
+- **Qualquer formato** (METHODOLOGY 2, versão 0.14.1): o app lê o que o
+  aparelho consegue abrir, sem pedir formato. Se a imagem não abre (o
+  `<video>` falha, um quadro não pode ser lido, ou todas as amostras saem
+  pretas e lisas: brilho < 0,02 e contraste < 0,01, sinal de que o aparelho
+  não decodifica a imagem), as medições ficam sem quadros, com `imageNote`, e a
+  Autópsia segue com o som, a curva e os números. A duração vem do som quando
+  o vídeo não a informa. Só quando nem a imagem nem o som abrem o arquivo é
+  recusado.
 
 ## 2. Medições (`measure.ts`)
 | Medida | Regra |
@@ -76,6 +84,13 @@ Pontuação = gravidade × peso da confiança (alta 3, média 2, baixa 1).
   qualquer veredito.
 
 ## 6. Não avaliado (sempre listado)
-Curva ausente; som não lido; fala sem texto; roteiro, compreensão, call to
+Imagem não lida (então gancho lento, cortes, ritmo, luz, trechos parados e
+final não viram causa, e a régua pessoal não compara cortes); curva ausente;
+som não lido; fala sem texto; roteiro, compreensão, call to
 action e "estético demais" sem IA; texto na tela, zona segura, cenário e ângulo
 de câmera (leitura automática em breve).
+
+## Histórico
+- **1** (0.14.0): primeira versão.
+- **2** (0.14.1): vídeo em qualquer formato; sem imagem, a Autópsia usa só o
+  som, a curva e os números, e nenhuma causa de imagem é apontada.

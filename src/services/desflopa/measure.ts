@@ -8,7 +8,7 @@
  * means bumping METHODOLOGY there and here.
  */
 
-export const METHODOLOGY = 1;
+export const METHODOLOGY = 2;
 
 /** One sampled frame, measured on a small grayscale copy (64×36). */
 export interface FrameSample {
@@ -56,6 +56,8 @@ export interface Measurements {
   audio: AudioSummary | null;
   /** Why there is no audio reading, when there is none. */
   audioNote?: string;
+  /** Why there are no frames, when the picture did not open on the device. */
+  imageNote?: string;
   previews: Preview[];
 }
 
@@ -375,6 +377,7 @@ export function parseMeasurements(text: string): Measurements | null {
       frames: v.frames.filter((f) => f && typeof f.t === "number"),
       audio: v.audio && Array.isArray(v.audio.db) ? v.audio : null,
       audioNote: typeof v.audioNote === "string" ? v.audioNote : undefined,
+      imageNote: typeof v.imageNote === "string" ? v.imageNote : undefined,
       previews: Array.isArray(v.previews) ? v.previews.filter((p) => p && typeof p.src === "string" && p.src.startsWith("data:image/")) : [],
     };
   } catch {

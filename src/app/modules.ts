@@ -238,7 +238,7 @@ export const MODULES: ModuleDef[] = [
     hint: "Desflopa — dê uma segunda chance ao vídeo que flopou",
     help: {
       what: "Você envia o vídeo que não performou e os números da plataforma; o app mostra onde o público desistiu, as causas prováveis com a evidência e um plano para refazer o mesmo conteúdo melhor.",
-      first: "Toque em Nova Autópsia e escolha o vídeo em MP4.",
+      first: "Toque em Nova Autópsia e escolha o vídeo que você postou, direto da galeria.",
     },
   },
   {

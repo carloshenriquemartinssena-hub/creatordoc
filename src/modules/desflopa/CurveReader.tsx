@@ -17,6 +17,38 @@ const STEP_TEXT: Record<Step, string> = {
 };
 
 /**
+ * A small drawing of a retention chart with the three taps: the corner at
+ * the top left, the corner at the bottom right, and the line. The tap being
+ * asked for is lit; the ones already made are filled.
+ */
+function TapGuide({ current }: { current: number }) {
+  const spots = [
+    { x: 14, y: 10, label: "1" },
+    { x: 150, y: 74, label: "2" },
+    { x: 70, y: 46, label: "3" },
+  ];
+  return (
+    <svg viewBox="0 0 164 84" className="h-auto w-[164px] shrink-0" role="img" aria-label="Onde tocar: 1 no canto de cima à esquerda, 2 no canto de baixo à direita, 3 em cima da linha">
+      <rect x="14" y="10" width="136" height="64" fill="none" stroke="var(--color-line-strong)" strokeDasharray="3 3" />
+      <path d="M14 10 C 30 12, 36 40, 56 44 S 110 56, 150 64" fill="none" stroke="var(--color-ink-muted)" strokeWidth="2" strokeLinecap="round" />
+      {spots.map((sp, i) => {
+        const lit = i === current;
+        const made = i < current;
+        return (
+          <g key={sp.label}>
+            {lit && <circle cx={sp.x} cy={sp.y} r="11" fill="none" stroke="var(--color-tally)" strokeWidth="1.5" className="motion-safe:animate-pulse" />}
+            <circle cx={sp.x} cy={sp.y} r="7" fill={lit || made ? "var(--color-tally)" : "var(--color-raised)"} stroke={lit || made ? "none" : "var(--color-line-strong)"} />
+            <text x={sp.x} y={sp.y + 3} textAnchor="middle" fontSize="9" fontWeight="600" fill={lit || made ? "var(--color-tally-ink)" : "var(--color-ink-muted)"}>
+              {sp.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/**
  * Reads the retention curve from a screenshot, on the device: three taps
  * (two corners and the line), then the line is followed column by column.
  * The screenshot is only read here and never saved.
@@ -108,17 +140,29 @@ export function CurveReader({ open, onClose, duration, onDone }: { open: boolean
       {!img ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-ink-muted">
-            Escolha o print da curva de retenção (o gráfico de "público que continua assistindo"). Se o print não estiver legível, feche e digite os pontos à mão.
+            Escolha o print do gráfico de retenção (o de "quem continua assistindo"). Depois são só 3 toques em cima dele:
           </p>
-          <Button icon={<ImagePlus size={14} />} onClick={() => input.current?.click()} data-autofocus>
+          <div className="flex items-center gap-4 max-sm:flex-col max-sm:items-start">
+            <TapGuide current={-1} />
+            <ol className="space-y-1 text-sm">
+              <li>1. O canto de cima, à esquerda (início, 100%).</li>
+              <li>2. O canto de baixo, à direita (fim, 0%).</li>
+              <li>3. Em cima da linha.</li>
+            </ol>
+          </div>
+          <Button variant="primary" icon={<ImagePlus size={14} />} onClick={() => input.current?.click()} data-autofocus>
             Escolher o print
           </Button>
+          <p className="text-xs text-ink-faint">Se o print não estiver legível, feche e digite os pontos à mão.</p>
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-sm" aria-live="polite">
-            {STEP_TEXT[step]}
-          </p>
+          <div className="flex items-center gap-3">
+            {step !== "done" && <TapGuide current={taps.length} />}
+            <p className="text-sm font-medium" aria-live="polite">
+              {STEP_TEXT[step]}
+            </p>
+          </div>
           <div className="relative cursor-crosshair overflow-hidden rounded-ctl border border-line" onClick={tap}>
             <img src={img.url} alt="Print da curva de retenção" className="block w-full" draggable={false} />
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
@@ -144,20 +188,25 @@ export function CurveReader({ open, onClose, duration, onDone }: { open: boolean
               />
             ))}
           </div>
-          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-            <div>
-              <Label htmlFor="cr-top">Valor no topo (%)</Label>
-              <Input id="cr-top" inputMode="decimal" value={top} onChange={(e) => setTop(e.target.value)} />
+          <details className="group/scale">
+            <summary className="cursor-pointer list-none text-xs text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+              Ajustar a escala (só se o gráfico não vai de 100% a 0% ou não termina no fim do vídeo)
+            </summary>
+            <div className="mt-2 grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+              <div>
+                <Label htmlFor="cr-top">Valor no topo (%)</Label>
+                <Input id="cr-top" inputMode="decimal" value={top} onChange={(e) => setTop(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="cr-bottom">Valor embaixo (%)</Label>
+                <Input id="cr-bottom" inputMode="decimal" value={bottom} onChange={(e) => setBottom(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="cr-dur">Fim do gráfico (s)</Label>
+                <Input id="cr-dur" inputMode="decimal" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
+              </div>
             </div>
-            <div>
-              <Label htmlFor="cr-bottom">Valor embaixo (%)</Label>
-              <Input id="cr-bottom" inputMode="decimal" value={bottom} onChange={(e) => setBottom(e.target.value)} />
-            </div>
-            <div>
-              <Label htmlFor="cr-dur">Fim do gráfico (s)</Label>
-              <Input id="cr-dur" inputMode="decimal" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
-            </div>
-          </div>
+          </details>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" icon={<RotateCcw size={13} />} onClick={() => setTaps([])}>
               Refazer os toques

@@ -58,8 +58,14 @@ Texto na tela, zona segura, cenário e ângulo de câmera aparecem como "não
 avaliado".
 
 ## Consequências
-- O Chromium sem codecs proprietários não abre H.264; o WebView2 e o WebView do
-  Android abrem. Se o arquivo não abrir, a mensagem pede outro formato.
+- O vídeo é aberto da memória (URL `blob:`), então a CSP do app precisa de
+  `media-src 'self' blob:`. Na 0.14.0 ela faltava e nenhum vídeo abria no app
+  instalado (o navegador de pré-visualização não tem CSP); corrigido na
+  0.14.1, com teste em `src/app/csp.test.ts`.
+- Nenhum formato é exigido (0.14.1): se a imagem não abre no aparelho (por
+  exemplo HEVC num Windows sem a extensão), a Autópsia segue com o som, a curva
+  e os números, e diz que a imagem não foi avaliada. Só um arquivo em que nem a
+  imagem nem o som abrem é recusado, com uma mensagem sem termos técnicos.
 - Vídeos acima de 15 minutos são medidos sem o som (decodificar tudo pesaria
   demais na memória); a tela diz que o som não foi avaliado.
 - Os limites são heurísticos e documentados; a tela sempre mostra a evidência

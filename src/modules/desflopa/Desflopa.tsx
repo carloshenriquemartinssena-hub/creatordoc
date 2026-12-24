@@ -159,13 +159,14 @@ function Intro({ onStart }: { onStart: () => void }) {
           como refazer o mesmo conteúdo melhor, sem trocar a sua ideia.
         </p>
         <button type="button" onClick={onStart} className="mt-5 inline-flex min-h-[46px] items-center gap-2 rounded-[14px] bg-tally-ink px-5 text-[15px] font-semibold text-tally">
-          <Plus size={16} aria-hidden /> Escolher o vídeo (MP4)
+          <Plus size={16} aria-hidden /> Escolher o vídeo
         </button>
+        <p className="mt-2 text-xs text-tally-ink/70">O mesmo vídeo que você postou, direto da galeria ou da pasta. Qualquer formato.</p>
       </section>
       <ol className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
         {[
           ["1. Autópsia", "O vídeo é lido aqui no aparelho: luz, cortes, ritmo, trechos parados, silêncio, volume e final."],
-          ["2. A curva", "Some o print da curva de retenção (ou digite os pontos). Cada queda é ligada ao trecho exato."],
+          ["2. Os números", "Um print da retenção e dois números da plataforma. O app mostra onde achar, em 3 toques."],
           ["3. Vacina", "Correções, roteiro novo, plano de gravação no Production Board e comparação da versão 1 com a 2."],
         ].map(([t, d]) => (
           <li key={t} className="rounded-[18px] border border-line bg-raised p-4">
