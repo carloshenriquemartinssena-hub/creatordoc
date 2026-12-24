@@ -23,6 +23,7 @@ export const qk = {
   sync: ["sync"] as const,
   tiktok: ["tiktok"] as const,
   assistant: ["assistant"] as const,
+  desflopa: ["desflopa"] as const,
 };
 
 type Domain = keyof typeof qk;

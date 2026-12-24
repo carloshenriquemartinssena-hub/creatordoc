@@ -21,6 +21,7 @@ import { ProductionBoard } from "@/modules/production/ProductionBoard";
 import { LogSessionDialog } from "@/modules/productivity/LogSessionDialog";
 import { Productivity } from "@/modules/productivity/Productivity";
 import { Preflight } from "@/modules/preflight/Preflight";
+import { Desflopa } from "@/modules/desflopa/Desflopa";
 import { Experiments } from "@/modules/experiments/Experiments";
 import { AssetManager } from "@/modules/assets/AssetManager";
 import { Templates } from "@/modules/templates/Templates";
@@ -65,6 +66,8 @@ function ModuleView() {
       return <Strategy />;
     case "preflight":
       return <Preflight />;
+    case "desflopa":
+      return <Desflopa />;
     case "experiments":
       return <Experiments />;
     case "assets":

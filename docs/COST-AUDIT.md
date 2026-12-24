@@ -6,9 +6,9 @@
 
 ## Resumo
 
-- Recursos registrados: 35 (27 liberados, 8 desativados).
+- Recursos registrados: 36 (28 liberados, 8 desativados).
 - **Pode gerar cobrança ao desenvolvedor?** Não. Nenhum recurso liberado depende de infraestrutura do desenvolvedor.
-- **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Sugestões com IA e simulação de personas, Assistente (conversa com a IA dentro do app), IA de provedor externo.
+- **Pode gerar cobrança ao usuário?** Só por escolha dele, em: Desflopa (autópsia do vídeo que flopou e Vacina), Sugestões com IA e simulação de personas, Assistente (conversa com a IA dentro do app), IA de provedor externo.
 - Despesa recorrente obrigatória do desenvolvedor: nenhuma.
 
 ## Recursos
@@ -23,6 +23,7 @@
 | Melhores horários no calendário | A | A (Totalmente local) | liberado | — |
 | Produtividade e metas | B | A (Totalmente local) | liberado | — |
 | Creator Preflight (revisão antes de publicar) | P | A (Totalmente local) | liberado | — |
+| Desflopa (autópsia do vídeo que flopou e Vacina) | P | A (Totalmente local) + B (Serviço externo pago pelo usuário) | liberado | Opcional: IA escolhida pelo usuário para ler o roteiro (OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini) |
 | The Viral Web (como as pessoas consomem conteúdo) | P | A (Totalmente local) | liberado | — |
 | Asset Manager (biblioteca de arquivos) | W | A (Totalmente local) | liberado | — |
 | Templates de conteúdo | W | A (Totalmente local) | liberado | — |
@@ -72,6 +73,7 @@
 
 ## Preço de APIs e cobranças ao usuário
 
+- Desflopa (autópsia do vídeo que flopou e Vacina) (liberado): Só se o usuário pedir a leitura com IA e escolher um modelo pago no provedor que conectou
 - Sugestões com IA e simulação de personas (liberado): Só se o usuário escolher um modelo pago no provedor que conectou
 - Assistente (conversa com a IA dentro do app) (liberado): Só se o usuário escolher um modelo pago no provedor que conectou
 - IA de provedor externo (liberado): O provedor escolhido pode cobrar do usuário pelo uso, conforme o plano dele
