@@ -10,6 +10,8 @@ import { Input, Label, inputClass } from "@/components/ui/Field";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { AiAction } from "@/modules/ai/AiAction";
+import { AI_APPS } from "@/modules/ai/AppBridge";
+import { openExternal } from "@/services/native";
 import { autopsyTask } from "@/services/ai/tasks";
 import { formatRetention, parseRetention, parseTime, type RetentionPoint } from "@/services/desflopa/curve";
 import { diagnose, FACTOR_LABEL, whatChanged, type Cause, type Confidence, type Diagnosis, type HitVideo, type NumberReading, type PlatformMetrics } from "@/services/desflopa/diagnose";
@@ -466,6 +468,59 @@ function HitPanel({ a, save }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<
   );
 }
 
+const TRANSCRIBE_PROMPT =
+  "Transcreva a fala deste vídeo em português, palavra por palavra, do jeito que foi dito. Uma frase por linha, com o tempo no começo (0:00). Sem comentários, sem resumo.";
+
+/** No script typed? The AI app the person already uses transcribes the video they attach. */
+function Transcribe({ a, save }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<void> }) {
+  const [text, setText] = useState("");
+  return (
+    <div className="rounded-ctl border border-line p-3">
+      <p className="text-sm font-semibold">Sem o texto da fala? A sua IA transcreve</p>
+      <ol className="mt-2 space-y-2 text-sm text-ink-muted">
+        <li>
+          1.{" "}
+          <button type="button" className="text-ink underline underline-offset-2" onClick={() => void navigator.clipboard.writeText(TRANSCRIBE_PROMPT).then(() => toast.ok("Pedido copiado"))}>
+            Copie o pedido de transcrição
+          </button>
+          .
+        </li>
+        <li>
+          2. Abra a sua IA, cole o pedido e anexe o vídeo{" "}
+          {AI_APPS.filter((x) => x.id === "gemini" || x.id === "chatgpt").map((x, i) => (
+            <span key={x.id}>
+              {i > 0 && " ou "}
+              <button type="button" className="text-ink underline underline-offset-2" onClick={() => openExternal(x.url)}>
+                {x.name}
+              </button>
+            </span>
+          ))}
+          . O vídeo vai para a IA que você escolheu, não para o IMUNIXX.
+        </li>
+        <li>3. Cole a transcrição aqui:</li>
+      </ol>
+      <textarea
+        aria-label="Transcrição"
+        value={text}
+        rows={3}
+        onChange={(e) => setText(e.target.value)}
+        className={cn(inputClass, "mt-2 h-auto py-2 text-[13px] leading-relaxed")}
+      />
+      <Button
+        size="sm"
+        className="mt-2"
+        disabled={text.trim().length < 20}
+        onClick={() => {
+          void save({ script: text.trim() }).then(() => toast.ok(a.script.trim() ? "Fala trocada pela transcrição" : "Fala guardada na Autópsia"));
+          setText("");
+        }}
+      >
+        Usar como a fala do vídeo
+      </Button>
+    </div>
+  );
+}
+
 function AiPanel({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: AutopsyPatch) => Promise<void> }) {
   const { session } = useApp();
   const findings = d.causes.filter((c) => c.source === "objective").map((c) => `${c.title}: ${c.evidence[0] ?? ""}`);
@@ -499,12 +554,13 @@ function AiPanel({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: AutopsyPa
           )
         }
         label={a.ai ? "Ler de novo com IA" : "Ler o roteiro com IA"}
-        disabled={a.script.trim().length < 20 ? "Cole a fala ou o roteiro em Dados do vídeo para a IA ler." : undefined}
+        disabled={a.script.trim().length < 20 ? "A IA precisa do texto da fala: cole em Dados do vídeo ou peça a transcrição abaixo." : undefined}
         onResult={async (r, _model, provider) => {
           await save({ ai: { ...r, provider, at: Date.now() } });
           toast.ok("Leitura da IA adicionada à Autópsia");
         }}
       />
+      {a.script.trim().length < 20 && <Transcribe a={a} save={save} />}
     </Fold>
   );
 }
@@ -528,6 +584,8 @@ export function AutopsyView({ id }: { id: string }) {
   const [pick, setPick] = useState(0);
   // After the person adds data, say what it changed: the numbers must visibly count.
   const before = useRef<Diagnosis | null>(null);
+  // An action that already says what it did (the AI reading) gets the banner, not a second toast.
+  const quiet = useRef(false);
   const [change, setChange] = useState<string | null>(null);
   useEffect(() => {
     if (!before.current || !d) return;
@@ -535,12 +593,16 @@ export function AutopsyView({ id }: { id: string }) {
     before.current = null;
     if (!text) return;
     setChange(text);
-    toast.ok(text);
+    if (!quiet.current) toast.ok(text);
+    quiet.current = false;
   }, [d]);
 
   async function save(patch: AutopsyPatch) {
     try {
-      if (patch.retention || patch.metrics || patch.hit !== undefined || patch.ai || patch.script !== undefined) before.current = d;
+      if (patch.retention || patch.metrics || patch.hit !== undefined || patch.ai || patch.script !== undefined) {
+        before.current = d;
+        quiet.current = !!patch.ai;
+      }
       await updateAutopsy(session, id, patch);
       await invalidate("desflopa");
     } catch (e) {
@@ -805,7 +867,7 @@ function DataFold({ a, save, onHelp }: { a: Autopsy; save: (p: AutopsyPatch) => 
       </div>
       <TextField id="df-caption" label="Legenda usada" value={a.caption} onSave={(caption) => void save({ caption })} />
       <TextField id="df-script" label="Fala ou roteiro do vídeo (cole o texto)" value={a.script} rows={6} onSave={(script) => void save({ script })} />
-      <p className="text-[11.5px] text-ink-faint">Sem o texto? Em "Ler o roteiro com IA", o app da sua IA transcreve a fala do vídeo para você colar aqui.</p>
+      <p className="text-[11.5px] text-ink-faint">Sem o texto? Em "Ler o roteiro com IA", a sua IA transcreve a fala do vídeo para você.</p>
     </Fold>
   );
 }

@@ -1,5 +1,5 @@
 import { DbError } from "../db/types";
-import { isAndroidApp, isDesktop, native } from "../native";
+import { isDesktop, native } from "../native";
 import type { AiProvider } from "./providers";
 
 export interface AiMessage {
@@ -49,7 +49,7 @@ export interface AiTransport {
 
 export class AiUnavailableError extends Error {
   constructor() {
-    super("As conexões de IA funcionam no aplicativo para Windows.");
+    super("As conexões de IA funcionam no aplicativo (computador ou celular). Aqui, use o app da sua IA.");
   }
 }
 
@@ -76,15 +76,15 @@ const none: AiTransport = {
   complete: unavailable,
 };
 
-// Android has no OS vault the app trusts yet (docs/ANDROID.md): no AI there.
-const nativeAi = isDesktop && !isAndroidApp;
+// The computer keeps keys in the OS vault; Android in the Keystore (VaultPlugin.kt).
+const nativeAi = isDesktop;
 let transport: AiTransport = nativeAi ? desktop : none;
 
 export function ai(): AiTransport {
   return transport;
 }
 
-/** True when this runtime can talk to an AI at all (computer app). */
+/** True when this runtime can talk to an AI directly (the app, on the computer or the phone). */
 export function aiSupported(): boolean {
   return transport !== none;
 }

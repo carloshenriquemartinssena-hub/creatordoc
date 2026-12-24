@@ -61,7 +61,7 @@ export const POLICY_SECTIONS: PolicySection[] = [
     items: [
       "Tudo fica neste computador. O IMUNIXX não tem servidor recebendo o seu conteúdo e não usa nada seu para treinar modelos de IA.",
       "Se você conectar uma IA externa, o IMUNIXX mostra o que vai ser enviado antes do primeiro envio. O que você enviar vai para o provedor escolhido e segue os termos e a política de privacidade dele, que pode cobrar pelo uso.",
-      "Chaves e acessos de IA ficam no cofre do Windows, nunca no banco de dados do aplicativo.",
+      "Chaves e acessos de IA ficam no cofre do sistema (Windows ou Android Keystore), nunca no banco de dados do aplicativo.",
     ],
   },
   {

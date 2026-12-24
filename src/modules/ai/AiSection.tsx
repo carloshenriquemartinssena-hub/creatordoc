@@ -124,7 +124,7 @@ function ProviderRow({ p, state }: { p: AiProvider; state: ReturnType<typeof use
           className="mt-3 flex items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void act(() => ai().saveKey(p, keyDraft), "Chave guardada no cofre do Windows").then((ok) => ok && setKeyDraft(null));
+            void act(() => ai().saveKey(p, keyDraft), isAndroidApp ? "Chave guardada no cofre do celular" : "Chave guardada no cofre do Windows").then((ok) => ok && setKeyDraft(null));
           }}
         >
           <Input
@@ -264,13 +264,14 @@ export function AiSection() {
   const state = useAiStatus();
   return (
     <div className="space-y-6">
-      {!aiSupported() && (
-        <p className="rounded-ctl border border-line px-3 py-2 text-sm text-ink-muted">
-          {isAndroidApp
-            ? "As conexões de IA ainda não estão disponíveis no celular, porque o Android não tem um cofre de senhas que o IMUNIXX possa usar com segurança. Conecte a IA no aplicativo para Windows. Todas as revisões sem IA funcionam aqui."
-            : "As conexões de IA funcionam no aplicativo para Windows. Nesta pré-visualização no navegador, só dá para ler como funcionam."}
+      <div className="rounded-[16px] border border-tally/40 bg-tally-tint p-4">
+        <p className="text-sm font-semibold">Sem chave: use o app da sua IA</p>
+        <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-ink-muted">
+          Em cada botão de IA do IMUNIXX há a opção "no app da sua IA": o app copia o pedido, você cola no ChatGPT, Gemini, Claude ou Copilot que já usa e traz a resposta
+          de volta. Funciona no celular e no computador, com o plano gratuito delas, sem conectar nada aqui.
         </p>
-      )}
+        {!aiSupported() && <p className="mt-2 text-xs text-ink-faint">Nesta pré-visualização no navegador, só esse caminho funciona. A conexão direta funciona no aplicativo.</p>}
+      </div>
       {state.status.data?.vaultError && <p className="text-sm text-danger">{state.status.data.vaultError}</p>}
       <div>
         <h3 className="mb-2 text-sm font-medium">IA usada nas análises</h3>
@@ -279,10 +280,10 @@ export function AiSection() {
       <div>
         <h3 className="text-sm font-medium">Provedores</h3>
         <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-ink-faint">
-          As chaves ficam no cofre do Windows (Gerenciador de Credenciais), nunca no banco do IMUNIXX nem nos backups. {SUBSCRIPTION_NOTE}
+          {isAndroidApp ? "As chaves ficam no cofre do Android (Keystore), nunca no banco do IMUNIXX nem nos backups." : "As chaves ficam no cofre do Windows (Gerenciador de Credenciais), nunca no banco do IMUNIXX nem nos backups."} {SUBSCRIPTION_NOTE}
         </p>
         <ul className="mt-2">
-          {AI_PROVIDERS.map((p) => (
+          {AI_PROVIDERS.filter((p) => !(isAndroidApp && p === "ollama")).map((p) => (
             <ProviderRow key={p} p={p} state={state} />
           ))}
         </ul>

@@ -51,6 +51,8 @@ pub fn run() {
     // The person's files on the phone: picker, gallery, sharing (src/media).
     #[cfg(mobile)]
     let builder = builder.plugin(media::android::plugin());
+    #[cfg(mobile)]
+    let builder = builder.plugin(ai::vault::plugin());
     builder
         .plugin(
             tauri_plugin_log::Builder::new()

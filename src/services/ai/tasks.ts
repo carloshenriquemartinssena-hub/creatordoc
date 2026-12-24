@@ -95,6 +95,24 @@ function block(parts: OutgoingPart[]): string {
   return parts.map((p) => `${p.label}:\n${p.text}`).join("\n\n");
 }
 
+/**
+ * The whole request as one message, for the person to paste into the app of
+ * their AI (ChatGPT, Gemini, Claude, Copilot): no key, no connection. The
+ * answer they paste back goes through the task's own parse.
+ */
+export function promptForApp(task: AiTask<unknown>): string {
+  return [
+    task.system,
+    "",
+    "---",
+    "",
+    task.user,
+    "",
+    "---",
+    "Responda só com o JSON pedido acima, num único bloco, sem texto antes ou depois.",
+  ].join("\n");
+}
+
 // ─── Reading the answer ─────────────────────────────────────────────────────
 
 export class AiAnswerError extends Error {}

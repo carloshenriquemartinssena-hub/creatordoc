@@ -563,9 +563,7 @@ export function Assistant() {
             <div className="mx-auto max-w-[72ch]">
               {!supported ? (
                 <p className="text-sm text-ink-muted">
-                  {isAndroidApp
-                    ? "No celular dá para ler as conversas sincronizadas. Para conversar com a IA, use o IMUNIXX no computador (Windows)."
-                    : "O Assistente funciona no aplicativo para Windows, com uma IA conectada."}
+                  O Assistente funciona no aplicativo (computador ou celular), com uma IA conectada.
                 </p>
               ) : !active ? (
                 <p className="text-sm text-ink-muted">
@@ -573,7 +571,7 @@ export function Assistant() {
                   <button type="button" className="text-ink underline underline-offset-2" onClick={() => navigate({ module: "settings", item: "ai" })}>
                     Configurações → Conexões de IA
                   </button>
-                  . Há opções gratuitas (OpenRouter com modelos grátis, ou o Ollama no seu computador).
+                  . A mais fácil é entrar com o OpenRouter: um toque, com modelos grátis.
                 </p>
               ) : (
                 <>
