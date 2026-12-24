@@ -1,7 +1,7 @@
 {
   "name": "creatordoc",
   "private": true,
-  "version": "0.15.0",
+  "version": "0.15.1",
   "type": "module",
   "description": "IMUNIXX — Your Personal Content Operating System",
   "scripts": {

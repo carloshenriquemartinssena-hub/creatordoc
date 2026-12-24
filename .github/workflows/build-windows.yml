@@ -69,8 +69,31 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: pnpm install --frozen-lockfile
+      # Store artifacts must retain the same integrations as a release build.
+      - name: Check Store build configuration
+        shell: bash
+        env:
+          ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
+          SECRET: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_SECRET }}
+          PIX: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
+        run: |
+          if [ -z "$ID" ] || [ -z "$SECRET" ]; then
+            echo "::error::Google sync credentials are missing; refusing to build a Store artifact without sync."
+            exit 1
+          fi
+          if [ -n "$(printf '%s' "$PIX" | tr -d '[:space:]')" ]; then
+            node scripts/check-pix.mjs "$PIX" || exit 1
+          fi
       - run: pnpm app:build
-        env: { CREATORDOC_DEV_FEATURES: "0" }
+        env:
+          CREATORDOC_DEV_FEATURES: "0"
+          IMUNIXX_GOOGLE_CLIENT_ID: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_ID }}
+          IMUNIXX_GOOGLE_CLIENT_SECRET: ${{ secrets.IMUNIXX_GOOGLE_CLIENT_SECRET }}
+          IMUNIXX_TIKTOK_CLIENT_KEY: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_KEY }}
+          IMUNIXX_TIKTOK_CLIENT_SECRET: ${{ secrets.IMUNIXX_TIKTOK_CLIENT_SECRET }}
+          IMUNIXX_TIKTOK_REDIRECT_URI: ${{ vars.IMUNIXX_TIKTOK_REDIRECT_URI }}
+          IMUNIXX_PIX_CODE: ${{ vars.IMUNIXX_PIX_CODE || secrets.IMUNIXX_PIX_CODE }}
+          IMUNIXX_DISCORD_WEBHOOK: ${{ secrets.IMUNIXX_DISCORD_WEBHOOK }}
       # Microsoft Store package (ADR 0007): built from the same executable,
       # then installed and started on this runner to prove it works.
       - name: Microsoft Store package (test identity)

@@ -13,7 +13,7 @@ export const ANDROID_APK_URL = `${RELEASES_REPO}/releases/latest/download/IMUNIX
 export const BETA = false;
 
 /** Lifetime license: one payment, every update and future module included. */
-export const LICENSE_PRICE = "R$\u00a078,90";
+export const LICENSE_PRICE = "R$\u00a077,95";
 /**
  * Where direct copies are bought. The page lists the sellers (Hotmart, Kiwify,
  * Ticto), so their links can change without a new version of the app.
