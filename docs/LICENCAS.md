@@ -138,6 +138,11 @@ O app lê essa licença do Windows sozinho.
   - Peça para o comprador olhar o spam.
   - Na aba **Licenças**, selecione a linha e use **IMUNIXX → Reenviar e-mail
     da linha selecionada**.
+- **Licença de cortesia (divulgadores, parceiros, sorteios)**: é uma licença
+  vitalícia igual às vendidas. Use **IMUNIXX → Gerar licença à mão** com o nome
+  e o e-mail da pessoa (escreva "cortesia" na observação, se quiser separar das
+  vendas) ou a parte 2 de `licencas.html`. Mande a chave `IMX1-…` pelo canal que
+  preferir. A chave privada fica só com você; nunca a mande para ninguém.
 - **E-mail digitado errado, ou venda por outro canal**: use **IMUNIXX → Gerar
   licença à mão**. Se a planilha não estiver por perto, use a parte 2 de
   `licencas.html` e mande a licença você mesmo.

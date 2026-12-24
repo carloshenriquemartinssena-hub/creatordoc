@@ -1,4 +1,4 @@
-# Desflopa — metodologia (METHODOLOGY = 2)
+# Desflopa — metodologia (METHODOLOGY = 3)
 
 Critérios da Autópsia. Mudar qualquer regra ou limite exige subir `METHODOLOGY`
 em `src/services/desflopa/measure.ts` e registrar aqui. Decisão: ADR 0021.
@@ -37,8 +37,21 @@ em `src/services/desflopa/measure.ts` e registrar aqui. Decisão: ADR 0021.
 - **Queda forte**: grade de 0,5 s, janelas de até 3 s, perda ≥ 8 pontos e pelo
   menos 2× o ritmo médio de perda do vídeo; janelas vizinhas se juntam e as
   pontas planas são aparadas.
-- Leitura do print: cor da linha tocada (ou a cor saturada dominante), topo da
+- Leitura do print **sem toques** (`screenshot.ts`, desde a 3): entre as cores
+  saturadas mais comuns, vence a que forma a linha fina mais longa (no máximo 3%
+  da altura de espessura, sem saltos grandes de uma coluna para a outra), com
+  pelo menos 30% da largura da imagem. O 100% é o começo da linha (toda curva
+  começa em 100%). O 0% é a última linha da grade espaçada por igual abaixo da
+  curva ou, sem grade, onde termina a área colorida embaixo da linha. Sem certeza,
+  nada é chutado: a tela pede os 3 toques.
+- Leitura com toques: cor da linha tocada (ou a cor saturada dominante), meio da
   linha em cada coluna, um ponto a cada 0,5 s (8 a 40 pontos).
+- **Números do print**: OCR no aparelho (Tesseract, português e inglês, empacotado
+  no app). Cada número é o valor ao lado (ou embaixo) do rótulo que a plataforma
+  usa: visualizações, tempo médio assistido/de visualização/duração média, viram
+  até o fim, curtidas, comentários, compartilhamentos, salvos e as origens (Para
+  Você, perfil, seguindo, pesquisa). "Tempo total de reprodução", "novos
+  seguidores" e "alcance" são ignorados. "12,4 mil" = 12.400; "0:24" = 24 s.
 
 ## 4. Causas (`diagnose.ts`)
 Pontuação = gravidade × peso da confiança (alta 3, média 2, baixa 1).
@@ -72,13 +85,30 @@ Pontuação = gravidade × peso da confiança (alta 3, média 2, baixa 1).
 - O acerto do criador muito melhor no mesmo ponto sobe um nível.
 - Causas da IA: no máximo **média**.
 
+## 4b. O que os números dizem (desde a 3)
+- **Retenção média** = tempo médio ÷ duração. Até 3 min: bom ≥ 55%, fraco < 35%.
+  Mais longos: bom ≥ 40%, fraco < 20%.
+- **Viram até o fim**: bom ≥ 30%, fraco < 12%.
+- **Interações por visualização** (curtidas + comentários + compartilhamentos +
+  salvos): bom ≥ 6%, fraco < 3%. Bom gera a nota "quem viu gostou".
+- **Compartilhados e salvos**: bom ≥ 8 a cada mil visualizações.
+- **Para Você**: bom ≥ 50%, fraco < 30%.
+- Retenção média fraca **sem curva**: as causas de gancho ganham um nível de
+  confiança e a evidência; sem causa de gancho, entra "A maioria sai cedo"
+  (média). Com curva, a curva manda nas causas.
+- Depois que o criador soma dados, a tela diz o que mudou (veredito, causa n.º 1,
+  confiança, número de causas).
+
 ## 5. Veredito
 - **Distribuição**: perda até 0:03 ≤ 35 pontos, nenhuma queda depois de 0:03
   acima de 15 pontos, nenhuma causa objetiva alta e, com acerto, retenção em
   0:03 no máximo 15 pontos abaixo dele e "viram até o fim" pelo menos 80% do
   dele. Todas as causas objetivas passam a baixa.
-- **Vídeo**: qualquer outro caso. Sem curva, a tela marca "diagnóstico
-  parcial" e não decide entre vídeo e distribuição.
+- Retenção média fraca derruba uma curva que parecia saudável (vira **vídeo**).
+- **Sem curva**, retenção média boa e nenhuma causa objetiva alta também é
+  **distribuição**.
+- **Vídeo**: qualquer outro caso. Sem curva e sem tempo médio, a tela marca
+  "falta o print" e não decide entre vídeo e distribuição.
 - **Incompleto**: sem o vídeo medido.
 - Para Você abaixo de 30% das visualizações gera uma nota de distribuição em
   qualquer veredito.
@@ -88,9 +118,22 @@ Imagem não lida (então gancho lento, cortes, ritmo, luz, trechos parados e
 final não viram causa, e a régua pessoal não compara cortes); curva ausente;
 som não lido; fala sem texto; roteiro, compreensão, call to
 action e "estético demais" sem IA; texto na tela, zona segura, cenário e ângulo
-de câmera (leitura automática em breve).
+de câmera.
 
 ## Histórico
 - **1** (0.14.0): primeira versão.
 - **2** (0.14.1): vídeo em qualquer formato; sem imagem, a Autópsia usa só o
   som, a curva e os números, e nenhuma causa de imagem é apontada.
+- **3** (0.15.0): print lido sem toques (curva e números); os números da
+  plataforma entram no diagnóstico e no veredito (§4b); Vacina sugere outro
+  formato para a mesma ideia (§7).
+
+## 7. Outro formato (Vacina, `formats.ts`)
+Dez formatos (resultado primeiro, lista rápida, versão curta, final em loop,
+história em 3 atos, POV, resposta a comentário, mito ou verdade, carrossel,
+série). Cada um tem os fatores que resolve; a pontuação soma esses fatores pelas
+causas do vídeo (a n.º 1 pesa 3, a n.º 2 pesa 2, as outras 1; alta × 1,5, média
+× 1, baixa × 0,5) e bônus dos números (perda no gancho > 35 pontos, retenção
+média baixa num vídeo longo, poucas interações, "foi a distribuição", duração).
+Os 3 primeiros aparecem, com o porquê ligado a este vídeo, a estrutura, dicas e
+frases de abertura com a intenção do criador. Nada promete visualizações.

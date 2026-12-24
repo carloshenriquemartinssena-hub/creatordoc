@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, CircleHelp, Film, ImagePlus, Play, Trash2, Trophy } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Film, ImagePlus, Pencil, Play, Sparkles, Trash2, Trophy } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useApp } from "@/app/session-context";
@@ -10,9 +10,11 @@ import { Input, Label, inputClass } from "@/components/ui/Field";
 import { errorMessage, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { AiAction } from "@/modules/ai/AiAction";
+import { AI_APPS } from "@/modules/ai/AppBridge";
+import { openExternal } from "@/services/native";
 import { autopsyTask } from "@/services/ai/tasks";
 import { formatRetention, parseRetention, parseTime, type RetentionPoint } from "@/services/desflopa/curve";
-import { diagnose, FACTOR_LABEL, type Cause, type Confidence, type Diagnosis, type HitVideo, type PlatformMetrics } from "@/services/desflopa/diagnose";
+import { diagnose, FACTOR_LABEL, whatChanged, type Cause, type Confidence, type Diagnosis, type HitVideo, type NumberReading, type PlatformMetrics } from "@/services/desflopa/diagnose";
 import { clock, type Measurements } from "@/services/desflopa/measure";
 import { deleteAutopsy, getAutopsy, listHits, restoreAutopsy, updateAutopsy, type Autopsy, type AutopsyPatch } from "@/services/repos/autopsies";
 import { PLATFORM_LABEL, PLATFORMS, type Platform } from "@/services/repos/content";
@@ -21,6 +23,7 @@ import { CurveReader } from "./CurveReader";
 import { ReadingCard, useVideoReader } from "./Desflopa";
 import { rememberVideo, useVideoUrl } from "./files";
 import { AVG_NAME, HowTo } from "./HowTo";
+import { PrintDrop } from "./PrintDrop";
 import { Timeline } from "./Timeline";
 import { Vaccine } from "./Vaccine";
 
@@ -60,15 +63,15 @@ function previewAt(m: Measurements | null, t: number): string | null {
 
 function Verdict({ d, a, onVaccine }: { d: Diagnosis; a: Autopsy; onVaccine: () => void }) {
   const top = d.causes[0];
-  const partial = a.retention.length < 2;
+  const partial = d.partial;
   if (d.verdict === "distribution") {
     return (
       <section className="rounded-[22px] bg-ok/15 p-6 max-md:p-5">
         <span className="text-xs font-semibold text-ok">Diagnóstico</span>
         <h2 className="condensed mt-2 text-[28px] leading-[1.12] font-semibold tracking-[-0.02em] max-md:text-[23px]">Seu vídeo está bom. O problema provável foi a distribuição.</h2>
         <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted">
-          A retenção se mantém e nada nas medições aponta uma falha forte. Refazer o vídeo não é o caminho: a Vacina sugere outro dia e horário, outra capa e outra
-          primeira frase na legenda.
+          {a.retention.length >= 2 ? "A retenção se mantém" : "As pessoas assistem boa parte do vídeo"} e nada nas medições aponta uma falha forte. Refazer o vídeo não é o
+          caminho: a Vacina sugere outro horário, outra capa, outra primeira frase e outro formato para a mesma ideia.
         </p>
         <Button variant="primary" className="mt-4" onClick={onVaccine}>
           Ver a Vacina
@@ -80,7 +83,7 @@ function Verdict({ d, a, onVaccine }: { d: Diagnosis; a: Autopsy; onVaccine: () 
     <section className="rounded-[22px] bg-tally p-6 text-tally-ink max-md:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold tracking-wide">Do que esse vídeo morreu?</span>
-        {partial && <span className="rounded-full bg-tally-ink/10 px-2 py-0.5 text-[11px] font-semibold">diagnóstico parcial</span>}
+        {partial && <span className="rounded-full bg-tally-ink/10 px-2 py-0.5 text-[11px] font-semibold">falta o print</span>}
       </div>
       {top ? (
         <>
@@ -95,7 +98,7 @@ function Verdict({ d, a, onVaccine }: { d: Diagnosis; a: Autopsy; onVaccine: () 
         <>
           <h2 className="condensed mt-3 text-[26px] leading-[1.12] font-semibold tracking-[-0.02em]">Nenhuma falha relevante nas medições.</h2>
           <p className="mt-2 max-w-[640px] text-sm text-tally-ink/80">
-            {partial ? "Sem a curva de retenção não dá para dizer se foi o vídeo ou a distribuição. Some a curva em Dados do vídeo." : "Veja abaixo o que não foi avaliado."}
+            {partial ? "Sem o print dos resultados não dá para dizer se foi o vídeo ou a distribuição. Envie o print logo abaixo." : "Veja abaixo o que não foi avaliado."}
           </p>
         </>
       )}
@@ -105,6 +108,85 @@ function Verdict({ d, a, onVaccine }: { d: Diagnosis; a: Autopsy; onVaccine: () 
         </button>
       </div>
     </section>
+  );
+}
+
+const TONE: Record<NumberReading["tone"], { dot: string; word: string }> = {
+  good: { dot: "bg-ok", word: "bom" },
+  neutral: { dot: "bg-ink-faint", word: "na média" },
+  bad: { dot: "bg-danger", word: "fraco" },
+};
+
+/** What the platform's numbers say, one line each, with a plain-word tone (never colour alone). */
+function NumbersPanel({ numbers }: { numbers: NumberReading[] }) {
+  return (
+    <Panel title="O que os números dizem">
+      <ul className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+        {numbers.map((n) => (
+          <li key={n.label} className="rounded-[14px] border border-line p-3">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-ink-muted">{n.label}</span>
+              <span className="ml-auto inline-flex items-center gap-1.5 text-[11px] text-ink-muted">
+                <span className={cn("h-2 w-2 rounded-full", TONE[n.tone].dot)} aria-hidden />
+                {TONE[n.tone].word}
+              </span>
+            </div>
+            <p className="condensed mt-0.5 text-[22px] leading-tight font-semibold tabular">{n.value}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{n.detail}</p>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+/** The autopsy's name in the header, renamed in place. */
+function TitleEditor({ title, onSave }: { title: string; onSave: (t: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(title);
+  useEffect(() => setText(title), [title]);
+  const done = () => {
+    const t = text.trim();
+    setEditing(false);
+    if (t && t !== title) onSave(t);
+    else setText(title);
+  };
+  if (editing) {
+    return (
+      <form
+        className="flex min-w-0 flex-1 items-center gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          done();
+        }}
+      >
+        <Input
+          aria-label="Nome do vídeo"
+          value={text}
+          autoFocus
+          maxLength={120}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={done}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setText(title);
+              setEditing(false);
+            }
+          }}
+          className="h-8 min-w-0 flex-1 text-[15px] font-semibold"
+        />
+        <IconButton label="Salvar o nome" type="submit">
+          <Check size={15} />
+        </IconButton>
+      </form>
+    );
+  }
+  return (
+    <button type="button" onClick={() => setEditing(true)} className="group flex min-w-0 flex-1 items-center gap-2 text-left" title="Renomear">
+      <h1 className="condensed min-w-0 truncate text-[17px] font-semibold">{title}</h1>
+      <Pencil size={13} className="shrink-0 text-ink-faint group-hover:text-ink" aria-hidden />
+      <span className="sr-only">Renomear</span>
+    </button>
   );
 }
 
@@ -386,17 +468,70 @@ function HitPanel({ a, save }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<
   );
 }
 
+const TRANSCRIBE_PROMPT =
+  "Transcreva a fala deste vídeo em português, palavra por palavra, do jeito que foi dito. Uma frase por linha, com o tempo no começo (0:00). Sem comentários, sem resumo.";
+
+/** No script typed? The AI app the person already uses transcribes the video they attach. */
+function Transcribe({ a, save }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<void> }) {
+  const [text, setText] = useState("");
+  return (
+    <div className="rounded-ctl border border-line p-3">
+      <p className="text-sm font-semibold">Sem o texto da fala? A sua IA transcreve</p>
+      <ol className="mt-2 space-y-2 text-sm text-ink-muted">
+        <li>
+          1.{" "}
+          <button type="button" className="text-ink underline underline-offset-2" onClick={() => void navigator.clipboard.writeText(TRANSCRIBE_PROMPT).then(() => toast.ok("Pedido copiado"))}>
+            Copie o pedido de transcrição
+          </button>
+          .
+        </li>
+        <li>
+          2. Abra a sua IA, cole o pedido e anexe o vídeo{" "}
+          {AI_APPS.filter((x) => x.id === "gemini" || x.id === "chatgpt").map((x, i) => (
+            <span key={x.id}>
+              {i > 0 && " ou "}
+              <button type="button" className="text-ink underline underline-offset-2" onClick={() => openExternal(x.url)}>
+                {x.name}
+              </button>
+            </span>
+          ))}
+          . O vídeo vai para a IA que você escolheu, não para o IMUNIXX.
+        </li>
+        <li>3. Cole a transcrição aqui:</li>
+      </ol>
+      <textarea
+        aria-label="Transcrição"
+        value={text}
+        rows={3}
+        onChange={(e) => setText(e.target.value)}
+        className={cn(inputClass, "mt-2 h-auto py-2 text-[13px] leading-relaxed")}
+      />
+      <Button
+        size="sm"
+        className="mt-2"
+        disabled={text.trim().length < 20}
+        onClick={() => {
+          void save({ script: text.trim() }).then(() => toast.ok(a.script.trim() ? "Fala trocada pela transcrição" : "Fala guardada na Autópsia"));
+          setText("");
+        }}
+      >
+        Usar como a fala do vídeo
+      </Button>
+    </div>
+  );
+}
+
 function AiPanel({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: AutopsyPatch) => Promise<void> }) {
   const { session } = useApp();
   const findings = d.causes.filter((c) => c.source === "objective").map((c) => `${c.title}: ${c.evidence[0] ?? ""}`);
   return (
-    <Panel title="Leitura com IA (opcional)">
-      <p className="mb-3 text-sm text-ink-muted">
+    <Fold title="Ler o roteiro com IA" hint="opcional" open={!!a.ai}>
+      <p className="text-sm text-ink-muted">
         A IA lê o que é dito (roteiro, compreensão, call to action, "estético demais") contra os pontos onde o público saiu, e reescreve o roteiro na sua voz. Só vai texto: a
         fala, a legenda, as quedas e as medições. O vídeo e os prints não saem do aparelho.
       </p>
       {a.ai && (
-        <p className="mb-3 text-xs text-ink-faint">
+        <p className="text-xs text-ink-faint">
           Última leitura: {a.ai.model}, {new Date(a.ai.at).toLocaleString("pt-BR")}. As causas da IA aparecem na lista com a marca "IA".
         </p>
       )}
@@ -419,13 +554,14 @@ function AiPanel({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: AutopsyPa
           )
         }
         label={a.ai ? "Ler de novo com IA" : "Ler o roteiro com IA"}
-        disabled={a.script.trim().length < 20 ? "Cole a fala ou o roteiro em Dados do vídeo para a IA ler." : undefined}
+        disabled={a.script.trim().length < 20 ? "A IA precisa do texto da fala: cole em Dados do vídeo ou peça a transcrição abaixo." : undefined}
         onResult={async (r, _model, provider) => {
           await save({ ai: { ...r, provider, at: Date.now() } });
           toast.ok("Leitura da IA adicionada à Autópsia");
         }}
       />
-    </Panel>
+      {a.script.trim().length < 20 && <Transcribe a={a} save={save} />}
+    </Fold>
   );
 }
 
@@ -444,9 +580,29 @@ export function AutopsyView({ id }: { id: string }) {
   const dataFirst = useRef<boolean | null>(null);
   if (a && dataFirst.current === null) dataFirst.current = a.retention.length < 2 && !a.metrics.views;
   const d = useMemo(() => (a ? diagnose({ measurements: a.measurements, retention: a.retention, metrics: a.metrics, script: a.script, hit: a.hit, ai: a.ai }) : null), [a]);
+  const [help, setHelp] = useState(false);
+  const [pick, setPick] = useState(0);
+  // After the person adds data, say what it changed: the numbers must visibly count.
+  const before = useRef<Diagnosis | null>(null);
+  // An action that already says what it did (the AI reading) gets the banner, not a second toast.
+  const quiet = useRef(false);
+  const [change, setChange] = useState<string | null>(null);
+  useEffect(() => {
+    if (!before.current || !d) return;
+    const text = whatChanged(before.current, d);
+    before.current = null;
+    if (!text) return;
+    setChange(text);
+    if (!quiet.current) toast.ok(text);
+    quiet.current = false;
+  }, [d]);
 
   async function save(patch: AutopsyPatch) {
     try {
+      if (patch.retention || patch.metrics || patch.hit !== undefined || patch.ai || patch.script !== undefined) {
+        before.current = d;
+        quiet.current = !!patch.ai;
+      }
       await updateAutopsy(session, id, patch);
       await invalidate("desflopa");
     } catch (e) {
@@ -492,7 +648,7 @@ export function AutopsyView({ id }: { id: string }) {
         <IconButton label="Todas as Autópsias" onClick={() => navigate({ module: "desflopa" })}>
           <ArrowLeft size={15} />
         </IconButton>
-        <h1 className="condensed min-w-0 flex-1 truncate text-[17px] font-semibold">{a.title}</h1>
+        <TitleEditor title={a.title} onSave={(title) => void save({ title })} />
         <div role="tablist" aria-label="Áreas do Desflopa" className="flex rounded-ctl border border-line p-0.5 max-md:order-last max-md:w-full">
           {(
             [
@@ -522,7 +678,24 @@ export function AutopsyView({ id }: { id: string }) {
             <Vaccine a={a} d={d} save={save} />
           ) : (
             <>
+              {change && (
+                <p className="flex items-center gap-2 rounded-ctl bg-tally-tint px-3 py-2 text-sm animate-pop" role="status">
+                  <Sparkles size={15} className="shrink-0 text-tally" aria-hidden />
+                  <span className="min-w-0 flex-1">{change}</span>
+                  <button type="button" className="text-xs text-ink-muted hover:text-ink" onClick={() => setChange(null)}>
+                    Ok
+                  </button>
+                </p>
+              )}
               <Verdict d={d} a={a} onVaccine={() => setTab("vaccine")} />
+
+              {needsData && (
+                <Panel title={d.partial ? "Próximo passo: o print dos resultados" : "Os resultados do vídeo"}>
+                  <PrintDrop a={a} save={save} onHelp={() => setHelp(true)} big pick={needsData ? pick : 0} />
+                </Panel>
+              )}
+
+              {d.numbers.length > 0 && <NumbersPanel numbers={d.numbers} />}
 
               <Panel
                 title={a.retention.length >= 2 ? "Onde o público desistiu" : "O vídeo, segundo a segundo"}
@@ -553,7 +726,7 @@ export function AutopsyView({ id }: { id: string }) {
                         onSeek={seek ?? undefined}
                       />
                     )}
-                    {a.retention.length < 2 && <p className="mt-3 text-xs text-ink-faint">Some a curva de retenção em Dados do vídeo para ver as quedas aqui.</p>}
+                    {a.retention.length < 2 && <p className="mt-3 text-xs text-ink-faint">Com o print do gráfico de retenção, as quedas aparecem aqui, no segundo exato.</p>}
                   </div>
                   {videoUrl && (
                     <video
@@ -567,8 +740,6 @@ export function AutopsyView({ id }: { id: string }) {
                   )}
                 </div>
               </Panel>
-
-              {needsData && <DataFold a={a} save={save} open />}
 
               {d.causes.length > 0 && (
                 <section aria-labelledby="df-causes">
@@ -607,11 +778,16 @@ export function AutopsyView({ id }: { id: string }) {
                 </Panel>
               )}
 
-              {!needsData && <DataFold a={a} save={save} />}
+              {!needsData && (
+                <Panel title="Mandar outro print">
+                  <PrintDrop a={a} save={save} onHelp={() => setHelp(true)} pick={needsData ? 0 : pick} />
+                </Panel>
+              )}
+              <DataFold a={a} save={save} onHelp={() => setHelp(true)} />
               <HitPanel a={a} save={save} />
               <AiPanel a={a} d={d} save={save} />
 
-              <Panel title="O que não foi avaliado">
+              <Fold title="O que não foi avaliado" hint={`${d.notEvaluated.length} ${d.notEvaluated.length === 1 ? "item" : "itens"}`}>
                 <ul className="space-y-1.5 text-sm text-ink-muted">
                   {d.notEvaluated.map((n) => (
                     <li key={n} className="flex gap-2">
@@ -620,10 +796,10 @@ export function AutopsyView({ id }: { id: string }) {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-xs text-ink-faint">
+                <p className="text-xs text-ink-faint">
                   O Desflopa não promete visualizações nem garante viral. Medido no aparelho: {!m ? "—" : m.frames.length ? `${m.frames.length} quadros de ${clock(m.duration)}${m.audio ? " e o som" : ""}` : `o som de ${clock(m.duration)}`}.
                 </p>
-              </Panel>
+              </Fold>
             </>
           )}
         </div>
@@ -639,17 +815,21 @@ export function AutopsyView({ id }: { id: string }) {
           if (f) rememberVideo(id, f);
         }}
       />
+      <HowTo
+        open={help}
+        onClose={() => setHelp(false)}
+        platform={a.platform}
+        done={{ curve: a.retention.length >= 2, views: !!a.metrics.views, avg: !!a.metrics.avgWatchSeconds }}
+        onReadPrint={() => setPick((n) => n + 1)}
+      />
     </div>
   );
 }
 
-function DataFold({ a, save, open }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<void>; open?: boolean }) {
-  const [help, setHelp] = useState(false);
+function DataFold({ a, save, onHelp }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<void>; onHelp: () => void }) {
   const [reading, setReading] = useState(false);
-  const done = { curve: a.retention.length >= 2, views: !!a.metrics.views, avg: !!a.metrics.avgWatchSeconds };
   return (
-    <Fold title="Dados do vídeo" hint="o print da retenção e dois números da plataforma" open={open}>
-      {open && <p className="text-sm text-ink-muted">Para ligar cada causa ao momento em que o público saiu, a Autópsia precisa de um print e de dois números da plataforma.</p>}
+    <Fold title="Dados do vídeo" hint="corrigir, digitar à mão e mais detalhes">
       <div>
         <p className="mb-1.5 text-xs text-ink-muted">Onde o vídeo foi postado</p>
         <div role="radiogroup" aria-label="Plataforma" className="flex flex-wrap gap-1.5">
@@ -670,54 +850,24 @@ function DataFold({ a, save, open }: { a: Autopsy; save: (p: AutopsyPatch) => Pr
           ))}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setHelp(true)}
-        className="flex w-full items-center gap-3 rounded-ctl border border-tally/40 bg-tally-tint p-3 text-left hover:border-tally/70"
-      >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tally text-tally-ink">
-          <CircleHelp size={18} aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">Onde acho esses números?</span>
-          <span className="block text-xs text-ink-muted">
-            Veja em 3 passos{a.platform ? ` no ${PLATFORM_LABEL[a.platform]}` : ""}, com desenhos de onde tocar.
-          </span>
-        </span>
-        <span className="text-xs font-semibold text-tally max-sm:hidden">Ver como fazer</span>
-      </button>
-      <div className="space-y-4">
-        <p className="text-xs font-semibold text-ink">O essencial</p>
-        <RetentionField
-          idPrefix="v1"
-          main
-          points={a.retention}
-          duration={a.measurements?.duration ?? 60}
-          onSave={(retention) => void save({ retention })}
-          reading={reading}
-          onReading={setReading}
-          onHelp={() => setHelp(true)}
-        />
-        <MetricsFields m={a.metrics} onSave={(metrics) => void save({ metrics })} prefix="v1" part="essential" platform={a.platform} />
+      <MetricsFields m={a.metrics} onSave={(metrics) => void save({ metrics })} prefix="v1" part="essential" platform={a.platform} />
+      <RetentionField
+        idPrefix="v1"
+        points={a.retention}
+        duration={a.measurements?.duration ?? 60}
+        onSave={(retention) => void save({ retention })}
+        reading={reading}
+        onReading={setReading}
+        onHelp={onHelp}
+      />
+      <MetricsFields m={a.metrics} onSave={(metrics) => void save({ metrics })} prefix="v1" part="more" />
+      <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+        <TextField id="df-intention" label="A intenção do vídeo, em uma frase" value={a.intention} placeholder="Ex.: ensinar a fazer pão sem sova" onSave={(intention) => void save({ intention })} />
+        <TextField id="df-posted" label="Data e horário da postagem" value={a.postedAt} placeholder="Ex.: terça, 12/12, às 19h" onSave={(postedAt) => void save({ postedAt })} />
       </div>
-      <details className="group/more">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-          <ChevronDown size={14} className="transition-transform group-open/more:rotate-180" aria-hidden />
-          Mais detalhes (opcional)
-        </summary>
-        <div className="mt-3 space-y-4">
-          <MetricsFields m={a.metrics} onSave={(metrics) => void save({ metrics })} prefix="v1" part="more" />
-          <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
-            <TextField id="df-title" label="Nome da Autópsia" value={a.title} onSave={(title) => void save({ title })} />
-            <TextField id="df-intention" label="A intenção do vídeo, em uma frase" value={a.intention} placeholder="Ex.: ensinar a fazer pão sem sova" onSave={(intention) => void save({ intention })} />
-            <TextField id="df-posted" label="Data e horário da postagem" value={a.postedAt} placeholder="Ex.: terça, 12/12, às 19h" onSave={(postedAt) => void save({ postedAt })} />
-            <TextField id="df-caption" label="Legenda usada" value={a.caption} onSave={(caption) => void save({ caption })} />
-          </div>
-          <TextField id="df-script" label="Fala ou roteiro do vídeo (cole o texto)" value={a.script} rows={6} onSave={(script) => void save({ script })} />
-          <p className="text-[11.5px] text-ink-faint">A transcrição automática da fala chega numa próxima versão. Por enquanto, cole o roteiro ou a legenda gerada pela plataforma.</p>
-        </div>
-      </details>
-      <HowTo open={help} onClose={() => setHelp(false)} platform={a.platform} done={done} onReadPrint={() => setReading(true)} />
+      <TextField id="df-caption" label="Legenda usada" value={a.caption} onSave={(caption) => void save({ caption })} />
+      <TextField id="df-script" label="Fala ou roteiro do vídeo (cole o texto)" value={a.script} rows={6} onSave={(script) => void save({ script })} />
+      <p className="text-[11.5px] text-ink-faint">Sem o texto? Em "Ler o roteiro com IA", a sua IA transcreve a fala do vídeo para você.</p>
     </Fold>
   );
 }

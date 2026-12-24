@@ -23,6 +23,10 @@ describe("content security policy", () => {
   it("lets the app show screenshots and preview frames", () => {
     expect(directives.get("img-src")).toEqual(expect.arrayContaining(["blob:", "data:"]));
   });
+  it("lets the screenshot reader load its engine and language files from the app itself", () => {
+    expect(directives.get("connect-src")).toContain("'self'");
+    expect(directives.get("script-src")).toContain("'wasm-unsafe-eval'");
+  });
   it("keeps everything else locked to the app itself", () => {
     expect(directives.get("default-src")).toEqual(["'self'"]);
   });

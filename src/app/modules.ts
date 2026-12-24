@@ -232,13 +232,13 @@ export const MODULES: ModuleDef[] = [
     plan: [
       "Autópsia: o vídeo e as métricas apontam onde o público desistiu e por quê",
       "Medições no aparelho, sem internet: luz, ritmo, cortes, áudio, gancho e final",
-      "Vacina: correções, roteiro novo, plano de gravação e comparação da versão 1 com a 2",
+      "Vacina: correções, outro formato com dicas de ouro, roteiro novo e comparação da versão 1 com a 2",
     ],
     essential: true,
     hint: "Desflopa — dê uma segunda chance ao vídeo que flopou",
     help: {
       what: "Você envia o vídeo que não performou e os números da plataforma; o app mostra onde o público desistiu, as causas prováveis com a evidência e um plano para refazer o mesmo conteúdo melhor.",
-      first: "Toque em Nova Autópsia e escolha o vídeo que você postou, direto da galeria.",
+      first: "Toque em Nova Autópsia, escolha o vídeo que você postou e depois mande o print dos resultados: o app lê tudo sozinho.",
     },
   },
   {

@@ -251,15 +251,24 @@ do vendedor em `docs/LICENCAS.md`.
   "foi a distribuição", leitura opcional com IA (só texto) e Vacina (correções,
   roteiro lado a lado, plano no Production Board, Raio-X no Preflight, v1 × v2
   em Experiments). Critérios em docs/DESFLOPA-METODOLOGIA.md.
-  Em breve: OCR dos números do print, transcrição no aparelho, IA no celular,
-  análise do celular feita no computador; texto na tela, zona segura, cenário e
-  ângulo de câmera.
+  Depois: texto na tela, zona segura, cenário e ângulo de câmera.
 - [x] 0.14.1: Desflopa abre o vídeo no app instalado (faltava `media-src blob:`
   na CSP) e aceita qualquer formato: sem imagem, a Autópsia usa o som, a curva e
   os números. Tutorial "Onde achar os números" com desenhos dos 3 passos no
   TikTok, Instagram e YouTube; o essencial (print + visualizações + tempo médio)
   separado do opcional; guia dos 3 toques no leitor de print; tempo médio aceita
   "0:24" e "8,6 s".
+- [x] 0.15.0: Desflopa lê o print sozinho (a linha do gráfico sem toques e os
+  números por OCR no aparelho, vários prints de uma vez, arrastar ou colar);
+  os números mudam o diagnóstico e o veredito ("O que os números dizem" e
+  "Diagnóstico atualizado"); renomear a Autópsia no cabeçalho; tela mais limpa
+  (próximo passo em destaque, painéis secundários recolhidos); Vacina com
+  "Teste outro formato" e dicas de ouro. IA no celular: cofre do Android
+  (Keystore) para chaves e login do OpenRouter, e "Usar o app da sua IA"
+  (ChatGPT, Gemini, Claude, Copilot) sem chave, no celular e no computador;
+  transcrição da fala pela IA do usuário. METHODOLOGY 3.
+- [ ] Transcrição da fala no próprio aparelho (modelo de voz local): depende de
+      empacotar um modelo de dezenas de MB; por ora, a IA do usuário transcreve.
 - [ ] Visual novo nas outras telas (Ideias sem fim, IdeaVault, Preflight, Calendário, Publisher)
 - [ ] Reativar o envio direto para várias redes com 1 clique (quando houver investimento)
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito

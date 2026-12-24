@@ -166,7 +166,7 @@ function Intro({ onStart }: { onStart: () => void }) {
       <ol className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
         {[
           ["1. Autópsia", "O vídeo é lido aqui no aparelho: luz, cortes, ritmo, trechos parados, silêncio, volume e final."],
-          ["2. Os números", "Um print da retenção e dois números da plataforma. O app mostra onde achar, em 3 toques."],
+          ["2. O print", "O print dos resultados do vídeo. O app lê o gráfico e os números sozinho."],
           ["3. Vacina", "Correções, roteiro novo, plano de gravação no Production Board e comparação da versão 1 com a 2."],
         ].map(([t, d]) => (
           <li key={t} className="rounded-[18px] border border-line bg-raised p-4">

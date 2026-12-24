@@ -33,6 +33,8 @@ cp src-tauri/android/MainActivity.kt "$activity"
 cp src-tauri/android/GoogleAuthPlugin.kt "$(dirname "$activity")/GoogleAuthPlugin.kt"
 # The person's files on the phone: picker, gallery, sharing (docs/ANDROID.md).
 cp src-tauri/android/MediaPlugin.kt "$(dirname "$activity")/MediaPlugin.kt"
+# The phone's vault for AI keys: Android Keystore (docs/ANDROID.md).
+cp src-tauri/android/VaultPlugin.kt "$(dirname "$activity")/VaultPlugin.kt"
 # Updates inside the app (docs/ANDROID.md): the APK is downloaded to the cache and
 # handed to Android's installer through the template's FileProvider.
 manifest="src-tauri/gen/android/app/src/main/AndroidManifest.xml"

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageSquareShare, Sparkles } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useApp } from "@/app/session-context";
@@ -13,6 +13,7 @@ import { PROVIDER_INFO, type AiProvider } from "@/services/ai/providers";
 import { outgoingSize, request, type AiTask, type OutgoingPart } from "@/services/ai/tasks";
 import { openExternal } from "@/services/native";
 import { saveSetting } from "@/services/repos/settings";
+import { AppBridge } from "./AppBridge";
 
 const chars = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "caractere" : "caracteres"}`;
 
@@ -58,26 +59,41 @@ export function AiAction<T>({ taskKey, build, label, onResult, disabled }: Props
   const { session, settings } = useApp();
   const invalidate = useInvalidate();
   const active = settings["ai.active"];
-  const task = useQuery({ queryKey: [...qk.ai, "task", ...taskKey], queryFn: build, enabled: !!active && aiSupported() && !disabled, staleTime: 0 });
+  // The task is built on the device (no network): needed both to send and to copy into an AI app.
+  const task = useQuery({ queryKey: [...qk.ai, "task", ...taskKey], queryFn: build, enabled: !disabled, staleTime: 0 });
   const [showAll, setShowAll] = useState(false);
   const [consent, setConsent] = useState(false);
   const [running, setRunning] = useState(false);
+  const [bridge, setBridge] = useState(false);
 
-  if (!aiSupported()) {
-    return <p className="text-xs text-ink-faint">Com uma IA conectada no aplicativo para Windows (computador), aqui dá para {label.toLowerCase()}.</p>;
-  }
-  if (!active) {
+  if (disabled) return <p className="text-xs text-ink-faint">{disabled}</p>;
+  const bridgeDialog = <AppBridge open={bridge} onClose={() => setBridge(false)} task={task.data} onResult={onResult} />;
+  if (!active || !aiSupported()) {
     return (
-      <p className="text-xs text-ink-faint">
-        Opcional:{" "}
-        <button type="button" className="text-ink-muted underline-offset-2 hover:text-ink hover:underline" onClick={() => navigate({ module: "settings", item: "ai" })}>
-          conecte uma IA
-        </button>{" "}
-        para {label.toLowerCase()}.
-      </p>
+      <div className="text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button size="sm" icon={<MessageSquareShare size={13} />} disabled={!task.data} onClick={() => setBridge(true)}>
+            {label} no app da sua IA
+          </Button>
+          <span className="text-ink-faint">
+            ChatGPT, Gemini, Claude ou Copilot, sem chave.
+            {aiSupported() && (
+              <>
+                {" "}
+                Ou{" "}
+                <button type="button" className="text-ink-muted underline-offset-2 hover:text-ink hover:underline" onClick={() => navigate({ module: "settings", item: "ai" })}>
+                  conecte uma IA
+                </button>{" "}
+                para fazer direto.
+              </>
+            )}
+          </span>
+          {task.isError && <span className="text-danger">{aiErrorMessage(task.error)}</span>}
+        </div>
+        {bridgeDialog}
+      </div>
     );
   }
-  if (disabled) return <p className="text-xs text-ink-faint">{disabled}</p>;
 
   const info = PROVIDER_INFO[active.provider];
   const consented = !!settings["ai.consents"][active.provider];
@@ -120,7 +136,11 @@ export function AiAction<T>({ taskKey, build, label, onResult, disabled }: Props
           </span>
         )}
         {task.isError && <span className="text-danger">{aiErrorMessage(task.error)}</span>}
+        <button type="button" className="text-ink-faint underline-offset-2 hover:text-ink hover:underline" onClick={() => setBridge(true)}>
+          ou usar o app da sua IA
+        </button>
       </div>
+      {bridgeDialog}
       {showAll && task.data && (
         <div className="mt-2">
           <PartsList parts={task.data.parts} />

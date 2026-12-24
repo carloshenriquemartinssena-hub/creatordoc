@@ -45,8 +45,9 @@ pub struct AiStatus {
     pub vault_error: Option<String>,
 }
 
+// Async (off the main thread): on Android the vault is a plugin that needs the main thread free.
 #[tauri::command]
-pub fn ai_status(state: State<'_, Arc<AiState>>) -> AiStatus {
+pub async fn ai_status(state: State<'_, Arc<AiState>>) -> AppResult<AiStatus> {
     let mut connected = BTreeMap::new();
     let mut vault_error = None;
     for p in Provider::ALL.into_iter().filter(|p| p.needs_key()) {
@@ -60,11 +61,11 @@ pub fn ai_status(state: State<'_, Arc<AiState>>) -> AiStatus {
             }
         }
     }
-    AiStatus { connected, vault_error }
+    Ok(AiStatus { connected, vault_error })
 }
 
 #[tauri::command]
-pub fn ai_save_key(state: State<'_, Arc<AiState>>, provider: Provider, key: String) -> AppResult<()> {
+pub async fn ai_save_key(state: State<'_, Arc<AiState>>, provider: Provider, key: String) -> AppResult<()> {
     let clean = check_key_shape(provider, &key).map_err(AppError::Invalid)?;
     state.vault.set(provider, &clean).map_err(AppError::Other)?;
     log::info!("ai key saved: provider={}", provider.id());
@@ -72,7 +73,7 @@ pub fn ai_save_key(state: State<'_, Arc<AiState>>, provider: Provider, key: Stri
 }
 
 #[tauri::command]
-pub fn ai_remove_key(state: State<'_, Arc<AiState>>, provider: Provider) -> AppResult<()> {
+pub async fn ai_remove_key(state: State<'_, Arc<AiState>>, provider: Provider) -> AppResult<()> {
     state.vault.delete(provider).map_err(AppError::Other)?;
     log::info!("ai key removed: provider={}", provider.id());
     Ok(())

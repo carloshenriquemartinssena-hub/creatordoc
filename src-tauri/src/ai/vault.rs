@@ -16,23 +16,88 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, p: Provider) -> Result<(), String>;
 }
 
-/// The real store, backed by the `keyring` crate. On Android there is no
-/// vault the app trusts yet, so AI connections are not offered there.
+/// The real store: the `keyring` crate on the computer (Windows Credential
+/// Manager, Keychain, Secret Service); on Android, VaultPlugin.kt (a key of
+/// the Android Keystore encrypts each secret).
 pub struct OsVault;
 
 #[cfg(mobile)]
-const NO_VAULT: &str = "As conexões de IA ainda não estão disponíveis no celular. Use o IMUNIXX no computador para conectar uma IA.";
+mod phone {
+    use std::sync::{Arc, OnceLock};
+
+    use serde::{Deserialize, Serialize};
+    use tauri::plugin::{Builder, PluginHandle, TauriPlugin};
+    use tauri::Wry;
+
+    static HANDLE: OnceLock<Arc<PluginHandle<Wry>>> = OnceLock::new();
+
+    pub fn plugin() -> TauriPlugin<Wry> {
+        Builder::new("imunixx-vault")
+            .setup(|_app, api| {
+                let handle = api.register_android_plugin("app.imunixx.android", "VaultPlugin")?;
+                let _ = HANDLE.set(Arc::new(handle));
+                Ok(())
+            })
+            .build()
+    }
+
+    #[derive(Serialize)]
+    struct Args<'a> {
+        name: &'a str,
+        secret: &'a str,
+    }
+
+    #[derive(Deserialize)]
+    struct Found {
+        #[serde(default)]
+        found: bool,
+        #[serde(default)]
+        secret: Option<String>,
+    }
+
+    const UNAVAILABLE: &str = "O cofre do celular não abriu. Feche e abra o IMUNIXX e tente de novo.";
+
+    fn handle() -> Result<Arc<PluginHandle<Wry>>, String> {
+        HANDLE.get().cloned().ok_or_else(|| UNAVAILABLE.to_string())
+    }
+
+    // Called from async commands (never from the main thread, which the plugin needs).
+    pub fn get(name: &str) -> Result<Option<String>, String> {
+        let r: Found = handle()?.run_mobile_plugin("get", Args { name, secret: "" }).map_err(|e| {
+            log::warn!("vault get failed: {e}");
+            UNAVAILABLE.to_string()
+        })?;
+        Ok(if r.found { r.secret.filter(|s| !s.is_empty()) } else { None })
+    }
+
+    pub fn set(name: &str, secret: &str) -> Result<(), String> {
+        handle()?.run_mobile_plugin::<serde_json::Value>("set", Args { name, secret }).map(|_| ()).map_err(|e| {
+            log::warn!("vault set failed: {e}");
+            "Não foi possível guardar a chave no cofre do celular. Tente de novo.".to_string()
+        })
+    }
+
+    pub fn delete(name: &str) -> Result<(), String> {
+        handle()?.run_mobile_plugin::<serde_json::Value>("delete", Args { name, secret: "" }).map(|_| ()).map_err(|e| {
+            log::warn!("vault delete failed: {e}");
+            "Não foi possível apagar a chave do cofre do celular.".to_string()
+        })
+    }
+}
+
+#[cfg(mobile)]
+pub use phone::plugin;
 
 #[cfg(mobile)]
 impl SecretStore for OsVault {
-    fn get(&self, _: Provider) -> Result<Option<String>, String> {
-        Ok(None)
+    fn get(&self, p: Provider) -> Result<Option<String>, String> {
+        phone::get(&account(p))
     }
-    fn set(&self, _: Provider, _: &str) -> Result<(), String> {
-        Err(NO_VAULT.into())
+    fn set(&self, p: Provider, secret: &str) -> Result<(), String> {
+        phone::set(&account(p), secret)
     }
-    fn delete(&self, _: Provider) -> Result<(), String> {
-        Ok(())
+    fn delete(&self, p: Provider) -> Result<(), String> {
+        phone::delete(&account(p))
     }
 }
 

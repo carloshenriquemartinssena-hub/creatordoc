@@ -609,7 +609,7 @@ dependencies = [
 
 [[package]]
 name = "creatordoc"
-version = "0.14.1"
+version = "0.15.0"
 dependencies = [
  "base64 0.21.7",
  "chrono",

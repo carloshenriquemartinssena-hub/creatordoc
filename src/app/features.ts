@@ -207,15 +207,16 @@ export const FEATURES: readonly FeatureDef[] = [
     releaseRequirements: [],
   },
   {
-    // Video and screenshots are read on the device; only the optional AI
-    // reading sends text, through AiAction (ADR 0021).
+    // Video and screenshots are read on the device (the OCR engine ships with
+    // the app); only the optional AI reading sends text, through AiAction, or
+    // the person carries it to their own AI app (ADR 0021).
     id: "desflopa",
     name: "Desflopa (autópsia do vídeo que flopou e Vacina)",
     stage: "P",
     costClasses: ["A", "B"],
     released: true,
     requires: [],
-    services: ["Opcional: IA escolhida pelo usuário para ler o roteiro (OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini)"],
+    services: ["Opcional: IA escolhida pelo usuário para ler o roteiro (OpenRouter, Ollama, OpenAI, Anthropic ou Google Gemini), ou o app de IA dele, levado pelo próprio usuário"],
     userCharges: "Só se o usuário pedir a leitura com IA e escolher um modelo pago no provedor que conectou",
     releaseRequirements: [],
   },

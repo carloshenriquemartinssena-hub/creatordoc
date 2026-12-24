@@ -118,6 +118,17 @@ export interface Diagnosis {
   distributionNotes: string[];
   frames: FrameReading | null;
   audio: AudioReading | null;
+  /** What the platform's numbers say, each with a tone. */
+  numbers: NumberReading[];
+  /** No curve and no average watch time: video or distribution cannot be told apart. */
+  partial: boolean;
+}
+
+export interface NumberReading {
+  label: string;
+  value: string;
+  detail: string;
+  tone: "good" | "neutral" | "bad";
 }
 
 // ─── Thresholds (docs/DESFLOPA-METODOLOGIA.md) ──────────────────────────────
@@ -135,11 +146,21 @@ export const HEALTHY_HOOK_LOSS = 35;
 /** After the start, no single drop bigger than this. */
 export const HEALTHY_DROP = 15;
 /** Words per minute outside this range are worth a look. */
+/** Average watch time as a share of the video: [good, weak] for short videos (≤ 3 min) and longer ones. */
+export const AVG_WATCH: { short: [number, number]; long: [number, number] } = { short: [55, 35], long: [40, 20] };
+/** Viewers who reached the end, % : good and weak. */
+export const COMPLETION = { good: 30, weak: 12 };
+/** Likes + comments + shares + saves per view, %: good and weak. */
+export const ENGAGEMENT = { good: 6, weak: 3 };
+/** Shares + saves per 1,000 views that count as strong. */
+export const SHARES_SAVES_GOOD = 8;
 export const SLOW_WPM = 110;
 export const FAST_WPM = 200;
 
 const CONF_WEIGHT: Record<Confidence, number> = { alta: 3, média: 2, baixa: 1 };
 const pct = (n: number) => `${round(n, 0).toLocaleString("pt-BR")}%`;
+/** Small shares keep one decimal: 8,4% says more than 8%. */
+const pct1 = (n: number) => `${round(n, n < 10 ? 1 : 0).toLocaleString("pt-BR")}%`;
 /**
  * Whether a drop can be the audience reacting to a problem: it happens during
  * the problem or up to REACTION seconds after it, never before it starts.
@@ -172,7 +193,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   const causes: Cause[] = [];
 
   if (!m) {
-    return { verdict: "incomplete", causes: [], drops, hookLoss, notEvaluated: ["O vídeo: escolha o vídeo para a Autópsia começar."], comparison: [], distributionNotes, frames: null, audio: null };
+    return { verdict: "incomplete", causes: [], drops, hookLoss, notEvaluated: ["O vídeo: escolha o vídeo para a Autópsia começar."], comparison: [], distributionNotes, frames: null, audio: null, numbers: [], partial: true };
   }
 
   const f = readFrames(m);
@@ -487,12 +508,91 @@ export function diagnose(input: AutopsyInput): Diagnosis {
 
   // ── Curva e números ─────────────────────────────────────────────────────
   if (!img) notEvaluated.unshift(`Imagem (gancho, cortes, ritmo, luz e final): ${m.imageNote ?? "a imagem deste arquivo não foi lida"}. A Autópsia usou o som, a curva e os números.`);
-  if (points.length < 2) notEvaluated.unshift("Curva de retenção: sem ela, as causas não são ligadas às quedas e o diagnóstico fica parcial.");
+  if (points.length < 2) notEvaluated.unshift("Curva de retenção: sem ela, as causas não são ligadas ao segundo exato em que o público saiu.");
   const v = input.metrics.views;
   const engaged = ["likes", "comments", "shares", "saves"].reduce((s, k) => s + (input.metrics[k as keyof PlatformMetrics] as number | undefined ?? 0), 0);
   const fyp = input.metrics.sources?.fyp;
   if (typeof fyp === "number" && fyp < 30) {
     distributionNotes.push(`Só ${pct(fyp)} das visualizações vieram da página Para Você: o vídeo quase não foi mostrado para quem não te segue.`);
+  }
+
+  // ── Os números da plataforma ────────────────────────────────────────────
+  const numbers: NumberReading[] = [];
+  const [goodAvg, weakAvg] = short ? AVG_WATCH.short : AVG_WATCH.long;
+  const avg = input.metrics.avgWatchSeconds;
+  const avgPct = avg != null && avg > 0 && D > 0 ? round(Math.min(100, (avg / D) * 100), 1) : null;
+  const avgLine = avgPct !== null ? `Em média, as pessoas assistiram ${secs(round(avg!, 1))} de ${secs(round(D, 1))} (${pct(avgPct)}).` : "";
+  if (avgPct !== null) {
+    numbers.push({
+      label: "Retenção média",
+      value: pct(avgPct),
+      detail: `${secs(round(avg!, 1))} de ${secs(round(D, 1))}. ${avgPct >= goodAvg ? "Acima do que costuma ir bem." : avgPct >= weakAvg ? "Na média." : "Abaixo do que costuma ir bem: a maioria sai cedo."}`,
+      tone: avgPct >= goodAvg ? "good" : avgPct >= weakAvg ? "neutral" : "bad",
+    });
+  }
+  const completion = input.metrics.completionPct;
+  if (completion != null) {
+    numbers.push({
+      label: "Viram até o fim",
+      value: pct1(completion),
+      detail: completion >= COMPLETION.good ? "Muita gente chega ao fim: o final segura." : completion >= COMPLETION.weak ? "Normal para vídeos curtos." : "Pouca gente chega ao fim.",
+      tone: completion >= COMPLETION.good ? "good" : completion >= COMPLETION.weak ? "neutral" : "bad",
+    });
+  }
+  const rate = v && engaged ? round((engaged / v) * 100, 1) : null;
+  if (rate !== null) {
+    numbers.push({
+      label: "Interações por visualização",
+      value: pct1(rate),
+      detail: rate >= ENGAGEMENT.good ? "Quem viu, gostou: curtiu, comentou, compartilhou ou salvou." : rate >= ENGAGEMENT.weak ? "Na média." : "Pouca reação de quem viu.",
+      tone: rate >= ENGAGEMENT.good ? "good" : rate >= ENGAGEMENT.weak ? "neutral" : "bad",
+    });
+  }
+  const spread = (input.metrics.shares ?? 0) + (input.metrics.saves ?? 0);
+  if (v && spread) {
+    const per = round((spread / v) * 1000, 1);
+    numbers.push({
+      label: "Compartilhados e salvos",
+      value: `${per.toLocaleString("pt-BR")} a cada mil`,
+      detail: per >= SHARES_SAVES_GOOD ? "Sinal forte: é o que mais faz a plataforma mostrar o vídeo para mais gente." : "É o sinal que mais pesa para a plataforma mostrar o vídeo para mais gente.",
+      tone: per >= SHARES_SAVES_GOOD ? "good" : "neutral",
+    });
+  }
+  if (typeof fyp === "number") {
+    numbers.push({
+      label: "Vindas da página Para Você",
+      value: pct(fyp),
+      detail: fyp >= 50 ? "A plataforma mostrou o vídeo para quem não te segue." : fyp >= 30 ? "Alcance fora dos seguidores na média." : "Quase só quem já te segue viu.",
+      tone: fyp >= 50 ? "good" : fyp >= 30 ? "neutral" : "bad",
+    });
+  }
+  if (rate !== null && rate >= ENGAGEMENT.good) {
+    distributionNotes.push(`Quem viu gostou: ${pct(rate)} interagiram. Se as visualizações foram poucas, o vídeo foi mostrado para pouca gente.`);
+  }
+  // Low average watch time without a curve: the opening is the likely culprit.
+  if (avgPct !== null && avgPct < weakAvg && points.length < 2) {
+    const hookCauses = causes.filter((c) => c.factor === "hook" && c.source === "objective");
+    for (const c of hookCauses) {
+      c.evidence.push(avgLine);
+      if (c.confidence !== "alta") {
+        const lifted = lift(c.confidence);
+        c.score = (c.score / CONF_WEIGHT[c.confidence]) * CONF_WEIGHT[lifted];
+        c.confidence = lifted;
+      }
+    }
+    if (!hookCauses.length) {
+      add({
+        id: "numbers.early",
+        factor: "hook",
+        title: "A maioria sai cedo",
+        confidence: "média",
+        evidence: [avgLine],
+        why: "Retenção média baixa quase sempre começa no gancho: a pessoa decide nos primeiros segundos se fica.",
+        fix: "Abra com a parte mais forte (o resultado ou a frase mais curiosa) e corte tudo o que vem antes dela.",
+        at: { from: 0, to: round(Math.min(D, Math.max(1.5, avg!)), 1) },
+        severity: 0.85,
+      });
+    }
   }
 
   // ── Régua pessoal ───────────────────────────────────────────────────────
@@ -518,13 +618,17 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   const strong = causes.filter((c) => c.source === "objective" && c.confidence === "alta");
   const bigLateDrop = drops.some((d) => d.from >= 3 && d.loss > HEALTHY_DROP);
   let healthyCurve = points.length >= 2 && hookLoss !== null && hookLoss <= HEALTHY_HOOK_LOSS && !bigLateDrop;
+  // The average watch time speaks too: a curve that looks fine with most people gone early is not healthy.
+  if (healthyCurve && avgPct !== null && avgPct < weakAvg) healthyCurve = false;
+  // Without a curve, a strong average watch time is enough to call the video healthy.
+  const healthyByAverage = points.length < 2 && avgPct !== null && avgPct >= goodAvg;
   if (healthyCurve && input.hit) {
     const mine = input.metrics.completionPct;
     const theirs = input.hit.metrics.completionPct;
     if (mine != null && theirs != null && mine < 0.8 * theirs) healthyCurve = false;
     if (hitAt3 !== null && hookLoss !== null && 100 - hookLoss < hitAt3 - 15) healthyCurve = false;
   }
-  const verdict: Verdict = healthyCurve && strong.length === 0 ? "distribution" : "video";
+  const verdict: Verdict = (healthyCurve || healthyByAverage) && strong.length === 0 ? "distribution" : "video";
   if (verdict === "distribution") {
     // A healthy video gets no invented problem: weak findings stay as notes, not causes.
     for (const c of causes) {
@@ -535,7 +639,26 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   }
 
   causes.sort((x, y) => y.score - x.score || CONF_WEIGHT[y.confidence] - CONF_WEIGHT[x.confidence]);
-  return { verdict, causes, drops, hookLoss, notEvaluated, comparison, distributionNotes, frames: img ? f : null, audio: a };
+  return { verdict, causes, drops, hookLoss, notEvaluated, comparison, distributionNotes, frames: img ? f : null, audio: a, numbers, partial: points.length < 2 && avgPct === null };
+}
+
+/**
+ * What changed between two diagnoses of the same video, in one sentence, so
+ * the person sees that the numbers they added counted. Null when nothing
+ * the screen shows changed.
+ */
+export function whatChanged(prev: Diagnosis, next: Diagnosis): string | null {
+  if (prev.verdict !== next.verdict && next.verdict !== "incomplete") {
+    return next.verdict === "distribution" ? "Com os números, o diagnóstico mudou: o vídeo está bom e o problema provável foi a distribuição." : "Com os números, o diagnóstico mudou: o problema está no vídeo.";
+  }
+  const a = prev.causes[0];
+  const b = next.causes[0];
+  if (b && (!a || a.id !== b.id)) return `Diagnóstico atualizado: a causa n.º 1 agora é "${b.title}" (confiança ${b.confidence}).`;
+  if (a && b && a.confidence !== b.confidence) return `Diagnóstico atualizado: a confiança em "${b.title}" agora é ${b.confidence}.`;
+  if (prev.partial && !next.partial) return "Diagnóstico completo: agora dá para saber se foi o vídeo ou a distribuição.";
+  if (next.causes.length !== prev.causes.length) return `Diagnóstico atualizado: ${next.causes.length} ${next.causes.length === 1 ? "causa provável" : "causas prováveis"} agora (antes, ${prev.causes.length}).`;
+  if (next.numbers.length > prev.numbers.length) return "Os números entraram na análise: veja o que eles dizem.";
+  return null;
 }
 
 /** One line for lists and the Production Board notes. */

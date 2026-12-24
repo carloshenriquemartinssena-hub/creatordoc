@@ -70,3 +70,14 @@ avaliado".
   demais na memória); a tela diz que o som não foi avaliado.
 - Os limites são heurísticos e documentados; a tela sempre mostra a evidência
   e diz que nenhuma causa é certeza.
+
+## Atualização 0.15.0
+- O print é lido sem toques: a linha do gráfico é achada pela cor e pela forma
+  (linha fina e longa) e os números saem por OCR (Tesseract em WebAssembly,
+  português e inglês). Motor e idiomas vão dentro do app (≈ 5 MB), servidos pelo
+  próprio app (`connect-src 'self'` na CSP); nada é baixado de CDN. Os 3 toques
+  ficam como plano B.
+- Os números da plataforma entram no veredito (METHODOLOGY 3), e a tela diz o
+  que mudou depois que o criador soma dados.
+- A IA também pode ser usada sem conexão: o app copia o pedido para o app de IA
+  do usuário e lê a resposta colada com o mesmo validador.
