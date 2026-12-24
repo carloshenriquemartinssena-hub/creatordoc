@@ -6,6 +6,8 @@
 // is still running afterwards. Also runs against the browser preview:
 //   node scripts/e2e-windows.mjs http://localhost:1420/
 import { createRequire } from "node:module";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 
 const require = createRequire(process.env.PW_DIR ? `${process.env.PW_DIR}/` : import.meta.url);
 const { chromium } = require(process.env.PW_DIR ? "playwright-core" : "playwright");
@@ -155,6 +157,29 @@ await step("create a series", async () => {
   await page.getByRole("button", { name: "Criar série" }).click();
   await page.getByText("Pães da semana").first().waitFor({ state: "attached" });
 });
+
+// Optional, real-window product captures. This runs only after the profile,
+// idea, content, review and series above were created through the UI.
+const captureDir = process.env.IMUNIXX_CAPTURE_DIR;
+if (captureDir) {
+  await mkdir(captureDir, { recursive: true });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const screens = [
+    ["01-inicio.png", "today"],
+    ["02-ideias.png", "ideavault"],
+    ["03-producao.png", "production"],
+    ["04-preflight.png", "preflight"],
+    ["05-estrategia.png", "strategy"],
+  ];
+  for (const [filename, route] of screens) {
+    await step(`capture ${filename}`, async () => {
+      await page.evaluate((path) => (window.location.hash = `#/${path}`), route);
+      await page.waitForTimeout(1_000);
+      await page.screenshot({ path: join(captureDir, filename), animations: "disabled" });
+    });
+  }
+}
+
 if (!preview) {
   // AI connections (0.2.0): the Windows credential vault keeps a key and
   // forgets it again; nothing is sent anywhere.
