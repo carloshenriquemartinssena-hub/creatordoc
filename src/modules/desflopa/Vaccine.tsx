@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, Columns3, FlaskConical, ScanSearch, Sparkles, Wand2 } from "lucide-react";
+import { CalendarClock, Columns3, Copy, FlaskConical, Gem, ScanSearch, Shuffle, Sparkles } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useApp } from "@/app/session-context";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { ownBestTimes, studyWindows, windowLabel } from "@/services/bestTimes";
 import { diffWords } from "@/services/desflopa/diff";
 import { FACTOR_LABEL, type Diagnosis, type Factor } from "@/services/desflopa/diagnose";
+import { otherFormats } from "@/services/desflopa/formats";
 import { secs } from "@/services/desflopa/measure";
 import type { Autopsy, AutopsyPatch } from "@/services/repos/autopsies";
 import { createContent, PLATFORM_LABEL } from "@/services/repos/content";
@@ -164,6 +165,105 @@ function BestTime({ a }: { a: Autopsy }) {
   );
 }
 
+/** "Teste outro formato": the same idea told another way, picked from this video's diagnosis. */
+function OtherFormats({ a, d }: { a: Autopsy; d: Diagnosis }) {
+  const { session } = useApp();
+  const invalidate = useInvalidate();
+  const formats = useMemo(
+    () => otherFormats({ d, duration: a.measurements?.duration ?? 0, platform: a.platform, metrics: a.metrics, intention: a.intention, title: a.title }),
+    [d, a.measurements, a.platform, a.metrics, a.intention, a.title],
+  );
+  const [pick, setPick] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const f = formats[Math.min(pick, formats.length - 1)];
+  if (!f) return null;
+  async function create() {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const id = await createContent(session, {
+        title: `${a.title} (${f.name.toLocaleLowerCase("pt-BR")})`.slice(0, 200),
+        stage: "scripting",
+        script: [`Gancho: ${f.hooks[0]}`, "", ...f.beats.map((b, i) => `${i + 1}. ${b}`)].join("\n"),
+        notes: `Formato sugerido pela Vacina do Desflopa para "${a.title}".\n${f.why}`,
+        tasks: f.tips,
+        platforms: a.platform ? [{ platform: a.platform, format: a.platform === "youtube" ? "short" : "" }] : [],
+      });
+      await invalidate("content");
+      toast.ok(`"${f.name}" criado no Production Board`, { label: "Abrir", run: () => navigate({ module: "production", item: id }) });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Panel title="Teste outro formato" aside={<Shuffle size={15} className="text-tally" aria-hidden />}>
+      <p className="mb-3 text-sm text-ink-muted">A mesma ideia, contada de outro jeito. Escolhidos pelo que a Autópsia achou neste vídeo.</p>
+      <div role="tablist" aria-label="Formatos" className="mb-4 flex flex-wrap gap-1.5">
+        {formats.map((x, i) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={i === pick}
+            onClick={() => setPick(i)}
+            className={cn(
+              "inline-flex h-[32px] items-center gap-1.5 rounded-full border px-3 text-sm",
+              i === pick ? "border-tally/70 bg-tally-soft font-medium text-ink" : "border-line-strong text-ink-muted hover:text-ink",
+            )}
+          >
+            {i === 0 && <span className="text-[11px] font-semibold text-tally">melhor aposta</span>}
+            {x.name}
+          </button>
+        ))}
+      </div>
+      <p className="text-[15px] leading-snug font-medium">{f.why}</p>
+      <div className="mt-4 grid grid-cols-2 gap-5 max-md:grid-cols-1">
+        <div>
+          <p className="mb-1.5 text-xs font-semibold text-ink-muted">Como fica</p>
+          <ol className="space-y-1.5 text-sm">
+            {f.beats.map((b, i) => (
+              <li key={b} className="flex gap-2">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-lane text-[11px] font-semibold tabular">{i + 1}</span>
+                {b}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="rounded-[14px] bg-tally-tint p-3">
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-tally">
+            <Gem size={13} aria-hidden /> Dicas de ouro
+          </p>
+          <ul className="space-y-1.5 text-sm">
+            {f.tips.map((t) => (
+              <li key={t} className="flex gap-2">
+                <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rounded-full bg-tally" aria-hidden />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p className="mt-4 mb-1.5 text-xs font-semibold text-ink-muted">Primeiras frases para testar</p>
+      <ul className="space-y-1.5">
+        {f.hooks.map((h) => (
+          <li key={h} className="flex items-center gap-2 rounded-ctl border border-line px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1">"{h}"</span>
+            <button type="button" aria-label="Copiar a frase" className="text-ink-faint hover:text-ink" onClick={() => void navigator.clipboard.writeText(h).then(() => toast.ok("Frase copiada"))}>
+              <Copy size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!a.intention.trim() && <p className="mt-2 text-[11.5px] text-ink-faint">Escreva a intenção do vídeo em "Dados do vídeo" (aba Autópsia) e as frases saem com a sua ideia.</p>}
+      <Button className="mt-4" variant="primary" disabled={busy} onClick={() => void create()}>
+        Criar "{f.name}" no Production Board
+      </Button>
+    </Panel>
+  );
+}
+
 export function Vaccine({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: AutopsyPatch) => Promise<void> }) {
   const { session } = useApp();
   const invalidate = useInvalidate();
@@ -274,7 +374,7 @@ export function Vaccine({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: Au
               ))}
             </ol>
           ) : (
-            <p className="text-sm text-ink-muted">As medições não apontaram nada para corrigir. Some a curva de retenção e a fala na aba Autópsia para um diagnóstico completo.</p>
+            <p className="text-sm text-ink-muted">As medições não apontaram nada para corrigir. Envie o print dos resultados na aba Autópsia para um diagnóstico completo.</p>
           )}
         </Panel>
       )}
@@ -303,6 +403,8 @@ export function Vaccine({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: Au
           </Panel>
         </div>
       )}
+
+      <OtherFormats a={a} d={d} />
 
       {!distribution && <NewScript a={a} save={save} />}
 
@@ -369,26 +471,6 @@ export function Vaccine({ a, d, save }: { a: Autopsy; d: Diagnosis; save: (p: Au
         </ol>
       </Panel>
 
-      <Panel title="Em breve no Desflopa">
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-ink-muted max-md:grid-cols-1">
-          <li className="flex gap-2">
-            <Wand2 size={14} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-            Ler os números do print sozinho (OCR), sem digitar
-          </li>
-          <li className="flex gap-2">
-            <Wand2 size={14} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-            Transcrever a fala do vídeo no aparelho
-          </li>
-          <li className="flex gap-2">
-            <Wand2 size={14} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-            IA no próprio celular, sem chave e sem internet
-          </li>
-          <li className="flex gap-2">
-            <Wand2 size={14} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-            Mandar a análise pesada do celular para o seu computador
-          </li>
-        </ul>
-      </Panel>
     </>
   );
 }
