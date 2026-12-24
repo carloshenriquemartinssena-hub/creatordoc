@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, Film, ImagePlus, Play, Trash2, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronDown, CircleHelp, Film, ImagePlus, Play, Trash2, Trophy } from "lucide-react";
 import { qk, useInvalidate } from "@/app/queries";
 import { navigate } from "@/app/router";
 import { useApp } from "@/app/session-context";
@@ -11,15 +11,16 @@ import { errorMessage, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { AiAction } from "@/modules/ai/AiAction";
 import { autopsyTask } from "@/services/ai/tasks";
-import { formatRetention, parseRetention, type RetentionPoint } from "@/services/desflopa/curve";
+import { formatRetention, parseRetention, parseTime, type RetentionPoint } from "@/services/desflopa/curve";
 import { diagnose, FACTOR_LABEL, type Cause, type Confidence, type Diagnosis, type HitVideo, type PlatformMetrics } from "@/services/desflopa/diagnose";
 import { clock, type Measurements } from "@/services/desflopa/measure";
 import { deleteAutopsy, getAutopsy, listHits, restoreAutopsy, updateAutopsy, type Autopsy, type AutopsyPatch } from "@/services/repos/autopsies";
-import { PLATFORM_LABEL, PLATFORMS } from "@/services/repos/content";
+import { PLATFORM_LABEL, PLATFORMS, type Platform } from "@/services/repos/content";
 import { getProfile } from "@/services/repos/profile";
 import { CurveReader } from "./CurveReader";
 import { ReadingCard, useVideoReader } from "./Desflopa";
 import { rememberVideo, useVideoUrl } from "./files";
+import { AVG_NAME, HowTo } from "./HowTo";
 import { Timeline } from "./Timeline";
 import { Vaccine } from "./Vaccine";
 
@@ -148,7 +149,15 @@ function CauseCard({ c, rank, m, onSeek }: { c: Cause; rank: number; m: Measurem
   );
 }
 
-function NumberField({ id, label, value, onSave, suffix }: { id: string; label: string; value: number | undefined; onSave: (v: number | undefined) => void; suffix?: string }) {
+/** Turns what the person typed into a number: "1.234" for counts, "0:24" or "8,6 s" for seconds. */
+function readNumber(text: string, seconds?: boolean): number | undefined {
+  if (!text.trim()) return undefined;
+  if (seconds) return parseTime(text) ?? undefined;
+  const clean = text.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "");
+  return clean ? Number(clean) : undefined;
+}
+
+function NumberField({ id, label, value, onSave, suffix, seconds, hint }: { id: string; label: string; value: number | undefined; onSave: (v: number | undefined) => void; suffix?: string; seconds?: boolean; hint?: string }) {
   const [text, setText] = useState(value == null ? "" : String(value).replace(".", ","));
   useEffect(() => setText(value == null ? "" : String(value).replace(".", ",")), [value]);
   return (
@@ -160,15 +169,16 @@ function NumberField({ id, label, value, onSave, suffix }: { id: string; label: 
           inputMode="decimal"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          placeholder={seconds ? "ex.: 8,6 ou 0:24" : undefined}
           onBlur={() => {
-            const clean = text.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "");
-            const n = clean ? Number(clean) : undefined;
+            const n = readNumber(text, seconds);
             if (n !== value && (n === undefined || Number.isFinite(n))) onSave(n);
           }}
           className={suffix ? "pr-8" : undefined}
         />
         {suffix && <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-ink-faint">{suffix}</span>}
       </div>
+      {hint && <p className="mt-1 text-[11.5px] text-ink-faint">{hint}</p>}
     </div>
   );
 }
@@ -185,66 +195,116 @@ function TextField({ id, label, value, onSave, rows, placeholder }: { id: string
   );
 }
 
-function RetentionField({ points, duration, onSave, idPrefix }: { points: RetentionPoint[]; duration: number; onSave: (p: RetentionPoint[]) => void; idPrefix: string }) {
+function RetentionField({
+  points,
+  duration,
+  onSave,
+  idPrefix,
+  main,
+  reading: readingProp,
+  onReading,
+  onHelp,
+}: {
+  points: RetentionPoint[];
+  duration: number;
+  onSave: (p: RetentionPoint[]) => void;
+  idPrefix: string;
+  /** The autopsy's own curve: "Ler do print" is the main button. */
+  main?: boolean;
+  reading?: boolean;
+  onReading?: (v: boolean) => void;
+  onHelp?: () => void;
+}) {
   const [text, setText] = useState(formatRetention(points));
   const [bad, setBad] = useState<string[]>([]);
-  const [reading, setReading] = useState(false);
+  const [readingOwn, setReadingOwn] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const reading = readingProp ?? readingOwn;
+  const setReading = onReading ?? setReadingOwn;
   useEffect(() => setText(formatRetention(points)), [points]);
+  const empty = points.length < 2 && !typing;
   return (
     <div>
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <label htmlFor={`${idPrefix}-ret`} className="text-xs text-ink-muted">
-          Curva de retenção: um ponto por linha (tempo e % ainda assistindo)
+          {empty ? "Curva de retenção (o gráfico de quem continua assistindo)" : "Curva de retenção: um ponto por linha (tempo e % ainda assistindo)"}
         </label>
-        <Button size="sm" className="ml-auto" icon={<ImagePlus size={13} />} onClick={() => setReading(true)}>
-          Ler do print
-        </Button>
+        {!empty && (
+          <Button size="sm" className="ml-auto" icon={<ImagePlus size={13} />} onClick={() => setReading(true)}>
+            Ler do print
+          </Button>
+        )}
       </div>
-      <textarea
-        id={`${idPrefix}-ret`}
-        value={text}
-        rows={5}
-        placeholder={"0:00 100%\n0:03 70%\n0:04 55%\n0:15 40%"}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => {
-          const r = parseRetention(text);
-          setBad(r.bad);
-          onSave(r.points);
-        }}
-        className={cn(inputClass, "h-auto py-2 font-mono text-[13px] leading-relaxed")}
-      />
-      <p className="mt-1 text-[11.5px] text-ink-faint">Se o print não estiver legível, digite o que você vê: "caiu forte em 0:04" vira "0:04 55%".</p>
+      {empty ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant={main ? "primary" : "secondary"} icon={<ImagePlus size={14} />} onClick={() => setReading(true)}>
+            Ler do print
+          </Button>
+          <Button variant="ghost" onClick={() => setTyping(true)}>
+            Digitar os pontos
+          </Button>
+          {onHelp && (
+            <button type="button" onClick={onHelp} className="text-xs text-ink-muted underline underline-offset-2 hover:text-ink">
+              Onde acho esse gráfico?
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <textarea
+            id={`${idPrefix}-ret`}
+            value={text}
+            rows={5}
+            autoFocus={typing && points.length < 2}
+            placeholder={"0:00 100%\n0:03 70%\n0:04 55%\n0:15 40%"}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={() => {
+              const r = parseRetention(text);
+              setBad(r.bad);
+              onSave(r.points);
+            }}
+            className={cn(inputClass, "h-auto py-2 font-mono text-[13px] leading-relaxed")}
+          />
+          <p className="mt-1 text-[11.5px] text-ink-faint">Se o print não estiver legível, digite o que você vê: "caiu forte em 0:04" vira "0:04 55%".</p>
+        </>
+      )}
       {bad.length > 0 && <p className="mt-1 text-xs text-danger">Não entendi: {bad.slice(0, 3).join(" · ")}</p>}
       <CurveReader open={reading} onClose={() => setReading(false)} duration={duration} onDone={(p) => onSave(p)} />
     </div>
   );
 }
 
-function MetricsFields({ m, onSave, prefix, short }: { m: PlatformMetrics; onSave: (m: PlatformMetrics) => void; prefix: string; short?: boolean }) {
+function MetricsFields({ m, onSave, prefix, part, platform }: { m: PlatformMetrics; onSave: (m: PlatformMetrics) => void; prefix: string; part: "essential" | "more" | "short"; platform?: Platform | null }) {
   const set = (k: keyof Omit<PlatformMetrics, "sources">) => (v: number | undefined) => onSave({ ...m, [k]: v });
   const setSrc = (k: keyof NonNullable<PlatformMetrics["sources"]>) => (v: number | undefined) => onSave({ ...m, sources: { ...m.sources, [k]: v } });
+  const avgHint = platform && AVG_NAME[platform] !== "Tempo médio assistido" ? `No ${PLATFORM_LABEL[platform]}: ${AVG_NAME[platform]}.` : undefined;
+  if (part !== "more") {
+    return (
+      <div className={cn("grid gap-3", part === "short" ? "grid-cols-3 max-md:grid-cols-2" : "grid-cols-2")}>
+        <NumberField id={`${prefix}-views`} label="Visualizações" value={m.views} onSave={set("views")} />
+        <NumberField id={`${prefix}-avg`} label="Tempo médio assistido" value={m.avgWatchSeconds} onSave={set("avgWatchSeconds")} suffix="s" seconds hint={avgHint} />
+        {part === "short" && <NumberField id={`${prefix}-full`} label="Viram até o fim" value={m.completionPct} onSave={set("completionPct")} suffix="%" />}
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-        <NumberField id={`${prefix}-views`} label="Visualizações" value={m.views} onSave={set("views")} />
-        <NumberField id={`${prefix}-avg`} label="Tempo médio assistido" value={m.avgWatchSeconds} onSave={set("avgWatchSeconds")} suffix="s" />
         <NumberField id={`${prefix}-full`} label="Viram até o fim" value={m.completionPct} onSave={set("completionPct")} suffix="%" />
-        {!short && <NumberField id={`${prefix}-likes`} label="Curtidas" value={m.likes} onSave={set("likes")} />}
-        {!short && <NumberField id={`${prefix}-comments`} label="Comentários" value={m.comments} onSave={set("comments")} />}
-        {!short && <NumberField id={`${prefix}-shares`} label="Compartilhamentos" value={m.shares} onSave={set("shares")} />}
-        {!short && <NumberField id={`${prefix}-saves`} label="Salvos" value={m.saves} onSave={set("saves")} />}
+        <NumberField id={`${prefix}-likes`} label="Curtidas" value={m.likes} onSave={set("likes")} />
+        <NumberField id={`${prefix}-comments`} label="Comentários" value={m.comments} onSave={set("comments")} />
+        <NumberField id={`${prefix}-shares`} label="Compartilhamentos" value={m.shares} onSave={set("shares")} />
+        <NumberField id={`${prefix}-saves`} label="Salvos" value={m.saves} onSave={set("saves")} />
       </div>
-      {!short && (
-        <div>
-          <p className="mb-1.5 text-xs text-ink-muted">De onde vieram as visualizações (%), se a plataforma mostrar</p>
-          <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            <NumberField id={`${prefix}-fyp`} label="Para Você" value={m.sources?.fyp} onSave={setSrc("fyp")} suffix="%" />
-            <NumberField id={`${prefix}-profile`} label="Perfil" value={m.sources?.profile} onSave={setSrc("profile")} suffix="%" />
-            <NumberField id={`${prefix}-following`} label="Seguidores" value={m.sources?.following} onSave={setSrc("following")} suffix="%" />
-            <NumberField id={`${prefix}-search`} label="Busca" value={m.sources?.search} onSave={setSrc("search")} suffix="%" />
-          </div>
+      <div>
+        <p className="mb-1.5 text-xs text-ink-muted">De onde vieram as visualizações (%), se a plataforma mostrar</p>
+        <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+          <NumberField id={`${prefix}-fyp`} label="Para Você" value={m.sources?.fyp} onSave={setSrc("fyp")} suffix="%" />
+          <NumberField id={`${prefix}-profile`} label="Perfil" value={m.sources?.profile} onSave={setSrc("profile")} suffix="%" />
+          <NumberField id={`${prefix}-following`} label="Seguidores" value={m.sources?.following} onSave={setSrc("following")} suffix="%" />
+          <NumberField id={`${prefix}-search`} label="Busca" value={m.sources?.search} onSave={setSrc("search")} suffix="%" />
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -296,7 +356,7 @@ function HitPanel({ a, save }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<
               Tirar
             </Button>
           </div>
-          <MetricsFields m={hit.metrics} onSave={(metrics) => void setHit({ metrics })} prefix="hit" short />
+          <MetricsFields m={hit.metrics} onSave={(metrics) => void setHit({ metrics })} prefix="hit" part="short" />
           <RetentionField idPrefix="hit" points={hit.retention} duration={hit.measurements?.duration ?? 60} onSave={(retention) => void setHit({ retention })} />
         </div>
       ) : (
@@ -476,14 +536,19 @@ export function AutopsyView({ id }: { id: string }) {
               >
                 <div className={cn("grid gap-5", videoUrl && "grid-cols-[minmax(0,1fr)_200px] max-md:grid-cols-1")}>
                   <div className="min-w-0">
-                    {m && d.frames && (
+                    {m?.imageNote && (
+                      <p className="mb-3 rounded-ctl bg-lane px-3 py-2 text-xs leading-relaxed text-ink-muted">
+                        A imagem deste vídeo não abriu neste aparelho, então a Autópsia usou o som, a curva e os números. Gancho, cortes, luz e final ficaram de fora desta vez.
+                      </p>
+                    )}
+                    {m && (
                       <Timeline
                         duration={m.duration}
                         points={a.retention}
                         drops={d.drops}
-                        cuts={d.frames.cuts}
+                        cuts={d.frames?.cuts ?? []}
                         silences={[...(d.audio && d.audio.startSilence > 0 ? [{ from: 0, to: d.audio.startSilence }] : []), ...(d.audio?.silences ?? [])]}
-                        still={d.frames.still}
+                        still={d.frames?.still ?? []}
                         current={current}
                         onSeek={seek ?? undefined}
                       />
@@ -556,8 +621,7 @@ export function AutopsyView({ id }: { id: string }) {
                   ))}
                 </ul>
                 <p className="mt-3 text-xs text-ink-faint">
-                  O Desflopa não promete visualizações nem garante viral. Medido no aparelho: {m ? `${m.frames.length} quadros de ${clock(m.duration)}` : "—"}
-                  {m?.audio ? " e o som" : ""}.
+                  O Desflopa não promete visualizações nem garante viral. Medido no aparelho: {!m ? "—" : m.frames.length ? `${m.frames.length} quadros de ${clock(m.duration)}${m.audio ? " e o som" : ""}` : `o som de ${clock(m.duration)}`}.
                 </p>
               </Panel>
             </>
@@ -580,11 +644,14 @@ export function AutopsyView({ id }: { id: string }) {
 }
 
 function DataFold({ a, save, open }: { a: Autopsy; save: (p: AutopsyPatch) => Promise<void>; open?: boolean }) {
+  const [help, setHelp] = useState(false);
+  const [reading, setReading] = useState(false);
+  const done = { curve: a.retention.length >= 2, views: !!a.metrics.views, avg: !!a.metrics.avgWatchSeconds };
   return (
-    <Fold title="Dados do vídeo" hint="a curva, os números da plataforma e a fala" open={open}>
-      {open && <p className="text-sm text-ink-muted">Para ligar cada causa ao momento em que o público saiu, some a curva de retenção e os números que a plataforma mostra.</p>}
+    <Fold title="Dados do vídeo" hint="o print da retenção e dois números da plataforma" open={open}>
+      {open && <p className="text-sm text-ink-muted">Para ligar cada causa ao momento em que o público saiu, a Autópsia precisa de um print e de dois números da plataforma.</p>}
       <div>
-        <p className="mb-1.5 text-xs text-ink-muted">Plataforma</p>
+        <p className="mb-1.5 text-xs text-ink-muted">Onde o vídeo foi postado</p>
         <div role="radiogroup" aria-label="Plataforma" className="flex flex-wrap gap-1.5">
           {PLATFORMS.map((p) => (
             <button
@@ -603,16 +670,54 @@ function DataFold({ a, save, open }: { a: Autopsy; save: (p: AutopsyPatch) => Pr
           ))}
         </div>
       </div>
-      <RetentionField idPrefix="v1" points={a.retention} duration={a.measurements?.duration ?? 60} onSave={(retention) => void save({ retention })} />
-      <MetricsFields m={a.metrics} onSave={(metrics) => void save({ metrics })} prefix="v1" />
-      <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
-        <TextField id="df-title" label="Nome da Autópsia" value={a.title} onSave={(title) => void save({ title })} />
-        <TextField id="df-intention" label="A intenção do vídeo, em uma frase" value={a.intention} placeholder="Ex.: ensinar a fazer pão sem sova" onSave={(intention) => void save({ intention })} />
-        <TextField id="df-posted" label="Data e horário da postagem" value={a.postedAt} placeholder="Ex.: terça, 12/12, às 19h" onSave={(postedAt) => void save({ postedAt })} />
-        <TextField id="df-caption" label="Legenda usada" value={a.caption} onSave={(caption) => void save({ caption })} />
+      <button
+        type="button"
+        onClick={() => setHelp(true)}
+        className="flex w-full items-center gap-3 rounded-ctl border border-tally/40 bg-tally-tint p-3 text-left hover:border-tally/70"
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tally text-tally-ink">
+          <CircleHelp size={18} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">Onde acho esses números?</span>
+          <span className="block text-xs text-ink-muted">
+            Veja em 3 passos{a.platform ? ` no ${PLATFORM_LABEL[a.platform]}` : ""}, com desenhos de onde tocar.
+          </span>
+        </span>
+        <span className="text-xs font-semibold text-tally max-sm:hidden">Ver como fazer</span>
+      </button>
+      <div className="space-y-4">
+        <p className="text-xs font-semibold text-ink">O essencial</p>
+        <RetentionField
+          idPrefix="v1"
+          main
+          points={a.retention}
+          duration={a.measurements?.duration ?? 60}
+          onSave={(retention) => void save({ retention })}
+          reading={reading}
+          onReading={setReading}
+          onHelp={() => setHelp(true)}
+        />
+        <MetricsFields m={a.metrics} onSave={(metrics) => void save({ metrics })} prefix="v1" part="essential" platform={a.platform} />
       </div>
-      <TextField id="df-script" label="Fala ou roteiro do vídeo (cole o texto)" value={a.script} rows={6} onSave={(script) => void save({ script })} />
-      <p className="text-[11.5px] text-ink-faint">A transcrição automática da fala chega numa próxima versão. Por enquanto, cole o roteiro ou a legenda gerada pela plataforma.</p>
+      <details className="group/more">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+          <ChevronDown size={14} className="transition-transform group-open/more:rotate-180" aria-hidden />
+          Mais detalhes (opcional)
+        </summary>
+        <div className="mt-3 space-y-4">
+          <MetricsFields m={a.metrics} onSave={(metrics) => void save({ metrics })} prefix="v1" part="more" />
+          <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+            <TextField id="df-title" label="Nome da Autópsia" value={a.title} onSave={(title) => void save({ title })} />
+            <TextField id="df-intention" label="A intenção do vídeo, em uma frase" value={a.intention} placeholder="Ex.: ensinar a fazer pão sem sova" onSave={(intention) => void save({ intention })} />
+            <TextField id="df-posted" label="Data e horário da postagem" value={a.postedAt} placeholder="Ex.: terça, 12/12, às 19h" onSave={(postedAt) => void save({ postedAt })} />
+            <TextField id="df-caption" label="Legenda usada" value={a.caption} onSave={(caption) => void save({ caption })} />
+          </div>
+          <TextField id="df-script" label="Fala ou roteiro do vídeo (cole o texto)" value={a.script} rows={6} onSave={(script) => void save({ script })} />
+          <p className="text-[11.5px] text-ink-faint">A transcrição automática da fala chega numa próxima versão. Por enquanto, cole o roteiro ou a legenda gerada pela plataforma.</p>
+        </div>
+      </details>
+      <HowTo open={help} onClose={() => setHelp(false)} platform={a.platform} done={done} onReadPrint={() => setReading(true)} />
     </Fold>
   );
 }

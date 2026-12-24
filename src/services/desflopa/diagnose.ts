@@ -172,12 +172,14 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   const causes: Cause[] = [];
 
   if (!m) {
-    return { verdict: "incomplete", causes: [], drops, hookLoss, notEvaluated: ["O vídeo: escolha o MP4 para a Autópsia começar."], comparison: [], distributionNotes, frames: null, audio: null };
+    return { verdict: "incomplete", causes: [], drops, hookLoss, notEvaluated: ["O vídeo: escolha o vídeo para a Autópsia começar."], comparison: [], distributionNotes, frames: null, audio: null };
   }
 
   const f = readFrames(m);
+  /** False when the picture did not open on the device: only the sound and the numbers are read. */
+  const img = m.frames.length > 0;
   const a = m.audio ? readAudio(m.audio, m.duration) : null;
-  const hitF = input.hit?.measurements ? readFrames(input.hit.measurements) : null;
+  const hitF = input.hit?.measurements?.frames.length ? readFrames(input.hit.measurements) : null;
   const hitA = input.hit?.measurements?.audio ? readAudio(input.hit.measurements.audio, input.hit.measurements.duration) : null;
   const hitRet = input.hit?.retention ?? [];
   const hitAt3 = hitRet.length >= 2 ? retentionAt(hitRet, 3) : null;
@@ -211,7 +213,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
     if (hookLoss >= 20) return { confidence: "média", evidence: ev };
     return { confidence: "baixa", evidence: ev };
   };
-  if (f.firstCut > SLOW_FIRST_CUT && f.hookMotion < HOOK_MOTION) {
+  if (img && f.firstCut > SLOW_FIRST_CUT && f.hookMotion < HOOK_MOTION) {
     const still = { from: 0, to: Math.min(f.firstCut, D) };
     const c = hookCurve(still);
     const ev = [`De 0:00 a ${clock(f.firstCut)} são ${secs(round(f.firstCut, 1))} sem corte e quase nada muda na imagem.`, ...c.evidence];
@@ -244,7 +246,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   }
 
   // ── Iluminação ──────────────────────────────────────────────────────────
-  if (f.darkShare >= 0.5 || f.meanCenter < 0.25) {
+  if (img && (f.darkShare >= 0.5 || f.meanCenter < 0.25)) {
     const range = f.dark[0] ?? { from: 0, to: D };
     const c = curveSays(range, "média");
     add({
@@ -274,7 +276,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
       });
     }
   }
-  if (f.meanContrast < 0.1) {
+  if (img && f.meanContrast < 0.1) {
     add({
       id: "light.flat",
       factor: "light",
@@ -287,7 +289,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
       severity: 0.3,
     });
   }
-  if (f.flicker > 0.035) {
+  if (img && f.flicker > 0.035) {
     add({
       id: "light.flicker",
       factor: "light",
@@ -303,7 +305,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
 
   // ── Ritmo ───────────────────────────────────────────────────────────────
   const slowAgainstHit = hitF ? f.avgShot >= 2 * hitF.avgShot && f.avgShot >= 3 : false;
-  if ((short && f.avgShot > SLOW_SHOT) || slowAgainstHit) {
+  if (img && ((short && f.avgShot > SLOW_SHOT) || slowAgainstHit)) {
     const ev = [`${f.cuts.length} ${f.cuts.length === 1 ? "corte" : "cortes"} em ${clock(D)}: um corte a cada ${secs(round(f.avgShot, 1))}.`];
     if (hitF?.cuts.length) ev.push(`No seu vídeo que deu certo, um corte a cada ${secs(round(hitF.avgShot, 1))}.`);
     const slope = firstPt && lastPt && points.length >= 2 ? (firstPt.pct - lastPt.pct) / Math.max(1, lastPt.t) : null;
@@ -319,7 +321,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
       severity: 0.7,
     });
   }
-  for (const s of f.still.slice(0, 3)) {
+  for (const s of img ? f.still.slice(0, 3) : []) {
     const c = curveSays(s, "média");
     add({
       id: `visual.still.${s.from}`,
@@ -415,7 +417,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   }
 
   // ── Final ───────────────────────────────────────────────────────────────
-  if (f.tailBlack >= 0.4) {
+  if (img && f.tailBlack >= 0.4) {
     add({
       id: "ending.black",
       factor: "ending",
@@ -427,7 +429,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
       at: { from: Math.max(0, D - f.tailBlack), to: D },
       severity: 0.5,
     });
-  } else if (f.tailFrozen >= 1) {
+  } else if (img && f.tailFrozen >= 1) {
     add({
       id: "ending.frozen",
       factor: "ending",
@@ -466,15 +468,16 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   notEvaluated.push("Texto na tela e zona segura, cenário e ângulo de câmera: leitura automática em breve.");
 
   // ── Quedas sem causa visível ─────────────────────────────────────────────
+  const quiet = img && a ? "A imagem e o som não mostram nada fora do normal nesse trecho." : img ? "A imagem não mostra nada fora do normal nesse trecho." : "O som não mostra nada fora do normal nesse trecho (a imagem não foi lida).";
   for (const d of drops.slice(0, 3)) {
     const explained = causes.some((c) => c.at && answers(c.at, d));
     if (explained || d.loss < 10) continue;
     add({
       id: `drop.${d.from}`,
       factor: "script",
-      title: `Queda entre ${clock(d.from)} e ${clock(d.to)} sem causa na imagem ou no som`,
+      title: img ? `Queda entre ${clock(d.from)} e ${clock(d.to)} sem causa na imagem ou no som` : `Queda entre ${clock(d.from)} e ${clock(d.to)} sem causa no som`,
       confidence: "baixa",
-      evidence: [`${pct(d.loss)} do público sai entre ${clock(d.from)} e ${clock(d.to)} (de ${pct(d.startPct)} para ${pct(d.endPct)}).`, "A imagem e o som não mostram nada fora do normal nesse trecho."],
+      evidence: [`${pct(d.loss)} do público sai entre ${clock(d.from)} e ${clock(d.to)} (de ${pct(d.startPct)} para ${pct(d.endPct)}).`, quiet],
       why: "Quando nada muda na imagem e no som, a queda costuma vir do que é dito: promessa demorando, assunto que muda, informação que falta.",
       fix: `Releia o que é dito entre ${clock(d.from)} e ${clock(d.to)} e corte o que não ajuda a cumprir a promessa do começo.`,
       at: { from: d.from, to: d.to },
@@ -483,6 +486,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   }
 
   // ── Curva e números ─────────────────────────────────────────────────────
+  if (!img) notEvaluated.unshift(`Imagem (gancho, cortes, ritmo, luz e final): ${m.imageNote ?? "a imagem deste arquivo não foi lida"}. A Autópsia usou o som, a curva e os números.`);
   if (points.length < 2) notEvaluated.unshift("Curva de retenção: sem ela, as causas não são ligadas às quedas e o diagnóstico fica parcial.");
   const v = input.metrics.views;
   const engaged = ["likes", "comments", "shares", "saves"].reduce((s, k) => s + (input.metrics[k as keyof PlatformMetrics] as number | undefined ?? 0), 0);
@@ -494,7 +498,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   // ── Régua pessoal ───────────────────────────────────────────────────────
   const comparison: Comparison[] = [];
   if (input.hit) {
-    if (hitF) {
+    if (img && hitF) {
       const cutText = (r: FrameReading, v: number) => (r.cuts.length ? secs(round(v, 1)) : "sem corte");
       comparison.push({ label: "Primeiro corte", mine: cutText(f, f.firstCut), hit: cutText(hitF, hitF.firstCut) });
       comparison.push({ label: "Um corte a cada", mine: cutText(f, f.avgShot), hit: cutText(hitF, hitF.avgShot) });
@@ -531,7 +535,7 @@ export function diagnose(input: AutopsyInput): Diagnosis {
   }
 
   causes.sort((x, y) => y.score - x.score || CONF_WEIGHT[y.confidence] - CONF_WEIGHT[x.confidence]);
-  return { verdict, causes, drops, hookLoss, notEvaluated, comparison, distributionNotes, frames: f, audio: a };
+  return { verdict, causes, drops, hookLoss, notEvaluated, comparison, distributionNotes, frames: img ? f : null, audio: a };
 }
 
 /** One line for lists and the Production Board notes. */

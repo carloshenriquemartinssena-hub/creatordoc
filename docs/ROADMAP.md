@@ -254,6 +254,12 @@ do vendedor em `docs/LICENCAS.md`.
   Em breve: OCR dos números do print, transcrição no aparelho, IA no celular,
   análise do celular feita no computador; texto na tela, zona segura, cenário e
   ângulo de câmera.
+- [x] 0.14.1: Desflopa abre o vídeo no app instalado (faltava `media-src blob:`
+  na CSP) e aceita qualquer formato: sem imagem, a Autópsia usa o som, a curva e
+  os números. Tutorial "Onde achar os números" com desenhos dos 3 passos no
+  TikTok, Instagram e YouTube; o essencial (print + visualizações + tempo médio)
+  separado do opcional; guia dos 3 toques no leitor de print; tempo médio aceita
+  "0:24" e "8,6 s".
 - [ ] Visual novo nas outras telas (Ideias sem fim, IdeaVault, Preflight, Calendário, Publisher)
 - [ ] Reativar o envio direto para várias redes com 1 clique (quando houver investimento)
 - [ ] Conectar a IA ao app por MCP (pedido do responsável; quando houver um jeito

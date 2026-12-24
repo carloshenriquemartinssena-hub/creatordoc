@@ -24,7 +24,7 @@ export interface Drop {
 
 /** Seconds from "0:04", "1:02", "4", "4s", "4,5". */
 export function parseTime(text: string): number | null {
-  const t = text.trim().toLowerCase().replace(/s$/, "").replace(",", ".");
+  const t = text.trim().toLowerCase().replace(/\s*(segundos|seg|s)$/, "").replace(",", ".").trim();
   const m = /^(\d+):(\d{1,2}(?:\.\d+)?)$/.exec(t);
   if (m) return Number(m[1]) * 60 + Number(m[2]);
   if (/^\d+(?:\.\d+)?$/.test(t)) return Number(t);
