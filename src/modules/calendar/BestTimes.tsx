@@ -50,18 +50,18 @@ export function windowsOn(best: BestTimes | null | undefined, date: string) {
 /** The bar under the calendar toolbar: pick a platform; its best times show on the calendar. */
 export function BestTimesBar({ value, onChange, best }: { value: Platform | null; onChange: (p: Platform | null) => void; best: BestTimes | null }) {
   const option = (active: boolean) =>
-    cn("flex h-[24px] items-center gap-1.5 rounded-[4px] px-2 text-xs transition-colors", active ? "bg-active text-ink" : "text-ink-faint hover:text-ink-muted");
+    cn("flex h-[24px] items-center gap-1.5 rounded-[4px] px-2 text-xs transition-colors max-md:h-[28px] max-md:px-2.5", active ? "bg-active text-ink" : "text-ink-faint hover:text-ink-muted");
   return (
-    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line px-4 py-1.5 text-xs">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line px-4 py-1.5 text-xs max-md:px-3">
       <span className="flex items-center gap-1.5 text-ink-muted">
         <Clock size={13} className="text-tally" aria-hidden />
         Melhores horários
       </span>
-      <div role="radiogroup" aria-label="Melhores horários de qual plataforma" className="flex rounded-ctl border border-line p-0.5">
+      <div role="radiogroup" aria-label="Melhores horários de qual plataforma" className="flex rounded-ctl border border-line p-0.5 max-md:ml-auto">
         {PLATFORMS.map((p) => (
           <button key={p} type="button" role="radio" aria-checked={value === p} onClick={() => onChange(p)} className={option(value === p)}>
             <PlatformMark platform={p} muted={value !== p} />
-            <span>{PLATFORM_LABEL[p]}</span>
+            <span className="max-md:sr-only">{PLATFORM_LABEL[p]}</span>
           </button>
         ))}
         <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={option(value === null)}>
