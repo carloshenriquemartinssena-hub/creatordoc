@@ -67,3 +67,52 @@ aberto (spec §13), tokens só no cofre do sistema, nada sai sem o usuário sabe
 - Mídia não sincroniza; o Asset Manager já mostra arquivos ausentes.
 - Restaurar um backup com a sincronização ligada traz de volta, na próxima rodada,
   as alterações mais novas que estão no Drive.
+
+## Atualização 0.16 — sem perder nada, preferências e arquivos (25/12/2026)
+
+Pedido do responsável: desktop e celular entregam tudo um ao outro, sem alterar
+nada que os dois preencheram; campo vazio é preenchido pelo outro aparelho e o que
+os dois preencheram soma. Decisões dele: valor único com conflito vai para
+**Diferenças**; arquivos só se o usuário ligar.
+
+- **Relógio por linha (version vector):** cada linha enviada leva `_vv`
+  (`{device_id: contador}`), guardado na tabela local `sync_clock`. Se o relógio que
+  chega cobre o local, a linha que chega substitui; se o local cobre, ela é
+  ignorada; se nenhum cobre (os dois mudaram sem ver um ao outro), as duas são
+  **mescladas campo a campo** (`merge_rows`, comutativa: os dois aparelhos chegam ao
+  mesmo resultado em qualquer ordem):
+  - campo vazio de um lado: fica o valor do outro;
+  - listas JSON (hashtags, etiquetas, redes): união, sem repetir;
+  - mapas JSON de valores simples (os @ do perfil): união das chaves; chave com
+    valores diferentes vira Diferença;
+  - textos longos (descrição, roteiro, notas, legenda…): se um contém o outro, fica
+    o maior; senão os dois, separados por "— também escrito no outro aparelho —";
+  - estado de trabalho (etapa, posição no quadro, medições): fica o mais novo, sem
+    perguntar;
+  - os demais (título, nome, @, nicho, datas): fica o mais novo e o outro vai para
+    `sync_conflicts`, mostrado em Configurações → Sincronização → **Diferenças entre
+    aparelhos** com "Usar o do outro aparelho" (que pode ser desfeito) e "Manter
+    como está".
+- **Colisões de chave única** (o mesmo modelo ou etiqueta criado nos dois): continua
+  ficando o id menor, agora com o conteúdo dos dois mesclado.
+- **Versões antigas:** linha sem `_vv` (app antes da 0.16) segue a regra antiga
+  (mais novo vence, campo vazio preenchido).
+- **Preferências:** chaves de `user_settings` que são do usuário e não do aparelho
+  (início da semana, menu, ferramentas escondidas, lista de desejos da Loja,
+  consentimentos, avisos dispensados, fontes do Assistente) viajam como linhas
+  `_setting`; vence a alteração mais nova. Tema, notificações e o que depende do
+  aparelho ficam onde estão.
+- **Arquivos (opcional, `sync.files` por aparelho):** vídeos e imagens ligados no
+  app (Asset Manager, vídeo do conteúdo, arquivo da publicação, imagem do slide)
+  vão uma vez cada para a pasta oculta como `imx1-f-<sha256>`, até 500 MB, em pedaços
+  de 8 MB; a tabela sincronizada `file_copies` diz qual caminho cada um representa.
+  O outro aparelho baixa e confere o sha256, guarda em Documentos/IMUNIXX/Arquivos
+  de outros aparelhos (computador) ou Download/IMUNIXX (celular) e lembra em
+  `sync_files` (local); as telas abrem a cópia quando o original não está ali
+  (`service::resolve`, comando `file_resolve`). No celular só no Wi-Fi (rede sem
+  franquia). Arquivo que deixa de ser usado sai do Drive; cópias baixadas nunca são
+  apagadas.
+
+Consequências: a seção "Edições simultâneas… a outra se perde" e "Mídia não
+sincroniza" acima deixam de valer a partir da 0.16. Os arquivos ocupam o espaço da
+conta Google do usuário, por isso ficam desligados até ele escolher.

@@ -388,6 +388,7 @@ export const FEATURES: readonly FeatureDef[] = [
     services: [
       "Google OAuth (login com a conta Google do próprio usuário, permissão drive.appdata)",
       "Google Drive API: pasta oculta do IMUNIXX no Drive do usuário (gratuito; ocupa o espaço da conta dele)",
+      "Arquivos (opcional, ligado pelo usuário): vídeos e imagens até 500 MB na mesma pasta oculta, no espaço da conta Google dele",
     ],
     developerCharges:
       "Nenhum: projeto gratuito no Google Cloud do responsável pelo produto, sem servidor; os arquivos ficam no Drive de cada usuário",

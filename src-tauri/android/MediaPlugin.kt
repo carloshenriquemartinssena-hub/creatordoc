@@ -11,6 +11,7 @@
 // Download/IMUNIXX, and whether the phone is on Wi-Fi (no mobile data spent).
 package app.imunixx.android
 
+import android.annotation.TargetApi
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -320,34 +321,37 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
       invoke.reject("unsupported")
       return
     }
-    Thread {
-      val resolver = activity.contentResolver
-      val ext = args.name.substringAfterLast('.', "").lowercase()
-      val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
-      val values = ContentValues().apply {
-        put(MediaStore.Downloads.DISPLAY_NAME, args.name)
-        put(MediaStore.Downloads.MIME_TYPE, mime)
-        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/IMUNIXX")
-        put(MediaStore.Downloads.IS_PENDING, 1)
-      }
-      val target = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-      if (target == null) {
-        invoke.reject("not_saved")
-        return@Thread
-      }
-      try {
-        resolver.openOutputStream(target)?.use { out -> File(args.path).inputStream().use { it.copyTo(out, 1024 * 1024) } }
-          ?: throw IllegalStateException("no stream")
-        values.clear()
-        values.put(MediaStore.Downloads.IS_PENDING, 0)
-        resolver.update(target, values, null, null)
-        invoke.resolve(JSObject().apply { put("uri", target.toString()) })
-      } catch (e: Exception) {
-        // Only the entry this call created is removed: an unfinished file.
-        resolver.delete(target, null, null)
-        invoke.reject("not_saved")
-      }
-    }.start()
+    Thread { writeDownload(invoke, args) }.start()
+  }
+
+  @TargetApi(Build.VERSION_CODES.Q)
+  private fun writeDownload(invoke: Invoke, args: SaveImageArgs) {
+    val resolver = activity.contentResolver
+    val ext = args.name.substringAfterLast('.', "").lowercase()
+    val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+    val values = ContentValues().apply {
+      put(MediaStore.Downloads.DISPLAY_NAME, args.name)
+      put(MediaStore.Downloads.MIME_TYPE, mime)
+      put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/IMUNIXX")
+      put(MediaStore.Downloads.IS_PENDING, 1)
+    }
+    val target = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+    if (target == null) {
+      invoke.reject("not_saved")
+      return
+    }
+    try {
+      resolver.openOutputStream(target)?.use { out -> File(args.path).inputStream().use { it.copyTo(out, 1024 * 1024) } }
+        ?: throw IllegalStateException("no stream")
+      values.clear()
+      values.put(MediaStore.Downloads.IS_PENDING, 0)
+      resolver.update(target, values, null, null)
+      invoke.resolve(JSObject().apply { put("uri", target.toString()) })
+    } catch (e: Exception) {
+      // Only the entry this call created is removed: an unfinished file.
+      resolver.delete(target, null, null)
+      invoke.reject("not_saved")
+    }
   }
 
   /** Whether the phone is online, and whether the network counts data (mobile). */

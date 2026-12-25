@@ -19,6 +19,11 @@ Decisão registrada no ADR 0014.
   persistente; o arquivo continua onde está. "Abrir o arquivo" abre no app padrão.
   O Android limita essas permissões (128 ou 512 por app); acima disso as mais
   antigas deixam de abrir e o arquivo aparece como ausente, sem ser apagado.
+- Sincronização com o computador pela conta Google (0.16: nada se perde quando os
+  dois mudam; Diferenças para escolher). Com **Levar também os arquivos** ligado,
+  os vídeos e imagens vão e vêm só no Wi-Fi (permissão `ACCESS_NETWORK_STATE`,
+  adicionada pelo `scripts/build-android.sh`); os recebidos ficam em
+  `Download/IMUNIXX/` (Android 10+).
 - Slides do Carousel Studio vão para a galeria (álbum IMUNIXX, Android 10+; antes
   disso, `Download/IMUNIXX/`).
 - Publisher: **Enviar para o TikTok** copia o texto e abre o app do TikTok com o
