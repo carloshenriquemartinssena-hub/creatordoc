@@ -156,3 +156,55 @@ struct InstallArgs {
 pub async fn install_apk(app: &AppHandle, path: &std::path::Path) -> AppResult<()> {
     run::<Done, _>(app, "installApk", InstallArgs { path: path.to_string_lossy().into_owned() }).await.map(|_| ())
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CopyArgs {
+    uri: String,
+    max: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Copied {
+    pub path: String,
+    #[serde(default)]
+    pub size: i64,
+}
+
+/// Copies a phone file into the app's cache (to send it to the person's Drive),
+/// off the main thread. Refused above `max` bytes.
+pub async fn copy_to_cache(app: &AppHandle, uri: &str, max: u64) -> AppResult<Copied> {
+    run(app, "copyToCache", CopyArgs { uri: uri.into(), max: max as i64 }).await
+}
+
+#[derive(Deserialize)]
+pub struct Saved {
+    pub uri: String,
+}
+
+/// Keeps a file the core downloaded in Download/IMUNIXX (MediaStore) and
+/// returns its content address. Android 10 or newer.
+pub async fn save_file(app: &AppHandle, path: &std::path::Path, name: &str) -> AppResult<String> {
+    Ok(run::<Saved, _>(app, "saveFile", SaveArgs { path: path.to_string_lossy().into_owned(), name: name.into() }).await?.uri)
+}
+
+#[derive(Serialize)]
+struct NoArgs {}
+
+#[derive(Deserialize)]
+pub struct Network {
+    #[serde(default)]
+    pub connected: bool,
+    #[serde(default = "yes")]
+    pub metered: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// Whether the phone is on a network that does not count data (Wi-Fi).
+pub async fn network(app: &AppHandle) -> AppResult<Network> {
+    run(app, "network", NoArgs {}).await
+}

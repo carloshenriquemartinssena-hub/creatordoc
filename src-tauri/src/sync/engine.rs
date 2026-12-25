@@ -4,7 +4,11 @@
 //!
 //! Rules (docs/adr/0016-sincronizacao.md):
 //!   * a row is sent whole, as it is now, once the change log says it changed;
-//!   * the newer row wins: updated_at, then version, then device_id;
+//!   * a row written after seeing the other device's version replaces it; two
+//!     versions that never saw each other (version vectors, 0.16) are merged
+//!     field by field, so nothing either side wrote is lost (`merge_rows`);
+//!   * rows from versions before 0.16: the newer wins (updated_at, version,
+//!     device_id), and fields it left empty keep the other side's value;
 //!   * rows are upserted (never INSERT OR REPLACE, which would delete and
 //!     cascade), with the change-log triggers off so they are not sent back;
 //!   * two live rows that collide on a unique rule keep the lower id on every
@@ -172,11 +176,16 @@ pub fn all_rows(conn: &Connection, schema: &Schema) -> AppResult<Vec<(String, Ro
             .query_map([], |r| r.get(0))?
             .collect::<Result<_, _>>()?;
         for id in ids {
-            if let Some(r) = read_row(conn, t, &id)? {
+            if let Some(mut r) = read_row(conn, t, &id)? {
+                let clock = load_clock(conn, &t.name, &id)?;
+                if !clock.is_empty() {
+                    r.insert(CLOCK_KEY.into(), clock_json(&clock));
+                }
                 out.push((t.name.clone(), r));
             }
         }
     }
+    out.extend(settings_rows(conn, None)?);
     Ok(out)
 }
 
@@ -185,6 +194,8 @@ pub struct Outgoing {
     pub rows: Vec<(String, Row)>,
     /// (table, id, last change seq) to mark as sent once the file is stored.
     pub marks: Vec<(String, String, i64)>,
+    /// The newest shared setting in `rows`, to remember once the file is stored.
+    pub settings_upto: Option<i64>,
 }
 
 pub fn pending_count(conn: &Connection) -> AppResult<i64> {
@@ -203,15 +214,24 @@ pub fn outgoing(conn: &Connection, schema: &Schema, limit: usize) -> AppResult<O
         )?
         .query_map([limit as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<Result<_, _>>()?;
+    let me = device_id(conn)?.unwrap_or_default();
     let mut rows = Vec::new();
     for (entity, id, _) in &pending {
         if let Some(t) = schema.table(entity) {
-            if let Some(r) = read_row(conn, t, id)? {
+            if let Some(mut r) = read_row(conn, t, id)? {
+                // A new local version: this device's counter goes up by one.
+                let mut clock = load_clock(conn, entity, id)?;
+                *clock.entry(me.clone()).or_insert(0) += 1;
+                save_clock(conn, entity, id, &clock)?;
+                r.insert(CLOCK_KEY.into(), clock_json(&clock));
                 rows.push((entity.clone(), r));
             }
         }
     }
-    Ok(Outgoing { rows, marks: pending })
+    let settings = settings_rows(conn, meta(conn, SETTINGS_SENT)?.and_then(|v| v.parse().ok()))?;
+    let settings_upto = settings.iter().filter_map(|(_, r)| r.get("updated_at").and_then(|v| v.as_i64())).max();
+    rows.extend(settings);
+    Ok(Outgoing { rows, marks: pending, settings_upto })
 }
 
 pub fn mark_sent(conn: &mut Connection, marks: &[(String, String, i64)], now: i64) -> AppResult<()> {
@@ -235,22 +255,6 @@ fn key(r: &Row) -> Option<(i64, i64, String)> {
         r.get("version")?.as_i64()?,
         r.get("device_id").and_then(|d| d.as_str()).unwrap_or("").to_string(),
     ))
-}
-
-/// Keeps, per (table, id), only the version that would win.
-pub fn newest(rows: impl IntoIterator<Item = (String, Row)>) -> Vec<(String, Row)> {
-    let mut best: HashMap<(String, String), Row> = HashMap::new();
-    for (t, r) in rows {
-        let Some(id) = r.get("id").and_then(|v| v.as_str()).map(str::to_string) else { continue };
-        let Some(k) = key(&r) else { continue };
-        match best.get(&(t.clone(), id.clone())) {
-            Some(cur) if key(cur).is_some_and(|c| c >= k) => {}
-            _ => {
-                best.insert((t, id), r);
-            }
-        }
-    }
-    best.into_iter().map(|((t, _), r)| (t, r)).collect()
 }
 
 #[derive(Debug, Default, Clone, serde::Serialize)]
@@ -439,11 +443,399 @@ fn repoint_children(tx: &Connection, schema: &Schema, parent: &str, from: &str, 
     Ok(merged)
 }
 
+// ─── Version vectors (0.16) ──────────────────────────────────────────────────
+//
+// Every row carries, in the files, what its writer knew of its history: a
+// counter per device (`_vv`). Comparing two of them says whether one edit was
+// made after seeing the other (the newer simply replaces) or without seeing it
+// (both are kept: merged field by field, see `merge_rows`). The clocks live in
+// the local table `sync_clock`; older versions of the app ignore the key.
+
+/// The key of a row's version vector in the files (never a column).
+pub const CLOCK_KEY: &str = "_vv";
+
+pub type Clock = BTreeMap<String, u64>;
+
+fn clock_json(c: &Clock) -> Value {
+    Value::Object(c.iter().map(|(k, v)| (k.clone(), Value::from(*v))).collect())
+}
+
+fn clock_from(v: &Value) -> Option<Clock> {
+    let o = v.as_object()?;
+    Some(o.iter().filter_map(|(k, v)| Some((k.clone(), v.as_u64()?))).collect())
+}
+
+pub fn load_clock(conn: &Connection, entity: &str, id: &str) -> AppResult<Clock> {
+    let text: Option<String> = conn
+        .query_row("SELECT vv FROM sync_clock WHERE entity = ?1 AND entity_id = ?2", [entity, id], |r| r.get(0))
+        .optional()?;
+    Ok(text
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| clock_from(&v))
+        .unwrap_or_default())
+}
+
+fn save_clock(conn: &Connection, entity: &str, id: &str, c: &Clock) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO sync_clock (entity, entity_id, vv) VALUES (?1, ?2, ?3)
+         ON CONFLICT(entity, entity_id) DO UPDATE SET vv = excluded.vv",
+        params![entity, id, clock_json(c).to_string()],
+    )?;
+    Ok(())
+}
+
+fn join(a: &Clock, b: &Clock) -> Clock {
+    let mut out = a.clone();
+    for (k, v) in b {
+        let e = out.entry(k.clone()).or_insert(0);
+        *e = (*e).max(*v);
+    }
+    out
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Seen {
+    /// `a` has seen everything `b` has (or both are the same).
+    Covers,
+    /// `b` has seen more than `a`.
+    Behind,
+    /// Neither saw the other's last edit.
+    Concurrent,
+}
+
+fn compare(a: &Clock, b: &Clock) -> Seen {
+    let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    let (mut more, mut less) = (false, false);
+    for k in keys {
+        let (x, y) = (a.get(k).copied().unwrap_or(0), b.get(k).copied().unwrap_or(0));
+        more |= x > y;
+        less |= x < y;
+    }
+    match (more, less) {
+        (_, false) => Seen::Covers,
+        (false, true) => Seen::Behind,
+        (true, true) => Seen::Concurrent,
+    }
+}
+
+// ─── Field-by-field merge of two concurrent edits (0.16) ─────────────────────
+
+/// Long texts the person writes: when both devices wrote something different,
+/// both stay, one after the other.
+const LONG_TEXT: [&str; 14] = [
+    "description",
+    "notes",
+    "note",
+    "script",
+    "caption",
+    "body",
+    "new_script",
+    "hypothesis",
+    "conclusion",
+    "assumptions",
+    "approval_note",
+    "variable_note",
+    "control_note",
+    "variant_note",
+];
+
+/// The line between the two texts. The same on every device, so merging the
+/// merge again changes nothing.
+pub const TEXT_JOINT: &str = "\n\n— também escrito no outro aparelho —\n";
+
+/// Fields that are machine state, measurements or derived values: the newer one
+/// is kept without asking the person.
+const NO_DIFF: [&str; 26] = [
+    "status",
+    "stage",
+    "board_position",
+    "checked_at",
+    "modified_at",
+    "missing",
+    "thumb",
+    "preview",
+    "measurements",
+    "retention",
+    "hit",
+    "ai",
+    "inputs",
+    "analyses",
+    "limitations",
+    "applied",
+    "context",
+    "path",
+    "file_path",
+    "image_path",
+    "ext",
+    "theme",
+    "columns",
+    "headline",
+    "sha256",
+    "uploader",
+];
+
+/// A field both edits filled differently: `kept` stayed in the row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Diff {
+    pub field: String,
+    pub kept: Value,
+    pub other: Value,
+    pub other_at: i64,
+    pub other_device: Option<String>,
+}
+
+fn scalar(v: &Value) -> bool {
+    matches!(v, Value::String(_) | Value::Number(_) | Value::Bool(_))
+}
+
+/// JSON text of a list (tags, networks, checklist steps).
+fn as_list(v: &Value) -> Option<Vec<Value>> {
+    let s = v.as_str()?.trim();
+    if !s.starts_with('[') {
+        return None;
+    }
+    serde_json::from_str(s).ok()
+}
+
+/// JSON text of an object of plain values (the @ of each network, metrics).
+fn as_map(v: &Value) -> Option<serde_json::Map<String, Value>> {
+    let s = v.as_str()?.trim();
+    if !s.starts_with('{') {
+        return None;
+    }
+    let m: serde_json::Map<String, Value> = serde_json::from_str(s).ok()?;
+    m.values().all(|v| scalar(v) || v.is_null()).then_some(m)
+}
+
+fn json_text(v: &impl serde::Serialize) -> Value {
+    Value::String(serde_json::to_string(v).unwrap_or_default())
+}
+
+fn join_text(newer: &str, older: &str) -> String {
+    let (n, o) = (newer.trim(), older.trim());
+    if n.contains(o) {
+        newer.to_string()
+    } else if o.contains(n) {
+        older.to_string()
+    } else {
+        format!("{newer}{TEXT_JOINT}{older}")
+    }
+}
+
+fn diffable(col: &str, v: &Value, t: &Table) -> bool {
+    if NO_DIFF.contains(&col) || col.starts_with('_') || t.refs.iter().any(|(c, _)| c == col) {
+        return false;
+    }
+    match v {
+        Value::String(_) => true,
+        Value::Number(_) => col.ends_with("_at") || col.ends_with("_on"),
+        _ => false,
+    }
+}
+
+/// Joins two versions of a row that never saw each other, without losing what
+/// either side wrote: an empty field takes the other's value; lists are joined;
+/// long texts keep both; anything else keeps the newer value and reports the
+/// other as a `Diff`. Commutative: both devices reach the same row.
+pub fn merge_rows(a: &Row, b: &Row, t: &Table) -> (Row, Vec<Diff>) {
+    let (n, o) = if key(a) >= key(b) { (a, b) } else { (b, a) };
+    let mut out = n.clone();
+    let mut diffs = Vec::new();
+    let other_at = o.get("updated_at").and_then(|v| v.as_i64()).unwrap_or(0);
+    let other_device = o.get("device_id").and_then(|v| v.as_str()).map(str::to_string);
+    for c in &t.columns {
+        if BOOKKEEPING.contains(&c.as_str()) {
+            continue;
+        }
+        let nv = n.get(c).cloned().unwrap_or(Value::Null);
+        let ov = o.get(c).cloned().unwrap_or(Value::Null);
+        if nv == ov || is_empty(&ov) {
+            continue;
+        }
+        if is_empty(&nv) {
+            out.insert(c.clone(), ov);
+            continue;
+        }
+        if NO_DIFF.contains(&c.as_str()) {
+            // Machine state or a measurement: the newer one, as a whole.
+            continue;
+        }
+        if let (Some(nl), Some(ol)) = (as_list(&nv), as_list(&ov)) {
+            let mut all = nl.clone();
+            for x in ol {
+                if !all.contains(&x) {
+                    all.push(x);
+                }
+            }
+            out.insert(c.clone(), json_text(&all));
+            continue;
+        }
+        if let (Some(nm), Some(om)) = (as_map(&nv), as_map(&ov)) {
+            let mut merged = nm.clone();
+            let mut alternative = nm.clone();
+            let mut clash = false;
+            for (k, x) in om {
+                let mine = nm.get(&k).cloned().unwrap_or(Value::Null);
+                if is_empty(&mine) {
+                    merged.insert(k.clone(), x.clone());
+                    alternative.insert(k, x);
+                } else if mine != x && !is_empty(&x) {
+                    clash = true;
+                    alternative.insert(k, x);
+                }
+            }
+            let merged = json_text(&merged);
+            if clash && diffable(c, &merged, t) {
+                diffs.push(Diff {
+                    field: c.clone(),
+                    kept: merged.clone(),
+                    other: json_text(&alternative),
+                    other_at,
+                    other_device: other_device.clone(),
+                });
+            }
+            out.insert(c.clone(), merged);
+            continue;
+        }
+        if let (true, Some(ns), Some(os)) = (LONG_TEXT.contains(&c.as_str()), nv.as_str(), ov.as_str()) {
+            out.insert(c.clone(), Value::String(join_text(ns, os)));
+            continue;
+        }
+        if diffable(c, &nv, t) {
+            diffs.push(Diff { field: c.clone(), kept: nv, other: ov, other_at, other_device: other_device.clone() });
+        }
+    }
+    (out, diffs)
+}
+
+/// Same fields (bookkeeping aside).
+fn same_content(a: &Row, b: &Row, t: &Table) -> bool {
+    t.columns
+        .iter()
+        .filter(|c| !BOOKKEEPING.contains(&c.as_str()))
+        .all(|c| a.get(c).unwrap_or(&Value::Null) == b.get(c).unwrap_or(&Value::Null))
+}
+
+fn remember_diffs(tx: &Connection, entity: &str, id: &str, diffs: &[Diff], now: i64) -> AppResult<()> {
+    for d in diffs {
+        tx.execute(
+            "INSERT OR IGNORE INTO sync_conflicts (entity, entity_id, field, kept, other, other_at, other_device, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![entity, id, d.field, d.kept.to_string(), d.other.to_string(), d.other_at, d.other_device, now],
+        )?;
+    }
+    Ok(())
+}
+
+/// Writes `row` over the stored one as an edit of this device (sent like any
+/// other), one millisecond newer than both versions it joins.
+fn write_merged(tx: &Connection, t: &Table, id: &str, row: &Row, newer_than: [&Row; 2], me: &str) -> AppResult<()> {
+    let at = newer_than.iter().filter_map(|r| key(r)).map(|k| k.0).max().unwrap_or(0) + 1;
+    let version = newer_than.iter().filter_map(|r| key(r)).map(|k| k.1).max().unwrap_or(0) + 1;
+    let mut row = row.clone();
+    row.insert("updated_at".into(), Value::from(at));
+    row.insert("version".into(), Value::from(version));
+    row.insert("device_id".into(), Value::String(me.to_string()));
+    let cols: Vec<String> = t.columns.iter().filter(|c| c.as_str() != "id" && row.contains_key(*c)).cloned().collect();
+    set_remote_flag(tx, false)?;
+    let r = update_columns(tx, t, id, &row, &cols);
+    set_remote_flag(tx, true)?;
+    r
+}
+
+fn mark_row_sent(tx: &Connection, entity: &str, id: &str, now: i64) -> AppResult<()> {
+    tx.execute(
+        "UPDATE sync_changes SET synced_at = ?1 WHERE synced_at IS NULL AND entity = ?2 AND entity_id = ?3",
+        params![now, entity, id],
+    )?;
+    Ok(())
+}
+
+// ─── Shared settings (0.16) ──────────────────────────────────────────────────
+
+/// Settings of the person, not of the device: they travel as `_setting` rows
+/// (older versions ignore the unknown table). The theme, notifications,
+/// backups, updates, AI choices and the community cache stay per device.
+pub const SHARED_SETTINGS: [&str; 12] = [
+    "general.weekStartsOn",
+    "onboarding.profileDismissed",
+    "onboarding.firstStepsDismissed",
+    "onboarding.tour",
+    "policy.accepted",
+    "suggestions.dismissed",
+    "nav.allTools",
+    "nav.hidden",
+    "store.wishlist",
+    "community.optIn",
+    "community.applied",
+    "assistant.context",
+];
+
+pub const SETTING_TABLE: &str = "_setting";
+const SETTINGS_SENT: &str = "sync.settings_sent";
+
+/// Shared settings changed after `after` (all of them with None).
+fn settings_rows(conn: &Connection, after: Option<i64>) -> AppResult<Vec<(String, Row)>> {
+    let mut out = Vec::new();
+    let mut stmt = conn.prepare("SELECT key, value, updated_at FROM user_settings WHERE updated_at > ?1 ORDER BY key")?;
+    let rows = stmt.query_map([after.unwrap_or(i64::MIN)], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?;
+    for r in rows {
+        let (k, v, at) = r?;
+        if !SHARED_SETTINGS.contains(&k.as_str()) {
+            continue;
+        }
+        let mut row = Row::new();
+        row.insert("key".into(), Value::String(k));
+        row.insert("value".into(), Value::String(v));
+        row.insert("updated_at".into(), Value::from(at));
+        out.push((SETTING_TABLE.to_string(), row));
+    }
+    Ok(out)
+}
+
+pub fn mark_settings_sent(conn: &Connection, upto: Option<i64>) -> AppResult<()> {
+    if let Some(at) = upto {
+        let cur: Option<i64> = meta(conn, SETTINGS_SENT)?.and_then(|v| v.parse().ok());
+        if cur.map_or(true, |c| at > c) {
+            set_meta(conn, SETTINGS_SENT, Some(&at.to_string()))?;
+        }
+    }
+    Ok(())
+}
+
+/// The newer value of a shared setting wins. Returns whether it was written.
+fn apply_setting(tx: &Connection, row: &Row) -> AppResult<bool> {
+    let (Some(k), Some(v), Some(at)) = (
+        row.get("key").and_then(|v| v.as_str()),
+        row.get("value").and_then(|v| v.as_str()),
+        row.get("updated_at").and_then(|v| v.as_i64()),
+    ) else {
+        return Ok(false);
+    };
+    if !SHARED_SETTINGS.contains(&k) || serde_json::from_str::<Value>(v).is_err() {
+        return Ok(false);
+    }
+    let n = tx.execute(
+        "INSERT INTO user_settings (key, value, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+         WHERE excluded.updated_at > user_settings.updated_at",
+        params![k, v, at],
+    )?;
+    Ok(n > 0)
+}
+
+// ─── Applying rows from other devices ────────────────────────────────────────
+
 /// Applies rows that came from other devices, in one transaction.
 pub fn apply(conn: &mut Connection, schema: &Schema, me: &str, incoming: Vec<(String, Row)>, now: i64) -> AppResult<Applied> {
     let mut by_table: HashMap<String, Vec<Row>> = HashMap::new();
-    for (t, r) in newest(incoming) {
-        by_table.entry(t).or_default().push(r);
+    let mut settings: Vec<Row> = Vec::new();
+    for (t, r) in incoming {
+        if t == SETTING_TABLE {
+            settings.push(r);
+        } else {
+            by_table.entry(t).or_default().push(r);
+        }
     }
     let mut report = Applied::default();
     let tx = conn.transaction()?;
@@ -451,86 +843,318 @@ pub fn apply(conn: &mut Connection, schema: &Schema, me: &str, incoming: Vec<(St
     set_remote_flag(&tx, true)?;
     let mut losers: Vec<(String, String, String)> = Vec::new();
     for t in &schema.tables {
-        let Some(rows) = by_table.remove(&t.name) else { continue };
-        let mut rows = rows;
-        rows.sort_by(|a, b| a.get("id").and_then(|v| v.as_str()).cmp(&b.get("id").and_then(|v| v.as_str())));
-        for mut row in rows {
-            row.retain(|c, _| t.columns.contains(c));
-            let Some(id) = row.get("id").and_then(|v| v.as_str()).map(str::to_string) else { continue };
-            let Some(k) = key(&row) else { continue };
-            // References to rows that were joined into another.
-            for (col, parent) in &t.refs {
-                if let Some(Value::String(v)) = row.get(col) {
-                    if let Some(to) = merged_into(&tx, parent, v)? {
-                        row.insert(col.clone(), Value::String(to));
-                    }
-                }
-            }
-            let local = read_row(&tx, t, &id)?;
-            // Two edits of the same row that never saw each other (typically the
-            // creator profile, filled on the phone and on the computer before the
-            // first sync): the newer one wins, but a field it left empty keeps what
-            // the other side wrote, so nothing already typed is lost.
-            let concurrent = local.is_some() && has_unsent(&tx, &t.name, &id)?;
-            if let Some(lk) = local.as_ref().and_then(key) {
-                if lk >= k {
-                    if concurrent {
-                        let mut mine = local.clone().unwrap_or_default();
-                        let filled = fill_empty(&mut mine, &row);
-                        if !filled.is_empty() {
-                            update_columns(&tx, t, &id, &mine, &filled)?;
-                            report.rows += 1;
-                            report.tables.insert(t.name.clone());
-                        }
-                    }
-                    continue;
-                }
-                if concurrent && !fill_empty(&mut row, local.as_ref().unwrap()).is_empty() {
-                    // The joined row must win on the other device too: it goes back
-                    // with the pending local change, one millisecond newer.
-                    let at = k.0.max(lk.0) + 1;
-                    row.insert("updated_at".into(), Value::from(at));
-                    row.insert("version".into(), Value::from(k.1.max(lk.1) + 1));
-                    row.insert("device_id".into(), Value::String(me.to_string()));
-                }
-            }
-            for other in collisions(&tx, t, &row, &id)? {
-                if id < other {
-                    // The arriving row is older: it stays, this device's row goes.
-                    retire_local(&tx, t, &other, me, now)?;
-                    remember_merge(&tx, &t.name, &other, &id, now)?;
-                    losers.push((t.name.clone(), other, id.clone()));
-                } else {
-                    // Kept as deleted, as the other device will do once it sees ours.
-                    row.insert("deleted_at".into(), row.get("updated_at").cloned().unwrap_or(Value::from(now)));
-                    remember_merge(&tx, &t.name, &id, &other, now)?;
-                    report.merged += 1;
-                    break;
-                }
-                report.merged += 1;
-            }
-            let cols: Vec<&String> = row.keys().collect();
-            let names = cols.iter().map(|c| format!("\"{c}\"")).collect::<Vec<_>>().join(", ");
-            let marks = vec!["?"; cols.len()].join(", ");
-            let sets = cols
-                .iter()
-                .filter(|c| c.as_str() != "id")
-                .map(|c| format!("\"{c}\" = excluded.\"{c}\""))
-                .collect::<Vec<_>>()
-                .join(", ");
-            let sql = format!("INSERT INTO \"{}\" ({names}) VALUES ({marks}) ON CONFLICT(id) DO UPDATE SET {sets}", t.name);
-            let vals: Vec<SqlValue> = row.values().map(to_sql).collect();
-            tx.execute(&sql, params_from_iter(vals.iter()))?;
-            report.rows += 1;
-            report.tables.insert(t.name.clone());
+        let Some(mut rows) = by_table.remove(&t.name) else { continue };
+        // Every version of a row is applied in turn, oldest first: two devices'
+        // concurrent versions of the same row both count.
+        rows.sort_by(|a, b| {
+            (a.get("id").and_then(|v| v.as_str()), key(a)).cmp(&(b.get("id").and_then(|v| v.as_str()), key(b)))
+        });
+        for row in rows {
+            apply_one(&tx, schema, t, row, me, now, &mut report, &mut losers)?;
         }
     }
     for (table, from, to) in losers {
         report.merged += repoint_children(&tx, schema, &table, &from, &to, me, now)?;
     }
+    settings.sort_by_key(|r| r.get("updated_at").and_then(|v| v.as_i64()));
+    for r in &settings {
+        if apply_setting(&tx, r)? {
+            report.rows += 1;
+            report.tables.insert("user_settings".into());
+        }
+    }
     set_remote_flag(&tx, false)?;
     tx.commit().map_err(|e| AppError::Other(format!("as alterações recebidas não puderam ser gravadas: {e}")))?;
     Ok(report)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_one(
+    tx: &Connection,
+    schema: &Schema,
+    t: &Table,
+    mut row: Row,
+    me: &str,
+    now: i64,
+    report: &mut Applied,
+    losers: &mut Vec<(String, String, String)>,
+) -> AppResult<()> {
+    let clock = row.remove(CLOCK_KEY).as_ref().and_then(clock_from);
+    row.retain(|c, _| t.columns.contains(c));
+    let Some(id) = row.get("id").and_then(|v| v.as_str()).map(str::to_string) else { return Ok(()) };
+    let Some(k) = key(&row) else { return Ok(()) };
+    // References to rows that were joined into another.
+    for (col, parent) in &t.refs {
+        if let Some(Value::String(v)) = row.get(col) {
+            if let Some(to) = merged_into(tx, parent, v)? {
+                row.insert(col.clone(), Value::String(to));
+            }
+        }
+    }
+    let local = read_row(tx, t, &id)?;
+    let Some(remote_clock) = clock else {
+        return apply_legacy(tx, schema, t, row, &id, k, local, me, now, report, losers);
+    };
+    let Some(local) = local else {
+        save_clock(tx, &t.name, &id, &remote_clock)?;
+        return upsert(tx, schema, t, row, &id, me, now, report, losers);
+    };
+    let stored = load_clock(tx, &t.name, &id)?;
+    let unsent = has_unsent(tx, &t.name, &id)?;
+    let mut mine = stored.clone();
+    if unsent {
+        *mine.entry(me.to_string()).or_insert(0) += 1;
+    }
+    let joined = join(&stored, &remote_clock);
+    match compare(&remote_clock, &mine) {
+        // Written after seeing everything this device has: it replaces.
+        Seen::Covers => {
+            save_clock(tx, &t.name, &id, &joined)?;
+            if same_content(&row, &local, t) && key(&local) >= Some(k) {
+                return Ok(());
+            }
+            upsert(tx, schema, t, row, &id, me, now, report, losers)
+        }
+        // Older than what is here: nothing to do.
+        Seen::Behind => save_clock(tx, &t.name, &id, &joined),
+        // Neither saw the other: keep both.
+        Seen::Concurrent => {
+            let (merged, diffs) = merge_rows(&local, &row, t);
+            remember_diffs(tx, &t.name, &id, &diffs, now)?;
+            save_clock(tx, &t.name, &id, &joined)?;
+            if same_content(&merged, &row, t) {
+                // The arriving row already holds everything written here.
+                mark_row_sent(tx, &t.name, &id, now)?;
+                upsert(tx, schema, t, row, &id, me, now, report, losers)
+            } else {
+                write_merged(tx, t, &id, &merged, [&local, &row], me)?;
+                report.rows += 1;
+                report.tables.insert(t.name.clone());
+                Ok(())
+            }
+        }
+    }
+}
+
+/// A row from an older version of the app (no version vector): the 0.7 rules.
+#[allow(clippy::too_many_arguments)]
+fn apply_legacy(
+    tx: &Connection,
+    schema: &Schema,
+    t: &Table,
+    mut row: Row,
+    id: &str,
+    k: (i64, i64, String),
+    local: Option<Row>,
+    me: &str,
+    now: i64,
+    report: &mut Applied,
+    losers: &mut Vec<(String, String, String)>,
+) -> AppResult<()> {
+    // Two edits of the same row that never saw each other (typically the
+    // creator profile, filled on the phone and on the computer before the
+    // first sync): the newer one wins, but a field it left empty keeps what
+    // the other side wrote, so nothing already typed is lost.
+    let concurrent = local.is_some() && has_unsent(tx, &t.name, id)?;
+    if let Some(lk) = local.as_ref().and_then(key) {
+        if lk >= k {
+            if concurrent {
+                let mut mine = local.clone().unwrap_or_default();
+                let filled = fill_empty(&mut mine, &row);
+                if !filled.is_empty() {
+                    update_columns(tx, t, id, &mine, &filled)?;
+                    report.rows += 1;
+                    report.tables.insert(t.name.clone());
+                }
+            }
+            return Ok(());
+        }
+        if concurrent && !fill_empty(&mut row, local.as_ref().unwrap()).is_empty() {
+            // The joined row must win on the other device too: it goes back
+            // with the pending local change, one millisecond newer.
+            let at = k.0.max(lk.0) + 1;
+            row.insert("updated_at".into(), Value::from(at));
+            row.insert("version".into(), Value::from(k.1.max(lk.1) + 1));
+            row.insert("device_id".into(), Value::String(me.to_string()));
+        }
+    }
+    upsert(tx, schema, t, row, id, me, now, report, losers)
+}
+
+/// Writes an arriving row. A live row of this device that collides with it on
+/// a unique rule (the same tag name, the same network on a content) is joined
+/// with it: the lower id stays on every device, with what both had.
+#[allow(clippy::too_many_arguments)]
+fn upsert(
+    tx: &Connection,
+    schema: &Schema,
+    t: &Table,
+    mut row: Row,
+    id: &str,
+    me: &str,
+    now: i64,
+    report: &mut Applied,
+    losers: &mut Vec<(String, String, String)>,
+) -> AppResult<()> {
+    let _ = schema;
+    let mut rewrite: Option<(Row, Row)> = None;
+    for other in collisions(tx, t, &row, id)? {
+        let other_row = read_row(tx, t, &other)?;
+        if id < other.as_str() {
+            // The arriving row is older: it stays, this device's row goes,
+            // and what that row had is joined into the one that stays.
+            if let Some(o) = other_row.as_ref() {
+                let (merged, diffs) = merge_rows(&row, o, t);
+                remember_diffs(tx, &t.name, id, &diffs, now)?;
+                if !same_content(&merged, &row, t) {
+                    rewrite = Some((merged, o.clone()));
+                }
+            }
+            retire_local(tx, t, &other, me, now)?;
+            remember_merge(tx, &t.name, &other, id, now)?;
+            losers.push((t.name.clone(), other, id.to_string()));
+        } else {
+            // Kept as deleted, as the other device will do once it sees ours;
+            // what it had is joined into this device's row.
+            if let Some(o) = other_row.as_ref() {
+                let (merged, diffs) = merge_rows(o, &row, t);
+                remember_diffs(tx, &t.name, &other, &diffs, now)?;
+                if !same_content(&merged, o, t) {
+                    write_merged(tx, t, &other, &merged, [o, &row], me)?;
+                }
+            }
+            row.insert("deleted_at".into(), row.get("updated_at").cloned().unwrap_or(Value::from(now)));
+            remember_merge(tx, &t.name, id, &other, now)?;
+            report.merged += 1;
+            break;
+        }
+        report.merged += 1;
+    }
+    let cols: Vec<&String> = row.keys().collect();
+    let names = cols.iter().map(|c| format!("\"{c}\"")).collect::<Vec<_>>().join(", ");
+    let marks = vec!["?"; cols.len()].join(", ");
+    let sets = cols
+        .iter()
+        .filter(|c| c.as_str() != "id")
+        .map(|c| format!("\"{c}\" = excluded.\"{c}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let sql = format!("INSERT INTO \"{}\" ({names}) VALUES ({marks}) ON CONFLICT(id) DO UPDATE SET {sets}", t.name);
+    let vals: Vec<SqlValue> = row.values().map(to_sql).collect();
+    tx.execute(&sql, params_from_iter(vals.iter()))?;
+    if let Some((merged, o)) = rewrite {
+        write_merged(tx, t, id, &merged, [&row, &o], me)?;
+    }
+    report.rows += 1;
+    report.tables.insert(t.name.clone());
+    Ok(())
+}
+
+// ─── Differences between devices (0.16) ──────────────────────────────────────
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiffView {
+    pub id: i64,
+    pub entity: String,
+    pub entity_id: String,
+    /// The row's title or name, to say what the difference is about.
+    pub subject: String,
+    pub field: String,
+    pub kept: Value,
+    pub other: Value,
+    pub other_at: i64,
+    /// The other device's name, when known.
+    pub other_device: Option<String>,
+}
+
+fn subject_of(row: &Row) -> String {
+    ["title", "name", "display_name", "main_niche", "video_name"]
+        .iter()
+        .find_map(|c| row.get(*c).and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()))
+        .unwrap_or("")
+        .chars()
+        .take(80)
+        .collect()
+}
+
+/// Differences still open: the row is live and still holds the kept value
+/// (one changed since, by hand or by a newer sync, is closed on the way).
+pub fn list_diffs(conn: &Connection, schema: &Schema, now: i64) -> AppResult<Vec<DiffView>> {
+    let rows: Vec<(i64, String, String, String, String, String, i64, Option<String>, Option<String>)> = conn
+        .prepare(
+            "SELECT c.id, c.entity, c.entity_id, c.field, c.kept, c.other, c.other_at, c.other_device, d.name
+               FROM sync_conflicts c LEFT JOIN sync_devices d ON d.id = c.other_device
+              WHERE c.resolved_at IS NULL ORDER BY c.created_at DESC, c.id DESC LIMIT 500",
+        )?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?)))?
+        .collect::<Result<_, _>>()?;
+    let mut out = Vec::new();
+    for (id, entity, entity_id, field, kept, other, other_at, other_device, device_name) in rows {
+        let parse = |s: &str| serde_json::from_str::<Value>(s).unwrap_or(Value::Null);
+        let (kept, other) = (parse(&kept), parse(&other));
+        let row = schema.table(&entity).map(|t| read_row(conn, t, &entity_id)).transpose()?.flatten();
+        let live = row.as_ref().filter(|r| r.get("deleted_at").is_none_or(|v| v.is_null()));
+        match live {
+            Some(r) if r.get(&field) == Some(&kept) && kept != other => out.push(DiffView {
+                id,
+                entity,
+                entity_id,
+                subject: subject_of(r),
+                field,
+                kept,
+                other,
+                other_at,
+                other_device: device_name.or(other_device),
+            }),
+            _ => {
+                conn.execute("UPDATE sync_conflicts SET resolved_at = ?1 WHERE id = ?2", params![now, id])?;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Puts the other device's value in the row, as an edit of this device (it
+/// syncs like any other). The value it replaces becomes the difference, so the
+/// person can change their mind.
+pub fn use_diff(conn: &mut Connection, schema: &Schema, id: i64, me: &str, now: i64) -> AppResult<()> {
+    let (entity, entity_id, field, kept, other): (String, String, String, String, String) = conn
+        .query_row(
+            "SELECT entity, entity_id, field, kept, other FROM sync_conflicts WHERE id = ?1 AND resolved_at IS NULL",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .optional()?
+        .ok_or_else(|| AppError::Invalid("essa diferença já foi resolvida".into()))?;
+    let t = schema.table(&entity).ok_or_else(|| AppError::Invalid("tabela desconhecida".into()))?;
+    if !t.columns.contains(&field) || BOOKKEEPING.contains(&field.as_str()) {
+        return Err(AppError::Invalid("campo desconhecido".into()));
+    }
+    let value: Value = serde_json::from_str(&other).map_err(|e| AppError::Invalid(e.to_string()))?;
+    let tx = conn.transaction()?;
+    tx.execute(
+        &format!(
+            "UPDATE \"{}\" SET \"{field}\" = ?1, updated_at = MAX(updated_at + 1, ?2), version = version + 1, device_id = ?3 WHERE id = ?4",
+            t.name
+        ),
+        params![to_sql(&value), now, me, entity_id],
+    )?;
+    tx.execute("UPDATE sync_conflicts SET resolved_at = ?1 WHERE id = ?2", params![now, id])?;
+    tx.execute(
+        "INSERT INTO sync_conflicts (entity, entity_id, field, kept, other, other_at, other_device, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6)
+         ON CONFLICT(entity, entity_id, field, other) DO UPDATE SET kept = excluded.kept, resolved_at = NULL, created_at = excluded.created_at",
+        params![entity, entity_id, field, other, kept, now, me],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Keeps the value that is in the row and closes the difference.
+pub fn dismiss_diff(conn: &Connection, id: i64, now: i64) -> AppResult<()> {
+    conn.execute("UPDATE sync_conflicts SET resolved_at = ?1 WHERE id = ?2", params![now, id])?;
+    Ok(())
 }
 
 // ─── Local sync state (sync_metadata, never sent) ────────────────────────────
@@ -570,7 +1194,7 @@ pub fn set_cursor(conn: &Connection, device: &str, n: u64) -> AppResult<()> {
 /// Forgets what was exchanged (a new device in the same folder, or another account).
 pub fn reset_exchange(conn: &Connection) -> AppResult<()> {
     conn.execute(
-        "DELETE FROM sync_metadata WHERE key LIKE 'sync.cursor.%' OR key IN ('sync.last_batch', 'sync.last_snapshot')",
+        "DELETE FROM sync_metadata WHERE key LIKE 'sync.cursor.%' OR key IN ('sync.last_batch', 'sync.last_snapshot', 'sync.settings_sent')",
         [],
     )?;
     conn.execute("UPDATE sync_changes SET synced_at = NULL WHERE synced_at IS NOT NULL", [])?;
@@ -611,6 +1235,7 @@ pub mod tests {
         let s = Schema::load(c).unwrap();
         let out = outgoing(c, &s, 10_000).unwrap();
         mark_sent(c, &out.marks, 1).unwrap();
+        mark_settings_sent(c, out.settings_upto).unwrap();
         out.rows
     }
 
@@ -721,16 +1346,20 @@ pub mod tests {
         idea(&a, "01", "Original", 100, "a");
         let first = send(&mut a);
         recv(&mut b, "b", first);
-        a.execute("UPDATE ideas SET title = 'No celular', updated_at = 200, version = 2, device_id = 'a' WHERE id = '01'", []).unwrap();
+        // An edit made after seeing the other's simply replaces it.
         b.execute("UPDATE ideas SET title = 'No computador', updated_at = 300, version = 2, device_id = 'b' WHERE id = '01'", []).unwrap();
-        let from_a = send(&mut a);
         let from_b = send(&mut b);
-        assert_eq!(recv(&mut b, "b", from_a).rows, 0, "older write is ignored");
         assert_eq!(recv(&mut a, "a", from_b).rows, 1);
-        for c in [&a, &b] {
-            let t: String = c.query_row("SELECT title FROM ideas WHERE id = '01'", [], |r| r.get(0)).unwrap();
-            assert_eq!(t, "No computador");
-        }
+        let t: String = a.query_row("SELECT title FROM ideas WHERE id = '01'", [], |r| r.get(0)).unwrap();
+        assert_eq!(t, "No computador");
+        // And it goes back: nothing new arrives at b, and nothing is merged.
+        a.execute("UPDATE ideas SET title = 'De novo no celular', updated_at = 400, version = 3, device_id = 'a' WHERE id = '01'", []).unwrap();
+        let from_a = send(&mut a);
+        assert_eq!(recv(&mut b, "b", from_a).rows, 1);
+        let t: String = b.query_row("SELECT title FROM ideas WHERE id = '01'", [], |r| r.get(0)).unwrap();
+        assert_eq!(t, "De novo no celular");
+        let diffs: i64 = b.query_row("SELECT COUNT(*) FROM sync_conflicts", [], |r| r.get(0)).unwrap();
+        assert_eq!(diffs, 0);
     }
 
     #[test]
@@ -851,4 +1480,188 @@ pub mod tests {
         assert!(cursors(&a).unwrap().is_empty());
         assert_eq!(pending_count(&a).unwrap(), 1);
     }
+
+    /// Exchanges until neither device has anything new: (a → b, b → a) rounds.
+    fn settle(a: &mut Connection, b: &mut Connection) -> usize {
+        for round in 1..=8 {
+            let from_a = send(a);
+            let from_b = send(b);
+            if from_a.is_empty() && from_b.is_empty() {
+                return round;
+            }
+            recv(b, "b", from_a);
+            recv(a, "a", from_b);
+        }
+        panic!("the devices never agreed");
+    }
+
+    fn one(c: &Connection, sql: &str) -> String {
+        c.query_row(sql, [], |r| r.get::<_, String>(0)).unwrap()
+    }
+
+    fn shared_idea(a: &mut Connection, b: &mut Connection) {
+        idea(a, "01", "Original", 100, "a");
+        let first = send(a);
+        recv(b, "b", first);
+    }
+
+    #[test]
+    fn concurrent_titles_keep_the_newer_and_offer_the_other() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        shared_idea(&mut a, &mut b);
+        a.execute("UPDATE ideas SET title = 'Pão de queijo', updated_at = 200, version = 2, device_id = 'a' WHERE id = '01'", []).unwrap();
+        b.execute("UPDATE ideas SET title = 'Pão de queijo de frigideira', updated_at = 300, version = 2, device_id = 'b' WHERE id = '01'", []).unwrap();
+        settle(&mut a, &mut b);
+        for c in [&a, &b] {
+            assert_eq!(one(c, "SELECT title FROM ideas WHERE id = '01'"), "Pão de queijo de frigideira");
+            assert_eq!(one(c, "SELECT other FROM sync_conflicts WHERE field = 'title'"), "\"Pão de queijo\"");
+        }
+    }
+
+    #[test]
+    fn concurrent_texts_keep_both_once() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        shared_idea(&mut a, &mut b);
+        a.execute("UPDATE ideas SET description = 'Gravar na cozinha #receita', updated_at = 200, version = 2, device_id = 'a' WHERE id = '01'", []).unwrap();
+        b.execute("UPDATE ideas SET description = 'Usar luz natural #pao', updated_at = 210, version = 2, device_id = 'b' WHERE id = '01'", []).unwrap();
+        settle(&mut a, &mut b);
+        let want = format!("Usar luz natural #pao{TEXT_JOINT}Gravar na cozinha #receita");
+        for c in [&a, &b] {
+            assert_eq!(one(c, "SELECT description FROM ideas WHERE id = '01'"), want);
+        }
+        // Later edits on one side replace as usual; nothing is joined again.
+        a.execute("UPDATE ideas SET description = 'Versão final', updated_at = 500, version = 9, device_id = 'a' WHERE id = '01'", []).unwrap();
+        settle(&mut a, &mut b);
+        assert_eq!(one(&b, "SELECT description FROM ideas WHERE id = '01'"), "Versão final");
+    }
+
+    #[test]
+    fn devices_that_send_at_the_same_time_still_agree() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        shared_idea(&mut a, &mut b);
+        a.execute("UPDATE ideas SET notes = 'do celular', category = 'Receitas', updated_at = 200, version = 2, device_id = 'a' WHERE id = '01'", []).unwrap();
+        b.execute("UPDATE ideas SET notes = 'do computador', updated_at = 200, version = 2, device_id = 'b' WHERE id = '01'", []).unwrap();
+        // Both upload before either downloads (the race the old rules lost).
+        let from_a = send(&mut a);
+        let from_b = send(&mut b);
+        recv(&mut a, "a", from_b);
+        recv(&mut b, "b", from_a);
+        settle(&mut a, &mut b);
+        let notes = one(&a, "SELECT notes FROM ideas WHERE id = '01'");
+        assert_eq!(notes, one(&b, "SELECT notes FROM ideas WHERE id = '01'"));
+        assert!(notes.contains("do celular") && notes.contains("do computador"), "{notes}");
+        assert_eq!(one(&b, "SELECT category FROM ideas WHERE id = '01'"), "Receitas");
+    }
+
+    #[test]
+    fn lists_and_handles_are_joined() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        for (c, d, at, platforms, handles) in [
+            (&a, "a", 100, r#"["tiktok"]"#, r#"{"tiktok":"@cozinha"}"#),
+            (&b, "b", 200, r#"["instagram","tiktok"]"#, r#"{"instagram":"@cozinha.ig","tiktok":"@cozinha_br"}"#),
+        ] {
+            c.execute(
+                "INSERT INTO creator_profiles (id, platforms, handles, created_at, updated_at, device_id) VALUES ('creator-profile', ?1, ?2, ?3, ?3, ?4)",
+                params![platforms, handles, at, d],
+            )
+            .unwrap();
+        }
+        settle(&mut a, &mut b);
+        for c in [&a, &b] {
+            assert_eq!(one(c, "SELECT platforms FROM creator_profiles"), r#"["instagram","tiktok"]"#);
+            let h: Value = serde_json::from_str(&one(c, "SELECT handles FROM creator_profiles")).unwrap();
+            assert_eq!(h["instagram"], "@cozinha.ig");
+            assert_eq!(h["tiktok"], "@cozinha_br", "the newer @ stays");
+            let other: String = one(c, "SELECT other FROM sync_conflicts WHERE field = 'handles'");
+            assert!(other.contains("@cozinha\\\""), "the other @ waits in Diferenças: {other}");
+        }
+    }
+
+    #[test]
+    fn the_same_template_on_both_devices_ends_as_one_with_both_texts() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        a.execute(
+            "INSERT INTO content_templates (id, name, description, created_at, updated_at, device_id) VALUES ('t1', 'Receita', 'Mostrar o prato pronto', 100, 100, 'a')",
+            [],
+        )
+        .unwrap();
+        b.execute(
+            "INSERT INTO content_templates (id, name, description, notes, created_at, updated_at, device_id) VALUES ('t2', 'receita', 'Lista de ingredientes', 'luz', 200, 200, 'b')",
+            [],
+        )
+        .unwrap();
+        settle(&mut a, &mut b);
+        for c in [&a, &b] {
+            let live: Vec<(String, String, String)> = c
+                .prepare("SELECT id, description, notes FROM content_templates WHERE deleted_at IS NULL")
+                .unwrap()
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap();
+            assert_eq!(live.len(), 1);
+            assert_eq!(live[0].0, "t1");
+            assert!(live[0].1.contains("Mostrar o prato pronto") && live[0].1.contains("Lista de ingredientes"), "{:?}", live[0]);
+            assert_eq!(live[0].2, "luz");
+        }
+    }
+
+    #[test]
+    fn shared_settings_travel_and_device_settings_stay() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        a.execute_batch(
+            r#"INSERT INTO user_settings (key, value, updated_at) VALUES
+                 ('nav.hidden', '["carousel"]', 100),
+                 ('appearance.theme', '"light"', 100);"#,
+        )
+        .unwrap();
+        b.execute("INSERT INTO user_settings (key, value, updated_at) VALUES ('nav.hidden', '[]', 50)", []).unwrap();
+        settle(&mut a, &mut b);
+        assert_eq!(one(&b, "SELECT value FROM user_settings WHERE key = 'nav.hidden'"), r#"["carousel"]"#);
+        let theme: i64 = b.query_row("SELECT COUNT(*) FROM user_settings WHERE key = 'appearance.theme'", [], |r| r.get(0)).unwrap();
+        assert_eq!(theme, 0);
+        // The newer change, made on the other device, comes back.
+        b.execute("UPDATE user_settings SET value = '[]', updated_at = 300 WHERE key = 'nav.hidden'", []).unwrap();
+        settle(&mut a, &mut b);
+        assert_eq!(one(&a, "SELECT value FROM user_settings WHERE key = 'nav.hidden'"), "[]");
+    }
+
+    #[test]
+    fn rows_from_an_older_app_still_apply() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        idea(&a, "01", "Do app antigo", 100, "a");
+        let mut rows = send(&mut a);
+        for (_, r) in &mut rows {
+            r.remove(CLOCK_KEY);
+        }
+        recv(&mut b, "b", rows);
+        assert_eq!(one(&b, "SELECT title FROM ideas WHERE id = '01'"), "Do app antigo");
+    }
+
+
+    #[test]
+    fn a_difference_can_be_used_and_swapped_back() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        shared_idea(&mut a, &mut b);
+        a.execute("UPDATE ideas SET title = 'Título A', updated_at = 200, version = 2, device_id = 'a' WHERE id = '01'", []).unwrap();
+        b.execute("UPDATE ideas SET title = 'Título B', updated_at = 300, version = 2, device_id = 'b' WHERE id = '01'", []).unwrap();
+        settle(&mut a, &mut b);
+        let s = Schema::load(&a).unwrap();
+        let open = list_diffs(&a, &s, 1).unwrap();
+        assert_eq!(open.len(), 1);
+        assert_eq!((open[0].subject.as_str(), open[0].other.as_str()), ("Título B", Some("Título A")));
+        use_diff(&mut a, &s, open[0].id, "a", 1_000).unwrap();
+        assert_eq!(one(&a, "SELECT title FROM ideas WHERE id = '01'"), "Título A");
+        let back = list_diffs(&a, &s, 1_001).unwrap();
+        assert_eq!(back.len(), 1);
+        assert_eq!(back[0].other, Value::from("Título B"));
+        // The choice travels; on b the old difference closes by itself.
+        settle(&mut a, &mut b);
+        assert_eq!(one(&b, "SELECT title FROM ideas WHERE id = '01'"), "Título A");
+        let sb = Schema::load(&b).unwrap();
+        assert!(list_diffs(&b, &sb, 2_000).unwrap().is_empty());
+        dismiss_diff(&a, back[0].id, 2_000).unwrap();
+        assert!(list_diffs(&a, &s, 2_001).unwrap().is_empty());
+    }
+
 }

@@ -125,6 +125,7 @@ const IMAGE_MAX_BYTES: u64 = 25 * 1024 * 1024;
 /// a copy. Images only, up to 25 MB.
 #[tauri::command]
 pub async fn read_image_data_url(app: tauri::AppHandle, path: String) -> AppResult<String> {
+    let path = crate::sync::service::resolve(&app, &path);
     if let Some(uri) = crate::media::content_uri(&path) {
         #[cfg(mobile)]
         return crate::media::android::read_image(&app, uri).await;
@@ -276,6 +277,7 @@ const MISSING: FileInfo = FileInfo { exists: false, is_file: false, size_bytes: 
 /// the path (never a copy), so it checks that the file is still there.
 #[tauri::command]
 pub async fn file_info(app: tauri::AppHandle, path: String) -> FileInfo {
+    let path = crate::sync::service::resolve(&app, &path);
     if let Some(uri) = crate::media::content_uri(&path) {
         #[cfg(mobile)]
         return match crate::media::android::info(&app, uri).await {
@@ -334,6 +336,7 @@ pub async fn media_pick(app: tauri::AppHandle, kind: String, multiple: bool) -> 
 /// Opens a phone file in the app the person chooses (the phone's "show in folder").
 #[tauri::command]
 pub async fn media_open(app: tauri::AppHandle, path: String) -> AppResult<()> {
+    let path = crate::sync::service::resolve(&app, &path);
     let uri = crate::media::content_uri(&path).ok_or_else(|| AppError::Invalid("não é um arquivo do celular".into()))?;
     #[cfg(mobile)]
     return crate::media::android::open(&app, uri).await;
@@ -347,6 +350,7 @@ pub async fn media_open(app: tauri::AppHandle, path: String) -> AppResult<()> {
 /// Hands a phone file to another app: `tiktok` (the TikTok app) or `any` (the share sheet).
 #[tauri::command]
 pub async fn media_share(app: tauri::AppHandle, path: String, target: String) -> AppResult<()> {
+    let path = crate::sync::service::resolve(&app, &path);
     let uri = crate::media::content_uri(&path).ok_or_else(|| AppError::Invalid("escolha o arquivo de novo neste celular".into()))?;
     let target = if target == "tiktok" { "tiktok" } else { "any" };
     #[cfg(mobile)]

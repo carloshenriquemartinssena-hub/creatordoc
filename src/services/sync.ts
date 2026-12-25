@@ -28,6 +28,39 @@ export interface SyncStatus {
   /** Another device runs a newer IMUNIXX. */
   newerElsewhere: boolean;
   devices: SyncDevice[];
+  /** Files (videos, images) carried through the Drive too (0.16, optional, per device). */
+  files: FilesStatus;
+}
+
+export interface FilesReport {
+  at: number;
+  uploaded: number;
+  downloaded: number;
+  /** Over 500 MB, or not ready yet. */
+  skipped: number;
+  removed: number;
+  error: string | null;
+}
+
+export interface FilesStatus {
+  enabled: boolean;
+  running: boolean;
+  /** Phone on mobile data: files wait for Wi-Fi. */
+  waitingWifi: boolean;
+  last: FilesReport | null;
+}
+
+/** A field both devices filled differently: the newer stayed, the other waits here. */
+export interface SyncDifference {
+  id: number;
+  entity: string;
+  entityId: string;
+  subject: string;
+  field: string;
+  kept: unknown;
+  other: unknown;
+  otherAt: number;
+  otherDevice: string | null;
 }
 
 export interface SyncReport {
@@ -46,6 +79,7 @@ const OFF: SyncStatus = {
   error: null,
   newerElsewhere: false,
   devices: [],
+  files: { enabled: false, running: false, waitingWifi: false, last: null },
 };
 
 export const sync = {
@@ -55,6 +89,10 @@ export const sync = {
   disconnect: () => native.call<void>("sync_disconnect"),
   now: () => native.call<SyncReport | null>("sync_now"),
   kick: () => (isDesktop ? native.call<void>("sync_kick") : Promise.resolve()),
+  setFiles: (on: boolean) => native.call<void>("sync_files_set", { on }),
+  differences: () => (isDesktop ? native.call<SyncDifference[]>("sync_differences") : Promise.resolve([])),
+  useDifference: (id: number) => native.call<void>("sync_difference_use", { id }),
+  dismissDifference: (id: number) => native.call<void>("sync_difference_dismiss", { id }),
 };
 
 /**

@@ -267,6 +267,13 @@ do vendedor em `docs/LICENCAS.md`.
   (Keystore) para chaves e login do OpenRouter, e "Usar o app da sua IA"
   (ChatGPT, Gemini, Claude, Copilot) sem chave, no celular e no computador;
   transcrição da fala pela IA do usuário. METHODOLOGY 3.
+- [x] 0.16.0: Sincronização sem perder nada (ADR 0016, atualização 0.16,
+  migração 0012): relógio por linha e mescla campo a campo (vazio é preenchido,
+  listas e @ somam, textos longos juntam), **Diferenças entre aparelhos** para
+  título/nome/@/nicho com "Usar o do outro aparelho"; preferências do usuário
+  sincronizam; vídeos e imagens pelo Drive se o usuário ligar (até 500 MB, celular
+  só no Wi-Fi). Calendário no celular: mês com pontinhos e a lista do dia tocado,
+  semana em lista, controles em duas linhas.
 - [ ] Transcrição da fala no próprio aparelho (modelo de voz local): depende de
       empacotar um modelo de dezenas de MB; por ora, a IA do usuário transcreve.
 - [ ] Visual novo nas outras telas (Ideias sem fim, IdeaVault, Preflight, Calendário, Publisher)

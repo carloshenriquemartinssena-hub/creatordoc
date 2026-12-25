@@ -30,6 +30,7 @@ import { BestTimesBar, storeBestPlatform, storedBestPlatform, useBestTimes } fro
 import { PlatformFilter } from "../content/PlatformFilter";
 import { periodLabel, step, visibleRange, type CalendarView } from "./dates";
 import { AgendaView, HOUR_PX, MonthView, TimeGridView, type DropTarget } from "./views";
+import { PhoneMonth, PhoneWeek } from "./phone";
 
 const VIEWS: { id: CalendarView; label: string; key: string }[] = [
   { id: "month", label: "Mês", key: "M" },
@@ -97,6 +98,7 @@ export function ContentCalendar() {
   const [railOpen, setRailOpen] = useState(() => !window.matchMedia("(max-width: 767px)").matches);
   const [pending, setPending] = useState<{ id: string; schedule: Schedule | null } | null>(null);
   const wide = useMedia("(min-width: 1480px)");
+  const phone = useMedia("(max-width: 767px)");
 
   useEffect(() => {
     const t = setInterval(() => setNow(session.now()), 60_000);
@@ -246,6 +248,80 @@ export function ContentCalendar() {
         </Button>
       </PageHeader>
 
+      {phone ? (
+        <div className="shrink-0 space-y-2 border-b border-line px-3 py-2">
+          {view !== "list" ? (
+            <div className="flex items-center gap-1">
+              <IconButton label="Período anterior" onClick={() => setAnchor(step(view, anchor, -1))} className="size-9">
+                <ChevronLeft size={18} />
+              </IconButton>
+              <h2 className="condensed min-w-0 flex-1 truncate text-center text-[17px] font-semibold tracking-[-0.01em] first-letter:uppercase">
+                {periodLabel(view, anchor, weekStartsOn)}
+              </h2>
+              <IconButton label="Próximo período" onClick={() => setAnchor(step(view, anchor, 1))} className="size-9">
+                <ChevronRight size={18} />
+              </IconButton>
+              <Button size="sm" onClick={() => setAnchor(today)} disabled={anchor === today}>
+                Hoje
+              </Button>
+            </div>
+          ) : (
+            <div className="flex">
+          <div role="radiogroup" aria-label="Período" className="flex rounded-ctl border border-line p-0.5">
+            {(["upcoming", "past"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={direction === d}
+                onClick={() => setDirection(d)}
+                className={cn(
+                  "h-[24px] rounded-[4px] px-2.5 text-xs transition-colors max-md:h-[30px] max-md:text-[13px]",
+                  direction === d ? "bg-active text-ink" : "text-ink-faint hover:text-ink-muted",
+                )}
+              >
+                {d === "upcoming" ? "Próximos" : "Anteriores"}
+              </button>
+            ))}
+          </div>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+          <div role="radiogroup" aria-label="Visualização" className="flex rounded-ctl border border-line p-0.5 max-md:flex-1">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                role="radio"
+                aria-checked={view === v.id}
+                title={`${v.label} (${v.key})`}
+                onClick={() => setView(v.id)}
+                className={cn(
+                  "h-[24px] rounded-[4px] px-2.5 text-xs transition-colors max-md:h-[30px] max-md:flex-1 max-md:text-[13px]",
+                  view === v.id ? "bg-active text-ink" : "text-ink-faint hover:text-ink-muted",
+                )}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+          {view !== "list" && (
+            <button
+              type="button"
+              aria-pressed={showRail}
+              onClick={() => setRailOpen(!railOpen)}
+              className={cn(
+                "flex h-[28px] shrink-0 items-center gap-1.5 rounded-ctl px-2 text-xs transition-colors max-md:h-[34px] max-md:border max-md:border-line",
+                showRail ? "text-ink" : "text-ink-faint hover:text-ink-muted",
+              )}
+            >
+              <Inbox size={13} /> Sem data
+              <span className="text-ink-faint tabular">{loose.length}</span>
+            </button>
+          )}
+          </div>
+        </div>
+      ) : (
       <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 max-md:py-2">
         {view !== "list" ? (
           <>
@@ -314,6 +390,7 @@ export function ContentCalendar() {
           </div>
         </div>
       </div>
+      )}
 
       {view !== "list" && <BestTimesBar value={bestPlatform} onChange={setBestPlatform} best={best} />}
 
@@ -356,14 +433,31 @@ export function ContentCalendar() {
         )}
 
         <section aria-label="Calendário" className="flex min-w-0 flex-1 flex-col">
-          {view === "month" && (
-            <MonthView {...viewProps} anchorMonth={anchorMonth} weekStartsOn={weekStartsOn} onShowDay={showDay} />
+          {view === "month" &&
+            (phone ? (
+              <PhoneMonth
+                days={range.days}
+                items={items}
+                today={today}
+                anchor={anchor}
+                anchorMonth={anchorMonth}
+                weekStartsOn={weekStartsOn}
+                selectedId={selectedId}
+                onOpen={open}
+                onPick={setAnchor}
+                best={best}
+              />
+            ) : (
+              <MonthView {...viewProps} anchorMonth={anchorMonth} weekStartsOn={weekStartsOn} onShowDay={showDay} />
+            ))}
+          {view === "week" && phone && (
+            <PhoneWeek days={range.days} items={items} today={today} selectedId={selectedId} onOpen={open} onShowDay={showDay} best={best} />
           )}
-          {(view === "week" || view === "day") && <TimeGridView {...viewProps} nowMinutes={nowMinutes} />}
+          {(view === "day" || (view === "week" && !phone)) && <TimeGridView {...viewProps} nowMinutes={nowMinutes} />}
           {view === "list" && (
             <AgendaView items={agenda.data ?? []} today={today} selectedId={selectedId} direction={direction} onOpen={open} />
           )}
-          {view !== "list" && (
+          {view !== "list" && (!phone || view === "day") && (
             <p className="flex h-8 shrink-0 items-center gap-1.5 border-t border-line px-4 text-[11.5px] text-ink-faint">
               <span className="contents max-md:hidden">
                 Clique duas vezes em um dia para criar · arraste para mudar a data ·

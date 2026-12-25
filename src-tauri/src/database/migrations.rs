@@ -75,6 +75,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "desflopa",
         sql: include_str!("../../migrations/0011_desflopa.sql"),
     },
+    Migration {
+        version: 12,
+        name: "sync_merge",
+        sql: include_str!("../../migrations/0012_sync_merge.sql"),
+    },
 ];
 
 pub fn latest_version() -> i64 {

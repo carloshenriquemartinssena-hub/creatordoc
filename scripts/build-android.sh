@@ -43,6 +43,10 @@ grep -q 'androidx.core.content.FileProvider' "$manifest" && grep -q '<cache-path
 grep -q 'REQUEST_INSTALL_PACKAGES' "$manifest" ||
   sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' "$manifest"
 grep -q 'REQUEST_INSTALL_PACKAGES' "$manifest" || { echo "::error::Could not add REQUEST_INSTALL_PACKAGES to $manifest." >&2; exit 1; }
+# Files between devices only on Wi-Fi (MediaPlugin.network, 0.16).
+grep -q 'ACCESS_NETWORK_STATE' "$manifest" ||
+  sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application#' "$manifest"
+grep -q 'ACCESS_NETWORK_STATE' "$manifest" || { echo "::error::Could not add ACCESS_NETWORK_STATE to $manifest." >&2; exit 1; }
 gradle_app="src-tauri/gen/android/app/build.gradle.kts"
 test -f "$gradle_app" || { echo "::error::tauri android init did not create $gradle_app." >&2; exit 1; }
 printf '\ndependencies {\n    implementation("com.google.android.gms:play-services-auth:21.3.0")\n}\n' >> "$gradle_app"

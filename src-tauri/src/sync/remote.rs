@@ -48,6 +48,10 @@ pub trait Remote {
     /// Replaces the content of a file of this device.
     async fn replace(&self, id: &str, bytes: Vec<u8>) -> Result<(), SyncError>;
     async fn delete(&self, id: &str) -> Result<(), SyncError>;
+    /// Creates a file from one on disk, in pieces (a video can be large).
+    async fn upload_path(&self, name: &str, path: &std::path::Path, size: u64) -> Result<String, SyncError>;
+    /// Writes a file of `size` bytes to `dest`, in pieces.
+    async fn download_to(&self, id: &str, size: u64, dest: &std::path::Path) -> Result<(), SyncError>;
 }
 
 #[cfg(test)]
@@ -114,6 +118,14 @@ pub mod memory {
             self.check()?;
             self.files.lock().unwrap().retain(|(f, _)| f.id != id);
             Ok(())
+        }
+        async fn upload_path(&self, name: &str, path: &std::path::Path, _size: u64) -> Result<String, SyncError> {
+            let bytes = std::fs::read(path).map_err(|e| SyncError::Other(e.to_string()))?;
+            self.create(name, bytes).await
+        }
+        async fn download_to(&self, id: &str, _size: u64, dest: &std::path::Path) -> Result<(), SyncError> {
+            let bytes = self.download(id).await?;
+            std::fs::write(dest, bytes).map_err(|e| SyncError::Other(e.to_string()))
         }
     }
 }

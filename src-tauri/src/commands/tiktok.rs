@@ -37,5 +37,6 @@ pub async fn tiktok_disconnect(app: AppHandle) -> AppResult<()> {
 /// Sends the video to the account's TikTok inbox as a draft.
 #[tauri::command]
 pub async fn tiktok_upload(app: AppHandle, path: String) -> AppResult<DraftState> {
+    let path = crate::sync::service::resolve(&app, &path);
     service::upload(&app, &path).await.map_err(err)
 }

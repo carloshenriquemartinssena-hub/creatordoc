@@ -13,6 +13,8 @@ const UPLOAD: &str = "https://www.googleapis.com/upload/drive/v3";
 /// Above this, a resumable upload instead of a single request.
 const SIMPLE_LIMIT: usize = 4 * 1024 * 1024;
 const BOUNDARY: &str = "imunixx-sync-boundary-7c1e";
+/// Piece of a large file per request (a multiple of 256 KiB, as Drive asks).
+const PIECE: u64 = 8 * 1024 * 1024;
 
 pub struct Drive {
     pub client: reqwest::Client,
@@ -192,6 +194,93 @@ impl Remote for Drive {
         }
         let body = res.text().await.unwrap_or_default();
         check(status, &body)
+    }
+
+    async fn upload_path(&self, name: &str, path: &std::path::Path, size: u64) -> Result<String, SyncError> {
+        use std::io::{Read, Seek, SeekFrom};
+        let io = |e: std::io::Error| SyncError::Other(format!("o arquivo não pôde ser lido: {e}"));
+        let meta = serde_json::json!({ "name": name, "parents": ["appDataFolder"] }).to_string();
+        let start = self
+            .send(
+                self.client
+                    .post(format!("{UPLOAD}/files?uploadType=resumable&fields=id"))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .header("X-Upload-Content-Type", "application/octet-stream")
+                    .header("X-Upload-Content-Length", size.to_string())
+                    .body(meta),
+            )
+            .await?;
+        let location = start
+            .headers()
+            .get("location")
+            .and_then(|v| v.to_str().ok())
+            .ok_or_else(|| SyncError::Other("O Google Drive não aceitou o envio.".into()))?
+            .to_string();
+        let mut file = std::fs::File::open(path).map_err(io)?;
+        let mut from = 0u64;
+        loop {
+            let len = PIECE.min(size - from);
+            let mut buf = vec![0u8; len as usize];
+            file.seek(SeekFrom::Start(from)).map_err(io)?;
+            file.read_exact(&mut buf).map_err(io)?;
+            let to = from + len;
+            let res = self
+                .auth(
+                    self.client
+                        .put(&location)
+                        .header("Content-Type", "application/octet-stream")
+                        .header("Content-Range", format!("bytes {from}-{}/{size}", to.saturating_sub(1)))
+                        .body(buf),
+                )
+                .send()
+                .await
+                .map_err(network)?;
+            let status = res.status().as_u16();
+            if status == 308 {
+                // Resume Incomplete: Drive says how much it has.
+                from = res
+                    .headers()
+                    .get("range")
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|r| r.rsplit('-').next())
+                    .and_then(|n| n.parse::<u64>().ok())
+                    .map(|n| n + 1)
+                    .unwrap_or(to);
+                continue;
+            }
+            let body = res.text().await.unwrap_or_default();
+            check(status, &body)?;
+            let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+            return v
+                .get("id")
+                .and_then(|i| i.as_str())
+                .map(str::to_string)
+                .ok_or_else(|| SyncError::Other("O Google Drive não devolveu o arquivo enviado.".into()));
+        }
+    }
+
+    async fn download_to(&self, id: &str, size: u64, dest: &std::path::Path) -> Result<(), SyncError> {
+        use std::io::Write;
+        let io = |e: std::io::Error| SyncError::Other(format!("o arquivo não pôde ser gravado: {e}"));
+        let mut out = std::fs::File::create(dest).map_err(io)?;
+        let mut from = 0u64;
+        while from < size {
+            let to = (from + PIECE).min(size) - 1;
+            let res = self
+                .send(
+                    self.client
+                        .get(format!("{API}/files/{}?alt=media", encode(id)))
+                        .header("Range", format!("bytes={from}-{to}")),
+                )
+                .await?;
+            let bytes = res.bytes().await.map_err(network)?;
+            if bytes.is_empty() {
+                return Err(SyncError::Other("O Google Drive entregou o arquivo pela metade.".into()));
+            }
+            out.write_all(&bytes).map_err(io)?;
+            from += bytes.len() as u64;
+        }
+        out.flush().map_err(io)
     }
 }
 

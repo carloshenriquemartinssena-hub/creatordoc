@@ -108,6 +108,12 @@ pwsh scripts/build-msix.ps1          # pacote da Microsoft Store, depois do app:
   (toda tabela com `id/updated_at/version/device_id/deleted_at` entra sozinha).
   Tabela nova sincronizável precisa dos triggers de `sync_changes` como as outras.
   Escritas sempre sobem `updated_at` e `version`; nada de `INSERT OR REPLACE`.
+  Desde a 0.16: relógio por linha (`_vv`/`sync_clock`) e mescla campo a campo
+  (`merge_rows`); coluna nova de texto longo entra em `LONG_TEXT`, de estado de
+  trabalho em `NO_DIFF` (`engine.rs`); conflito de valor único vai para
+  `sync_conflicts` (tela Diferenças). Preferência do usuário que deve viajar entra em
+  `SHARED_SETTINGS`. Arquivos (opcional) em `sync/blobs.rs`; para abrir um caminho
+  guardado use `resolve`/`file_resolve`, que acha a cópia vinda de outro aparelho.
 - TikTok e arquivos do celular (ADR 0017): rede e token do TikTok só no Rust
   (`src-tauri/src/tiktok/`), envio só para rascunhos. Arquivo do celular é
   `content://…#nome`: use `fileNameOf`/`isPhoneFile` (`src/lib/files.ts`) e confira

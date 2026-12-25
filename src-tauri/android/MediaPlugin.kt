@@ -6,14 +6,21 @@
 // info / readImage: facts and image bytes through the content resolver.
 // open / share: hand the file to another app (a player, the TikTok app).
 // saveImage: an image the app made goes to the gallery, album Pictures/IMUNIXX.
+// copyToCache / saveFile / network: files carried between the person's devices
+// through their Google Drive (0.16): a copy to send, a received file kept in
+// Download/IMUNIXX, and whether the phone is on Wi-Fi (no mobile data spent).
 package app.imunixx.android
 
+import android.annotation.TargetApi
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.database.Cursor
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -55,6 +62,12 @@ class ShareArgs {
 class SaveImageArgs {
   var path: String = ""
   var name: String = ""
+}
+
+@InvokeArg
+class CopyArgs {
+  var uri: String = ""
+  var max: Long = 0
 }
 
 @InvokeArg
@@ -262,6 +275,99 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
       resolver.delete(target, null, null)
       invoke.reject("not_saved")
     }
+  }
+
+  /** Copies a phone file into the cache, on a background thread (videos can be large). */
+  @Command
+  fun copyToCache(invoke: Invoke) {
+    val args = invoke.parseArgs(CopyArgs::class.java)
+    Thread {
+      val uri = Uri.parse(args.uri)
+      val dir = File(activity.cacheDir, "sync-up").apply { mkdirs() }
+      val target = File(dir, "up-" + System.nanoTime())
+      try {
+        var total = 0L
+        activity.contentResolver.openInputStream(uri)?.use { input ->
+          target.outputStream().use { out ->
+            val chunk = ByteArray(1024 * 1024)
+            while (true) {
+              val n = input.read(chunk)
+              if (n < 0) break
+              total += n
+              if (args.max > 0 && total > args.max) throw IllegalStateException("too_large")
+              out.write(chunk, 0, n)
+            }
+          }
+        } ?: throw IllegalArgumentException("not_found")
+        invoke.resolve(JSObject().apply {
+          put("path", target.absolutePath)
+          put("size", total)
+        })
+      } catch (e: IllegalStateException) {
+        target.delete()
+        invoke.reject("too_large")
+      } catch (e: Exception) {
+        target.delete()
+        invoke.reject("not_found")
+      }
+    }.start()
+  }
+
+  /** Keeps a file the core downloaded in Download/IMUNIXX and answers its address. */
+  @Command
+  fun saveFile(invoke: Invoke) {
+    val args = invoke.parseArgs(SaveImageArgs::class.java)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+      invoke.reject("unsupported")
+      return
+    }
+    Thread { writeDownload(invoke, args) }.start()
+  }
+
+  @TargetApi(Build.VERSION_CODES.Q)
+  private fun writeDownload(invoke: Invoke, args: SaveImageArgs) {
+    val resolver = activity.contentResolver
+    val ext = args.name.substringAfterLast('.', "").lowercase()
+    val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+    val values = ContentValues().apply {
+      put(MediaStore.Downloads.DISPLAY_NAME, args.name)
+      put(MediaStore.Downloads.MIME_TYPE, mime)
+      put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/IMUNIXX")
+      put(MediaStore.Downloads.IS_PENDING, 1)
+    }
+    val target = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+    if (target == null) {
+      invoke.reject("not_saved")
+      return
+    }
+    try {
+      resolver.openOutputStream(target)?.use { out -> File(args.path).inputStream().use { it.copyTo(out, 1024 * 1024) } }
+        ?: throw IllegalStateException("no stream")
+      values.clear()
+      values.put(MediaStore.Downloads.IS_PENDING, 0)
+      resolver.update(target, values, null, null)
+      invoke.resolve(JSObject().apply { put("uri", target.toString()) })
+    } catch (e: Exception) {
+      // Only the entry this call created is removed: an unfinished file.
+      resolver.delete(target, null, null)
+      invoke.reject("not_saved")
+    }
+  }
+
+  /** Whether the phone is online, and whether the network counts data (mobile). */
+  @Command
+  fun network(invoke: Invoke) {
+    val out = JSObject()
+    try {
+      val cm = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+      val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+      out.put("connected", caps != null)
+      out.put("metered", caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+    } catch (e: Exception) {
+      out.put("connected", false)
+      out.put("metered", true)
+    }
+    invoke.resolve(out)
   }
 
   /**
