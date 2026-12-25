@@ -1050,6 +1050,113 @@ fn upsert(
     Ok(())
 }
 
+// ─── Differences between devices (0.16) ──────────────────────────────────────
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiffView {
+    pub id: i64,
+    pub entity: String,
+    pub entity_id: String,
+    /// The row's title or name, to say what the difference is about.
+    pub subject: String,
+    pub field: String,
+    pub kept: Value,
+    pub other: Value,
+    pub other_at: i64,
+    /// The other device's name, when known.
+    pub other_device: Option<String>,
+}
+
+fn subject_of(row: &Row) -> String {
+    ["title", "name", "display_name", "main_niche", "video_name"]
+        .iter()
+        .find_map(|c| row.get(*c).and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()))
+        .unwrap_or("")
+        .chars()
+        .take(80)
+        .collect()
+}
+
+/// Differences still open: the row is live and still holds the kept value
+/// (one changed since, by hand or by a newer sync, is closed on the way).
+pub fn list_diffs(conn: &Connection, schema: &Schema, now: i64) -> AppResult<Vec<DiffView>> {
+    let rows: Vec<(i64, String, String, String, String, String, i64, Option<String>, Option<String>)> = conn
+        .prepare(
+            "SELECT c.id, c.entity, c.entity_id, c.field, c.kept, c.other, c.other_at, c.other_device, d.name
+               FROM sync_conflicts c LEFT JOIN sync_devices d ON d.id = c.other_device
+              WHERE c.resolved_at IS NULL ORDER BY c.created_at DESC, c.id DESC LIMIT 500",
+        )?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?)))?
+        .collect::<Result<_, _>>()?;
+    let mut out = Vec::new();
+    for (id, entity, entity_id, field, kept, other, other_at, other_device, device_name) in rows {
+        let parse = |s: &str| serde_json::from_str::<Value>(s).unwrap_or(Value::Null);
+        let (kept, other) = (parse(&kept), parse(&other));
+        let row = schema.table(&entity).map(|t| read_row(conn, t, &entity_id)).transpose()?.flatten();
+        let live = row.as_ref().filter(|r| r.get("deleted_at").is_none_or(|v| v.is_null()));
+        match live {
+            Some(r) if r.get(&field) == Some(&kept) && kept != other => out.push(DiffView {
+                id,
+                entity,
+                entity_id,
+                subject: subject_of(r),
+                field,
+                kept,
+                other,
+                other_at,
+                other_device: device_name.or(other_device),
+            }),
+            _ => {
+                conn.execute("UPDATE sync_conflicts SET resolved_at = ?1 WHERE id = ?2", params![now, id])?;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Puts the other device's value in the row, as an edit of this device (it
+/// syncs like any other). The value it replaces becomes the difference, so the
+/// person can change their mind.
+pub fn use_diff(conn: &mut Connection, schema: &Schema, id: i64, me: &str, now: i64) -> AppResult<()> {
+    let (entity, entity_id, field, kept, other): (String, String, String, String, String) = conn
+        .query_row(
+            "SELECT entity, entity_id, field, kept, other FROM sync_conflicts WHERE id = ?1 AND resolved_at IS NULL",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .optional()?
+        .ok_or_else(|| AppError::Invalid("essa diferença já foi resolvida".into()))?;
+    let t = schema.table(&entity).ok_or_else(|| AppError::Invalid("tabela desconhecida".into()))?;
+    if !t.columns.contains(&field) || BOOKKEEPING.contains(&field.as_str()) {
+        return Err(AppError::Invalid("campo desconhecido".into()));
+    }
+    let value: Value = serde_json::from_str(&other).map_err(|e| AppError::Invalid(e.to_string()))?;
+    let tx = conn.transaction()?;
+    tx.execute(
+        &format!(
+            "UPDATE \"{}\" SET \"{field}\" = ?1, updated_at = MAX(updated_at + 1, ?2), version = version + 1, device_id = ?3 WHERE id = ?4",
+            t.name
+        ),
+        params![to_sql(&value), now, me, entity_id],
+    )?;
+    tx.execute("UPDATE sync_conflicts SET resolved_at = ?1 WHERE id = ?2", params![now, id])?;
+    tx.execute(
+        "INSERT INTO sync_conflicts (entity, entity_id, field, kept, other, other_at, other_device, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6)
+         ON CONFLICT(entity, entity_id, field, other) DO UPDATE SET kept = excluded.kept, resolved_at = NULL, created_at = excluded.created_at",
+        params![entity, entity_id, field, other, kept, now, me],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Keeps the value that is in the row and closes the difference.
+pub fn dismiss_diff(conn: &Connection, id: i64, now: i64) -> AppResult<()> {
+    conn.execute("UPDATE sync_conflicts SET resolved_at = ?1 WHERE id = ?2", params![now, id])?;
+    Ok(())
+}
+
 // ─── Local sync state (sync_metadata, never sent) ────────────────────────────
 
 pub fn meta(conn: &Connection, key: &str) -> AppResult<Option<String>> {
@@ -1529,6 +1636,32 @@ pub mod tests {
         }
         recv(&mut b, "b", rows);
         assert_eq!(one(&b, "SELECT title FROM ideas WHERE id = '01'"), "Do app antigo");
+    }
+
+
+    #[test]
+    fn a_difference_can_be_used_and_swapped_back() {
+        let (mut a, mut b) = (db("a"), db("b"));
+        shared_idea(&mut a, &mut b);
+        a.execute("UPDATE ideas SET title = 'Título A', updated_at = 200, version = 2, device_id = 'a' WHERE id = '01'", []).unwrap();
+        b.execute("UPDATE ideas SET title = 'Título B', updated_at = 300, version = 2, device_id = 'b' WHERE id = '01'", []).unwrap();
+        settle(&mut a, &mut b);
+        let s = Schema::load(&a).unwrap();
+        let open = list_diffs(&a, &s, 1).unwrap();
+        assert_eq!(open.len(), 1);
+        assert_eq!((open[0].subject.as_str(), open[0].other.as_str()), ("Título B", Some("Título A")));
+        use_diff(&mut a, &s, open[0].id, "a", 1_000).unwrap();
+        assert_eq!(one(&a, "SELECT title FROM ideas WHERE id = '01'"), "Título A");
+        let back = list_diffs(&a, &s, 1_001).unwrap();
+        assert_eq!(back.len(), 1);
+        assert_eq!(back[0].other, Value::from("Título B"));
+        // The choice travels; on b the old difference closes by itself.
+        settle(&mut a, &mut b);
+        assert_eq!(one(&b, "SELECT title FROM ideas WHERE id = '01'"), "Título A");
+        let sb = Schema::load(&b).unwrap();
+        assert!(list_diffs(&b, &sb, 2_000).unwrap().is_empty());
+        dismiss_diff(&a, back[0].id, 2_000).unwrap();
+        assert!(list_diffs(&a, &s, 2_001).unwrap().is_empty());
     }
 
 }

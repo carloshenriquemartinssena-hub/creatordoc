@@ -10,6 +10,7 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use super::blobs;
 use super::drive::Drive;
 use super::engine;
 use super::google;
@@ -40,6 +41,10 @@ pub struct SyncState {
     retry_at: AtomicI64,
     failures: AtomicI64,
     newer_elsewhere: AtomicBool,
+    files: tokio::sync::Mutex<()>,
+    files_running: AtomicBool,
+    /// The phone is on mobile data: files wait for Wi-Fi.
+    files_wait_wifi: AtomicBool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -72,6 +77,17 @@ pub struct StatusView {
     pub error: Option<ErrorView>,
     pub newer_elsewhere: bool,
     pub devices: Vec<DeviceView>,
+    pub files: FilesView,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FilesView {
+    /// The person chose to carry files too (this device).
+    pub enabled: bool,
+    pub running: bool,
+    pub waiting_wifi: bool,
+    pub last: Option<blobs::FilesReport>,
 }
 
 fn meta(db: &Database, key: &str) -> Option<String> {
@@ -80,6 +96,10 @@ fn meta(db: &Database, key: &str) -> Option<String> {
 
 fn enabled(db: &Database) -> bool {
     meta(db, "sync.enabled").as_deref() == Some("1")
+}
+
+pub fn files_enabled(db: &Database) -> bool {
+    meta(db, "sync.files").as_deref() == Some("1")
 }
 
 pub fn status(app: &AppHandle) -> StatusView {
@@ -107,6 +127,12 @@ pub fn status(app: &AppHandle) -> StatusView {
         error,
         newer_elsewhere: state.newer_elsewhere.load(Ordering::SeqCst),
         devices: if on { devices } else { vec![] },
+        files: FilesView {
+            enabled: files_enabled(&db),
+            running: state.files_running.load(Ordering::SeqCst),
+            waiting_wifi: state.files_wait_wifi.load(Ordering::SeqCst),
+            last: meta(&db, "files.last").and_then(|v| serde_json::from_str(&v).ok()),
+        },
     }
 }
 
@@ -327,6 +353,10 @@ pub async fn round(app: &AppHandle) -> Result<Option<Report>, SyncError> {
             if report.applied.rows > 0 || report.sent > 0 {
                 log::info!("sync: {} received, {} sent", report.applied.rows, report.sent);
             }
+            if files_enabled(&db) {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move { files_pass(&app).await });
+            }
         }
         Err(e) => {
             log::warn!("sync failed ({}): {}", e.code(), e.message());
@@ -345,6 +375,132 @@ pub async fn round(app: &AppHandle) -> Result<Option<Report>, SyncError> {
     }
     let _ = app.emit("sync-status", ());
     result.map(Some)
+}
+
+// ─── Files (0.16, optional) ──────────────────────────────────────────────────
+
+/// Sends and fetches files after a round, in the background: the rows keep
+/// syncing while a video goes up. On a phone, only on Wi-Fi.
+async fn files_pass(app: &AppHandle) {
+    let state = app.state::<Arc<SyncState>>().inner().clone();
+    let db = app.state::<Arc<Database>>().inner().clone();
+    let Ok(_guard) = state.files.try_lock() else { return };
+    #[cfg(mobile)]
+    {
+        let wifi = crate::media::android::network(app).await.map(|n| n.connected && !n.metered).unwrap_or(false);
+        state.files_wait_wifi.store(!wifi, Ordering::SeqCst);
+        if !wifi {
+            let _ = app.emit("sync-status", ());
+            return;
+        }
+    }
+    state.files_running.store(true, Ordering::SeqCst);
+    let _ = app.emit("sync-status", ());
+    let result = async {
+        let client = google::client()?;
+        let token = access_token(app, &client).await?;
+        let me = db.with(|c| engine::device_id(c))?.unwrap_or_default();
+        let drive = Drive { client, token };
+        let fa = device_files(app)?;
+        blobs::files_round(&db, &drive, &fa, &me, now()).await
+    }
+    .await;
+    state.files_running.store(false, Ordering::SeqCst);
+    let report = match result {
+        Ok(r) => r,
+        Err(e) => {
+            log::warn!("files sync failed: {}", e.message());
+            blobs::FilesReport { at: now(), error: Some(e.message().to_string()), ..Default::default() }
+        }
+    };
+    if report.uploaded + report.downloaded + report.removed > 0 {
+        log::info!("files: {} sent, {} received, {} removed", report.uploaded, report.downloaded, report.removed);
+        let _ = app.emit("sync-changed", ());
+        kick(app);
+    }
+    if let Ok(text) = serde_json::to_string(&report) {
+        let _ = db.with(|c| engine::set_meta(c, "files.last", Some(&text)));
+    }
+    let _ = app.emit("sync-status", ());
+}
+
+/// Turns carrying files on or off on this device.
+pub fn set_files(app: &AppHandle, on: bool) -> Result<(), SyncError> {
+    let db = app.state::<Arc<Database>>().inner().clone();
+    db.with(|c| engine::set_meta(c, "sync.files", if on { Some("1") } else { None }))?;
+    if on {
+        kick(app);
+    }
+    let _ = app.emit("sync-status", ());
+    Ok(())
+}
+
+#[cfg(desktop)]
+fn device_files(app: &AppHandle) -> Result<blobs::DesktopFiles, SyncError> {
+    let paths = app.path();
+    let keep = paths
+        .document_dir()
+        .or_else(|_| paths.app_data_dir())
+        .map_err(|e| SyncError::Other(e.to_string()))?
+        .join("IMUNIXX")
+        .join("Arquivos de outros aparelhos");
+    let temp = paths.app_cache_dir().map_err(|e| SyncError::Other(e.to_string()))?.join("sync-arquivos");
+    Ok(blobs::DesktopFiles { keep_dir: keep, temp })
+}
+
+#[cfg(mobile)]
+fn device_files(app: &AppHandle) -> Result<PhoneFiles, SyncError> {
+    let temp = app.path().app_cache_dir().map_err(|e| SyncError::Other(e.to_string()))?.join("sync-arquivos");
+    Ok(PhoneFiles { app: app.clone(), temp })
+}
+
+/// The phone: files are content addresses read through Android; copies go to
+/// Download/IMUNIXX.
+#[cfg(mobile)]
+pub struct PhoneFiles {
+    app: AppHandle,
+    temp: std::path::PathBuf,
+}
+
+#[cfg(mobile)]
+impl blobs::FileAccess for PhoneFiles {
+    async fn readable(&self, path: &str) -> Option<blobs::Readable> {
+        let uri = crate::media::content_uri(path)?;
+        let facts = crate::media::android::info(&self.app, uri).await.ok().filter(|f| f.exists)?;
+        if facts.size as u64 > blobs::MAX_FILE {
+            return None;
+        }
+        let copied = crate::media::android::copy_to_cache(&self.app, uri, blobs::MAX_FILE).await.ok()?;
+        Some(blobs::Readable { path: copied.path.into(), size: copied.size.max(0) as u64, temporary: true })
+    }
+
+    async fn present(&self, path: &str) -> bool {
+        match crate::media::content_uri(path) {
+            Some(uri) => crate::media::android::info(&self.app, uri).await.map(|f| f.exists).unwrap_or(false),
+            None => false,
+        }
+    }
+
+    fn temp_dir(&self) -> std::path::PathBuf {
+        self.temp.clone()
+    }
+
+    async fn keep(&self, tmp: &std::path::Path, name: &str) -> Result<String, String> {
+        let name = blobs::safe_name(name);
+        let uri = crate::media::android::save_file(&self.app, tmp, &name).await.map_err(|e| e.to_string())?;
+        Ok(crate::media::with_name(&uri, &name))
+    }
+}
+
+/// The address to use on this device for a stored path: the path itself when
+/// the file is here, else the copy that came from another device.
+pub fn resolve(app: &AppHandle, path: &str) -> String {
+    if !path.starts_with("content://") && std::path::Path::new(path).exists() {
+        return path.to_string();
+    }
+    // A phone address: the copy only exists if the file was not on this phone.
+    let db = app.state::<Arc<Database>>().inner().clone();
+    db.with(|c| blobs::local_copy(c, path)).ok().flatten().unwrap_or_else(|| path.to_string())
 }
 
 fn due(db: &Database, state: &SyncState) -> bool {

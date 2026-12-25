@@ -164,7 +164,9 @@ export const native = {
     return save({ defaultPath: defaultName, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
   },
   /** Shows the file in its folder; on the phone, opens it in the app the person picks. */
-  async revealInFolder(path: string): Promise<void> {
+  async revealInFolder(stored: string): Promise<void> {
+    // A file that came from another device (sync with files) is opened from its copy here.
+    const path = await call<string>("file_resolve", { path: stored }).catch(() => stored);
     if (path.startsWith("content://")) return call<void>("media_open", { path });
     const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
     await revealItemInDir(path);
