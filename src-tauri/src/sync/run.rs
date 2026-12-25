@@ -127,7 +127,7 @@ pub async fn run_once<R: Remote>(db: &Database, remote: &R, ctx: &Context) -> Re
             let schema = Schema::load(c)?;
             engine::outgoing(c, &schema, ROWS_PER_FILE)
         })?;
-        if out.marks.is_empty() {
+        if out.marks.is_empty() && out.rows.is_empty() {
             break;
         }
         let n = last + 1;
@@ -144,6 +144,7 @@ pub async fn run_once<R: Remote>(db: &Database, remote: &R, ctx: &Context) -> Re
         remote.create(&files::batch_name(Kind::Changes, &me, n), files::pack(&batch).map_err(SyncError::Other)?).await?;
         db.with(|c| {
             engine::mark_sent(c, &out.marks, ctx.now)?;
+            engine::mark_settings_sent(c, out.settings_upto)?;
             engine::set_meta(c, "sync.last_batch", Some(&n.to_string()))?;
             engine::set_cursor(c, &me, n)
         })?;
